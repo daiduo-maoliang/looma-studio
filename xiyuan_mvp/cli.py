@@ -12,6 +12,21 @@ from .run_io import save_failure, save_run
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["serve"]:
+        from .web_server import serve
+        server = argparse.ArgumentParser(prog="xiyuan_mvp serve", description="启动本地拼缝画笔工作台")
+        server.add_argument("--host", default="127.0.0.1", help="监听地址；默认仅本机可访问")
+        server.add_argument("--port", type=int, default=8765, help="监听端口（0 为自动分配）")
+        options = server.parse_args(argv[1:])
+        if not 0 <= options.port <= 65535:
+            server.error("--port 必须在 0–65535 之间")
+        try:
+            serve(options.host, options.port)
+        except OSError:
+            print("无法绑定地址或端口；请检查地址，或使用 --port 0。", file=sys.stderr)
+            return 2
+        return 0
     parser = argparse.ArgumentParser(description="曦源 · 双图拼接 / 3–8 张照片自动建图全景")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("image_a")
