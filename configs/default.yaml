@@ -85,6 +85,7 @@ inpainting:
   # Select engine: sdxl_inpaint for a single native square, Lab anchor and hard lock.
   # This profile does not inherit the legacy SD1.5 checkpoint, CFG, or LCM settings.
   sdxl:
+    preset: baseline  # alternate seam repair profiles: see configs/sdxl-inpaint.yaml
     model_id: diffusers/stable-diffusion-xl-1.0-inpainting-0.1
     revision: 115134f363124c53c7d878647567d04daf26e41e
     variant: fp16

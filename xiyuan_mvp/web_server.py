@@ -135,7 +135,7 @@ class StudioServer(ThreadingHTTPServer):
         self.max_body_bytes = max_body_bytes
         # Probe once at startup; health polling never runs a render or loads models.
         self.modules = {}
-        for name in ("pipeline", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
+        for name in ("pipeline", "sdxl_inpainting", "pano_quality_audit", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
                      "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
                      "interactive_seam", "project_io", "lens_undistort", "extreme_matching",
                      "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess"):

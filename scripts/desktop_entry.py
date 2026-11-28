@@ -33,7 +33,7 @@ def _attach_cli_streams():
 def main():
     if sys.argv[1:]:
         _attach_cli_streams()
-    if sys.argv[1:2] in (["--cli"], ["serve"]):
+    if sys.argv[1:2] in (["--cli"], ["serve"], ["audit"]):
         # Use the same parser and implementations as the source distribution.
         from xiyuan_mvp.cli import main as stitch
         return stitch(sys.argv[2:] if sys.argv[1] == "--cli" else sys.argv[1:])

@@ -1,0 +1,109 @@
+{
+  "assets/v24-order12.webp": {
+    "source": "outputs/order12-offline-sdxl-pro-20261128/figures/offline_vs_cloud_outpaint_3.png",
+    "source_sha256": "c087ba7ed2a44ed16b5afa1027f97596d4e565e35644eaa92ce8ebd8fc1ce3b3",
+    "sha256": "b7e5b782503e0424a42e47aeb24f7bde2ea78ef6d6deaac3e8f21f3db6b70385",
+    "display_wh": [
+      1800,
+      1202
+    ]
+  },
+  "assets/v24-order13.webp": {
+    "source": "outputs/order13-dynamic-parallax-20261128/dynamic_parallax_4_overview.png",
+    "source_sha256": "531eaae28b966e10e57e4485a7d082fa5788b72671712ad17278815338d17319",
+    "sha256": "9d6caa0ee1d1d9169558fe8e9381bb8fb5ff5d031c76a472f32430dd325e88f1",
+    "display_wh": [
+      1148,
+      1800
+    ]
+  },
+  "assets/v24-order14.webp": {
+    "source": "outputs/order14-video-pano-20261128/video_pano_4_overview.png",
+    "source_sha256": "a8a54f93391eaf76b8a63f7d0ef0af704ac5c2da84a62a15f1e96a3c3c45a664",
+    "sha256": "c1d30da386079eb89ac67aaeb6ec234463963f1b71ee906527f472a6c56e8f20",
+    "display_wh": [
+      1459,
+      1800
+    ]
+  },
+  "assets/v24-order15.webp": {
+    "source": "outputs/order15-hdr-exposure-20261128/hdr_exposure_6_overview.png",
+    "source_sha256": "0336a819e52fda75045811858871e9932f4e13944a033a6fa83ab9b4ace2d244",
+    "sha256": "47e720a1430e2966bb22dbde5e3247fd9c130f75ab2193f5aa47a0c110bc0bf5",
+    "display_wh": [
+      1634,
+      1800
+    ]
+  },
+  "assets/v24-order16.webp": {
+    "source": "outputs/order16-spherical-360-20261128/spherical_360_overview.png",
+    "source_sha256": "86a73bca2be35c83e99e4df62ceba09bf91449c306f4514a80a3d7fbe06a4b76",
+    "sha256": "246fca50fe1b15ba6c4942baa8b8ec591f8a6ab09e57728751d6d6f27ad4ee59",
+    "display_wh": [
+      1800,
+      1569
+    ]
+  },
+  "viewer_360.html": {
+    "source": "outputs/order16-spherical-360-20261128/viewer_demo.html",
+    "sha256": "dd822d1a5148ccd13b25a26b59df3edd9f22a51ca0b510353c1d96d7f38dbefa"
+  },
+  "assets/v24-order17.webp": {
+    "source": "outputs/order17-perf-superres-20261128/perf_8k_scaling.png",
+    "source_sha256": "d47366a6d556d05519d00670e5bc2ce7d5bd274bd75d3dbd3591fcaed791c285",
+    "sha256": "fd4b0815f4151285fa501d81c22feef568b16468b3982a852af62b6c3239465e",
+    "display_wh": [
+      1800,
+      1283
+    ]
+  },
+  "assets/v24-order18.webp": {
+    "source": "outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png",
+    "source_sha256": "04416e09f8a14dc6ae72d124792a080872b1894308c9fb2ac79f7c1afb1767e7",
+    "sha256": "f8e982e6cbc8338eecc57bdbb09246c3d4c4fa4a58a8c652092efcbc9b153097",
+    "display_wh": [
+      1800,
+      1314
+    ]
+  },
+  "assets/v24-order20.webp": {
+    "source": "outputs/order20-lens-extreme-20261128/extreme_matching_overview.png",
+    "source_sha256": "daf9a5f8a2c858796434cafb38e04ba0b6483d913da4c690ee3e034cc21bf62d",
+    "sha256": "61ec9753e7b77f2c2fe9db64aee5d6d44056b3a46df595bb22229414e87385b3",
+    "display_wh": [
+      1800,
+      1669
+    ]
+  },
+  "assets/v24-order22.webp": {
+    "source": "outputs/order22-mosaic-2d-20261128/mosaic_2d_overview.png",
+    "source_sha256": "c158e5c96c67991caf13d2e937b3c461a8c16da1fc8cb9ade235c0709bdac37a",
+    "sha256": "a176719b106e430ef0395cc77b7f1fc6a2ac1a0afb1b8d83c43eb5cf64e780a6",
+    "display_wh": [
+      1800,
+      1123
+    ]
+  },
+  "assets/v24-order23.webp": {
+    "source": "outputs/order23-postprocess-upright-20261128/upright_and_eraser_overview.png",
+    "source_sha256": "f925fa4007fa64e44469fcb60a15359fc3a186bcac1bf202c96c6121e658092e",
+    "sha256": "a15575ebc12e30737a131f84f94d50fd7e258bb3889f3f64893641cf2dc5dd8e",
+    "display_wh": [
+      1717,
+      1800
+    ]
+  },
+  "assets/v24-order25.webp": {
+    "source": "outputs/order25-quality-audit-20261128/quality_audit_showcase.png",
+    "source_sha256": "134de6e752d0e07b85e9d08772189aa26b922570b52cb2e72f7ebdfde8b8f0a3",
+    "sha256": "16a1a4b9217ca434787c5440adc0de8b3059c888301e1360d4b9d81a5965d719",
+    "display_wh": [
+      1800,
+      1234
+    ]
+  },
+  "quality_certificate.html": {
+    "source": "outputs/order25-quality-audit-20261128/sample_quality_certificate.html",
+    "sha256": "1b045ffe30dadfbdb6d09f816d3ceea9d53577233dc35205383a87b10631063e"
+  }
+}

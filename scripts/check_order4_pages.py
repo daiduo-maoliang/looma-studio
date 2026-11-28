@@ -1,6 +1,8 @@
 """Check offline HTML/JS/CSS references and decode all deliverable image assets."""
 from __future__ import annotations
 
+import base64
+import io
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -54,9 +56,16 @@ def validate_page(page, asset_dir):
                 text, re.IGNORECASE))
             refs.paths.update(v.strip(" '\"") for v in re.findall(r"(?<![\w.])url\(([^)]+)\)", text, re.I))
             for ref in refs.paths:
+                embedded = re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", ref)
+                if embedded:
+                    with Image.open(io.BytesIO(base64.b64decode(embedded[2], validate=True))) as im:
+                        if im.format.lower() != embedded[1]:
+                            raise ValueError(f"Embedded image type mismatch in {path.name}")
+                        im.load()
+                    continue
                 url = urlsplit(ref)
                 if url.scheme or url.netloc or url.path.startswith(("/", "\\")):
-                    raise ValueError(f"Non-relative URL in {path.name}: {ref}")
+                    raise ValueError(f"Non-relative URL in {path.name}: {ref[:80]}")
                 todo.append((path.parent / unquote(url.path)).resolve())
     bundled = {p.resolve() for p in (root / asset_dir).rglob("*") if p.suffix.lower() in IMAGE_EXT}
     if not images or images != bundled:

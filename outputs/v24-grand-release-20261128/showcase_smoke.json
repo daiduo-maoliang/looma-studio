@@ -1,0 +1,15 @@
+{
+  "slider_combinations": 57,
+  "charts": 5,
+  "flagship_plates": 11,
+  "viewer_renderer": "WebGL",
+  "chromium": "140.0.7339.225",
+  "scheme": "file",
+  "console_errors": [],
+  "non_site_requests": [],
+  "mobile_viewport_px": 360,
+  "planet_mode": true,
+  "certificate_decoded": true,
+  "site_bytes": 19124318,
+  "decoded_local_images": 50
+}

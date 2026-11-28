@@ -27,6 +27,14 @@ def test_desktop_web_alias_uses_real_parser(capsys, monkeypatch):
     assert "--port" in capsys.readouterr().out
 
 
+def test_desktop_audit_alias_uses_real_parser(capsys, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["XiyuanStudio.exe", "audit", "--help"])
+    with pytest.raises(SystemExit) as exit_info:
+        desktop_entry.main()
+    assert exit_info.value.code == 0
+    assert "--seam-mask" in capsys.readouterr().out
+
+
 def test_windowed_version_does_not_start_gui(capsys, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["XiyuanStudio.exe", "--version"])
     assert desktop_entry.main() == 0

@@ -38,7 +38,7 @@ NAME = "XiyuanStudio"
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / "v23-ultimate-release-20261128"
+EVIDENCE = ROOT / "outputs" / "v24-grand-release-20261128"
 BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html")
 # Entries here are required in the freezer manifest AND compared as bytecode
 # against the worktree. Include dynamically probed Web Studio engine modules.
@@ -51,7 +51,35 @@ ENGINE_MODULES = (
     "project_io", "lens_undistort", "lens_geometry", "lens_evidence", "extreme_matching",
     "_extreme_features", "registration_enhancements", "mosaic_2d", "mosaic_2d_compose",
     "mosaic_2d_geometry", "pano_postprocess", "smart_eraser", "upright_geometry",
+    "optimal_seam", "apap_registration", "cloud_seam_repair", "sdxl_inpainting",
+    "multi_stitch", "auto_seam_router", "outpaint_borders", "pano_quality_audit", "pano_quality_report",
 )
+# Independently assert presence as well as truth: a removed probe is a failure.
+HEALTH_REQUIRED = {
+    "sdxl_inpainting", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
+    "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
+    "interactive_seam", "web_studio", "lens_undistort", "extreme_matching",
+    "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess", "pano_quality_audit",
+}
+
+
+def public_resources():
+    """Only version-controlled presets, studio pages and curated showcase materials."""
+    paths = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "configs", "gpt_fusion_mvp/web", "deliverables/final-showcase"],
+        cwd=ROOT).decode("utf-8").split("\0")
+    resources = {path for path in paths if path and Path(path).suffix.lower() in
+                 {".yaml", ".json", ".html", ".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg"}}
+    return sorted(resources | {f"xiyuan_mvp/{name}" for name in BUNDLE_ASSETS})
+
+
+def require_flagship_resources(resources):
+    required = {"configs/sdxl-inpaint-pro.yaml", *(f"deliverables/final-showcase/{name}.html"
+                for name in ("interactive_showcase", "viewer_360", "quality_certificate"))}
+    if not required <= set(resources):
+        raise ValueError(f"Missing tracked release resources: {sorted(required - set(resources))}")
+
+
 # Never collect optional model runtimes or developer/experiment stacks.
 EXCLUDED = (
     "torch", "torchvision", "kornia", "diffusers", "transformers", "peft", "skimage",
@@ -107,6 +135,12 @@ REVIEWED_SYMBOLS = {
     ("XiyuanStudio/_internal/scipy/optimize/_highspy/_core.cp312-win_amd64.pyd", 5845222):
         ("e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1",
          "d5ac2d294246fcce24156ebc0dcd9f67e9e538a55d4681d8fa092ae2ab7dae22"),
+    # Pillow 12.3.0 load_default() embeds the public Aileron Regular font as
+    # base64. ImageFont.py SHA-256 e9601111f8817e8387fd792b3643e709a5a11febea43cb49de1732e776ba5f60
+    # agrees with the installed wheel RECORD; pin both frozen code and bytes.
+    ("PIL.ImageFont", 63610):
+        ("3253cad4e9112eb77060682c6400e503cfc18803057fde960a7adb85b07a597b",
+         "57a26f03da1274be9ce14c3b04dd685a62f78c9424d2e34addf2d925f55b86fe"),
 }
 
 
@@ -116,8 +150,10 @@ def check_bytes(name, data):
         expected = REVIEWED_SYMBOLS.get((name, match.start()))
         if expected is None or expected != (hashlib.sha256(data).hexdigest(), hashlib.sha256(match[0]).hexdigest()):
             raise ValueError(f"Credential signature in {name}")
+        reason = ("Pillow wheel: Aileron Regular embedded font" if name == "PIL.ImageFont"
+                  else "wheel RECORD verified: HiGHS C++ callback symbol")
         reviewed.append(dict(member=name, offset=match.start(), member_sha256=expected[0],
-                             match_sha256=expected[1], reason="wheel RECORD verified: HiGHS C++ callback symbol"))
+                             match_sha256=expected[1], reason=reason))
     if ASSIGNMENT.search(data):
         raise ValueError(f"Credential signature in {name}")
     # Windows applications can store UTF-16LE instead of UTF-8 credentials.
@@ -160,6 +196,7 @@ def check_provenance():
     trusted = (Path(sys.base_prefix).resolve(), Path(sys.prefix).resolve(),
                Path(os.environ["SystemRoot"]).resolve())
     qt_notices = {f"docs/delivery/third-party/Qt-{kind}-3.0.txt" for kind in ("GPL", "LGPL")}
+    assets = set(public_resources())
     app_sources = set()
     count = 0
     for entries in data:
@@ -182,12 +219,12 @@ def check_provenance():
             if not source.is_relative_to(ROOT):
                 raise ValueError(f"Unapproved external input for {target}")
             rel = source.relative_to(ROOT).as_posix()
-            if not (rel in qt_notices or rel == "scripts/desktop_entry.py" or rel in {f"xiyuan_mvp/{a}" for a in BUNDLE_ASSETS} or
+            if not (rel in qt_notices or rel == "scripts/desktop_entry.py" or rel in assets or
                     (source.suffix == ".py" and source.parent in (ROOT / "xiyuan_mvp", ROOT / "gpt_fusion_mvp"))):
                 raise ValueError(f"Unapproved repository input for {target}")
             app_sources.add(rel)
             check_bytes(rel, source.read_bytes())
-    required = {"scripts/desktop_entry.py", *(f"xiyuan_mvp/{a}" for a in BUNDLE_ASSETS)}
+    required = {"scripts/desktop_entry.py", *assets}
     required.update(f"xiyuan_mvp/{m}.py" for m in ENGINE_MODULES)
     if not required <= app_sources:
         raise ValueError(f"Freezer provenance is incomplete: {sorted(required - app_sources)}")
@@ -243,6 +280,11 @@ def audit_zip(path, *, app_sources=()):
             if member not in zf.namelist() or zf.read(member) != (ROOT / "xiyuan_mvp" / asset).read_bytes():
                 raise ValueError(f"Missing or stale bundle asset: {asset}")
             totals["verified_assets"][asset] = hashlib.sha256(zf.read(member)).hexdigest()
+        for rel in public_resources():
+            member = f"{NAME}/_internal/{rel}"
+            if member not in zf.namelist() or zf.read(member) != (ROOT / rel).read_bytes():
+                raise ValueError(f"Missing or stale release resource: {rel}")
+        totals["verified_resource_count"] = len(public_resources())
         exe = Path(temp) / f"{NAME}.exe"
         exe.write_bytes(zf.read(exe_name))
         from PyInstaller.archive.readers import CArchiveReader
@@ -257,7 +299,7 @@ def audit_zip(path, *, app_sources=()):
                     totals["pyz_modules"] += 1
                     raw = pyz.extract(module, raw=True)
                     if raw:
-                        check_bytes(module, raw)
+                        totals["reviewed_public_symbols"].extend(check_bytes(module, raw))
                         verify_code(module, raw)
             else:
                 data = reader.extract(name)
@@ -333,7 +375,7 @@ def verify_web(exe, cwd, env):
                 health = json.loads(response.read())
                 modules = health.get("modules", {})
                 if (response.status != 200 or health.get("version") != VERSION
-                        or health.get("status") != "ok" or not modules
+                        or health.get("status") != "ok" or not HEALTH_REQUIRED <= modules.keys()
                         or not all(v is True for v in modules.values())):
                     raise RuntimeError(f"Standalone Web Studio is degraded: {health}")
                 conn.request("GET", "/")
@@ -378,7 +420,8 @@ def verify_mosaic_and_grade(run, cwd, panorama_png):
 def verify_independent(archive):
     """Run only extracted files, with a new home, a clean CWD and OS-only PATH."""
     system = Path(os.environ["SystemRoot"])
-    with tempfile.TemporaryDirectory(prefix="xiyuan-studio-accept-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="xiyuan-studio-accept-",
+                                     dir=os.environ.get("XIYUAN_ACCEPTANCE_TEMP")) as scratch:
         root = Path(scratch).resolve()
         if root.is_relative_to(ROOT) or ROOT.is_relative_to(root):
             raise RuntimeError("Verification must be outside the checkout")
@@ -428,12 +471,24 @@ def verify_independent(archive):
         if not png.is_file() or not png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError("Missing PNG export")
         rendered = verify_mosaic_and_grade(run, child_cwd, png)
+        audit = run("audit", "grade/finished.png", "--output-dir", "audit")
+        folder = child_cwd / "audit"
+        scores = json.loads((folder / "quality_audit.json").read_text("utf-8"))["scores"]
+        if len(scores) != 6 or not all(0 <= v <= 100 for v in scores.values()):
+            raise RuntimeError("Standalone audit did not measure six valid axes")
+        card = folder / "quality_audit_card.png"
+        certificate = folder / "quality_certificate.html"
+        if (not card.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                or "data:image/" not in certificate.read_text("utf-8")):
+            raise RuntimeError("Standalone audit card/certificate incomplete")
+        audit.update(scores=scores, card_sha256=sha256(card), certificate_sha256=sha256(certificate))
         EVIDENCE.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(png, EVIDENCE / png.name)
         check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
-        return dict(extracted_in_new_system_temp=True, outside_source_tree=True, venv_activated=False,
+        return dict(extracted_in_new_temp_dir=True, outside_source_tree=True,
+                    separate_volume=root.drive.casefold() != ROOT.drive.casefold(), venv_activated=False,
                     path="System32;Windows", isolated_user_profile=True, version=version, self_check=check,
-                    cli=cli, web=web, **rendered, exe_sha256=sha256(exe), exe_bytes=exe.stat().st_size)
+                    cli=cli, web=web, audit=audit, **rendered, exe_sha256=sha256(exe), exe_bytes=exe.stat().st_size)
 
 
 def main():
@@ -454,7 +509,7 @@ def main():
     report = dict(status="passed", version=VERSION, verified_utc=datetime.now(timezone.utc).isoformat(),
                   zip=archive.relative_to(ROOT).as_posix(), zip_bytes=archive.stat().st_size, sha256=digest,
                   audit={**audit, **provenance}, independent=acceptance)
-    (EVIDENCE / "release_verification.json").write_text(
+    (EVIDENCE / "portable_verification.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Verified {archive.name}: {archive.stat().st_size:,} bytes; SHA-256 {digest}")
 
@@ -498,8 +553,10 @@ def freeze():
             "--specpath", str(WORK), "--distpath", str(DELIVERY)]
     for notice, target in runtime_notices():
         args += ["--add-data", f"{notice};{target}"]
-    for asset in BUNDLE_ASSETS:
-        args += ["--add-data", f"{ROOT / 'xiyuan_mvp' / asset};xiyuan_mvp"]
+    resources = public_resources()
+    require_flagship_resources(resources)
+    for rel in resources:
+        args += ["--add-data", f"{ROOT / rel};{Path(rel).parent.as_posix()}"]
     for module in ENGINE_MODULES:
         args += ["--hidden-import", f"xiyuan_mvp.{module}"]
     for module in EXCLUDED:

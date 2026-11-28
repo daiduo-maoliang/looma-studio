@@ -151,7 +151,10 @@ class Audit:
                     for module in pyz.toc:
                         pyz_count += 1
                         self.text(path, module)
-                        self.code(f"{path}!{module}", pyz.extract(module))
+                        member = f"{path}!{module}"
+                        if member in self.pinned_members:
+                            self.member_hashes[member] = hashlib.sha256(pyz.extract(module, raw=True)).hexdigest()
+                        self.code(member, pyz.extract(module))
                 elif toc[-1] in {"s", "m", "M"}:
                     self.code(path, marshal.loads(reader.extract(entry)))
                 else:

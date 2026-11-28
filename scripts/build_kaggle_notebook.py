@@ -43,7 +43,7 @@ SOURCE_FILES = (
     "xiyuan_mvp/web_studio.html", "xiyuan_mvp/upright_geometry.py", "xiyuan_mvp/smart_eraser.py",
     "xiyuan_mvp/pano_postprocess.py", "xiyuan_mvp/finish_cli.py",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
-    "xiyuan_mvp/__main__.py", "xiyuan_mvp/pano_quality_audit.py", "xiyuan_mvp/pano_quality_report.py",
+    "configs/sdxl-inpaint-pro.yaml", "xiyuan_mvp/pano_quality_audit.py", "xiyuan_mvp/pano_quality_report.py",
     "scripts/generate_demo_pair.py", "scripts/kaggle_smoke.py",
 )
 

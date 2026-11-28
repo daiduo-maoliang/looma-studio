@@ -1,0 +1,311 @@
+{
+  "scope": "Tracked input paths; all pre-existing outputs/ files compared by Git blob identity (SHA-256 manifests cover sorted path<TAB>Git blob ID lines). Git-normalized content, not untracked runs. Tests are named function/method ASTs, not parametrized items. All config YAML leaf keys and defaults, registered console targets, argparse option spellings/negative aliases for stitch, audit, postprocess and serve; not a semantic proof.",
+  "sources": {
+    "order12_base": {
+      "commit": "d2df4b3dbfa2d8e3ff60cc8779a9bfd38314e61e",
+      "ancestor": true,
+      "tracked_paths": 876,
+      "missing_paths": [],
+      "tests": 240,
+      "tests_sha256": "bf9cfd02ceb88d19732ff43f22bc469a431bfa35bcdb3b9a7f279a893bbd7a89",
+      "experiment_files": 201,
+      "experiment_files_changed": [],
+      "experiment_manifest_sha256": "28f4ec153d3f6ec27f04f75e3e86f7ea8dfe6ee3e3a59d987885b4b41379c342",
+      "docs_changed": [
+        "CHANGELOG.md",
+        "README.md"
+      ],
+      "yaml": {
+        "configs/clear-cpu.yaml": {
+          "original_leaves": 2,
+          "current_leaves": 2,
+          "missing": [],
+          "changed": []
+        },
+        "configs/clear-loftr.yaml": {
+          "original_leaves": 3,
+          "current_leaves": 3,
+          "missing": [],
+          "changed": []
+        },
+        "configs/default.yaml": {
+          "original_leaves": 22,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        },
+        "configs/model.lock.yaml": {
+          "original_leaves": 27,
+          "current_leaves": 27,
+          "missing": [],
+          "changed": []
+        },
+        "configs/neural-cpu.yaml": {
+          "original_leaves": 5,
+          "current_leaves": 5,
+          "missing": [],
+          "changed": []
+        },
+        "configs/sdxl-inpaint-pro.yaml": {
+          "original_leaves": 11,
+          "current_leaves": 11,
+          "missing": [],
+          "changed": []
+        },
+        "configs/sdxl-inpaint.yaml": {
+          "original_leaves": 6,
+          "current_leaves": 6,
+          "missing": [],
+          "changed": []
+        },
+        "xiyuan_mvp/default.yaml": {
+          "original_leaves": 114,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        }
+      },
+      "cli_option_counts": {
+        "stitch": 16
+      }
+    },
+    "v23_nine_engines": {
+      "commit": "59872b4b05910020cf0b66cbdd53ab29ebced156",
+      "ancestor": true,
+      "tracked_paths": 1100,
+      "missing_paths": [],
+      "tests": 478,
+      "tests_sha256": "5ff5d64154a80af6965ad6ac2c1806a2359e8033c9964da9eb530e7214376336",
+      "experiment_files": 336,
+      "experiment_files_changed": [],
+      "experiment_manifest_sha256": "d9fe3564ac1cb29647a4cb8f1b2e3fb066aec0cf5bbf8861ee0e8783c3985919",
+      "docs_changed": [
+        "CHANGELOG.md",
+        "README.md"
+      ],
+      "yaml": {
+        "configs/clear-cpu.yaml": {
+          "original_leaves": 2,
+          "current_leaves": 2,
+          "missing": [],
+          "changed": []
+        },
+        "configs/clear-loftr.yaml": {
+          "original_leaves": 3,
+          "current_leaves": 3,
+          "missing": [],
+          "changed": []
+        },
+        "configs/default.yaml": {
+          "original_leaves": 137,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        },
+        "configs/model.lock.yaml": {
+          "original_leaves": 27,
+          "current_leaves": 27,
+          "missing": [],
+          "changed": []
+        },
+        "configs/neural-cpu.yaml": {
+          "original_leaves": 5,
+          "current_leaves": 5,
+          "missing": [],
+          "changed": []
+        },
+        "configs/sdxl-inpaint.yaml": {
+          "original_leaves": 5,
+          "current_leaves": 6,
+          "missing": [],
+          "changed": []
+        },
+        "xiyuan_mvp/default.yaml": {
+          "original_leaves": 137,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        }
+      },
+      "cli_option_counts": {
+        "stitch": 45,
+        "serve": 5,
+        "postprocess": 9
+      }
+    },
+    "order25_audit": {
+      "commit": "191af8dc2d0476d1b2eaf703ba3d374084f9dd20",
+      "ancestor": true,
+      "tracked_paths": 867,
+      "missing_paths": [],
+      "tests": 260,
+      "tests_sha256": "38c3eda5469e38c482736d01fca4aa82e5b74879b801ba3d977d8f095faa7984",
+      "experiment_files": 193,
+      "experiment_files_changed": [],
+      "experiment_manifest_sha256": "ac588d36c3fbd91ae96b4cf71db1a7fcbe6e1843175e01de1065b8d767644805",
+      "docs_changed": [
+        "CHANGELOG.md",
+        "README.md"
+      ],
+      "yaml": {
+        "configs/clear-cpu.yaml": {
+          "original_leaves": 2,
+          "current_leaves": 2,
+          "missing": [],
+          "changed": []
+        },
+        "configs/clear-loftr.yaml": {
+          "original_leaves": 3,
+          "current_leaves": 3,
+          "missing": [],
+          "changed": []
+        },
+        "configs/default.yaml": {
+          "original_leaves": 22,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        },
+        "configs/model.lock.yaml": {
+          "original_leaves": 27,
+          "current_leaves": 27,
+          "missing": [],
+          "changed": []
+        },
+        "configs/neural-cpu.yaml": {
+          "original_leaves": 5,
+          "current_leaves": 5,
+          "missing": [],
+          "changed": []
+        },
+        "configs/sdxl-inpaint.yaml": {
+          "original_leaves": 5,
+          "current_leaves": 6,
+          "missing": [],
+          "changed": []
+        },
+        "xiyuan_mvp/default.yaml": {
+          "original_leaves": 113,
+          "current_leaves": 138,
+          "missing": [],
+          "changed": []
+        }
+      },
+      "cli_option_counts": {
+        "stitch": 16,
+        "audit": 5
+      }
+    }
+  },
+  "path_union": 1136,
+  "path_union_sha256": "3e87cc5192204be4c319c353c74976f2f23374da4898060fb9191399e8a620bc",
+  "docs_review": "docs/ and archived Markdown unchanged. README replaces the active version, ZIP and receipt guidance, retains previous workflow instructions and adds release sections; CHANGELOG adds a new v2.4 release entry.",
+  "tests": {
+    "original_union": 514,
+    "current": 525,
+    "missing": [],
+    "changed_tests": {
+      "tests/test_kaggle_notebook.py::test_bundled_sources_run_without_repository_files": "All v2.3 test statements followed by Order 25's isolated audit statements.",
+      "tests/test_order11_v2_studio.py::test_modes_and_actual_qthread_queue": "Only 2.3.0 -> 2.4.0 version literals changed.",
+      "tests/test_order4_gui_v1.py::test_flagship_selectors_and_legacy_defaults": "Only 2.3.0 -> 2.4.0 version literals changed.",
+      "tests/test_order4_gui_v1.py::test_offline_resources_and_blinding": "Exactly 11 additional local image references required; blinded page unchanged.",
+      "tests/test_v22_mega_integration.py::test_health_reports_live_package_version_and_all_six_engines": "Only 2.3.0 -> 2.4.0 version literals changed.",
+      "tests/test_v23_ultimate_integration.py::test_chain_c_closed_sphere_to_lossless_gpano": "Only 2.3.0 -> 2.4.0 version literals changed.",
+      "tests/test_v23_ultimate_integration.py::test_cli_serve_reaches_live_nine_engine_health": "Only 2.3.0 -> 2.4.0 version literals changed.",
+      "tests/test_v23_ultimate_integration.py::test_desktop_entry_points_open_all_workspaces_offscreen": "Only 2.3.0 -> 2.4.0 version literals changed."
+    }
+  },
+  "console_targets": {
+    "xiyuan-stitch": "xiyuan_mvp.cli:main",
+    "xiyuan-stitch-gui": "xiyuan_mvp.gui:main",
+    "xiyuan-benchmark": "xiyuan_mvp.benchmark:main"
+  },
+  "cli": {
+    "stitch": {
+      "available": [
+        "--ai",
+        "--allow-cloud",
+        "--auto-lens-undistort",
+        "--auto-router",
+        "--clone-mask",
+        "--config",
+        "--deblur",
+        "--defect-overlay",
+        "--detail-enhance-warped",
+        "--export-gpano-jpeg",
+        "--export-tiny-planet",
+        "--export-viewer-html",
+        "--extreme-matching",
+        "--fast-hierarchical-seam",
+        "--fov-deg",
+        "--hdr-color-harmony",
+        "--help",
+        "--mask",
+        "--mosaic-2d",
+        "--mosaic-model",
+        "--motion-aware-seam",
+        "--no-deblur",
+        "--no-detail-enhance-warped",
+        "--no-fast-hierarchical-seam",
+        "--no-hdr-color-harmony",
+        "--no-motion-aware-seam",
+        "--no-reject-blur",
+        "--no-straighten",
+        "--no-tiled-multiband",
+        "--optimal-seam",
+        "--outpaint",
+        "--output-dir",
+        "--pano-width",
+        "--projection",
+        "--reject-blur",
+        "--router-policy",
+        "--seed",
+        "--spherical-360",
+        "--straighten",
+        "--target-overlap",
+        "--tiled-multiband",
+        "--version",
+        "--video",
+        "--warp-mode",
+        "-h"
+      ],
+      "missing": []
+    },
+    "serve": {
+      "available": [
+        "--config",
+        "--help",
+        "--host",
+        "--port",
+        "-h"
+      ],
+      "missing": []
+    },
+    "audit": {
+      "available": [
+        "--help",
+        "--output-dir",
+        "--seam-mask",
+        "--valid-mask",
+        "-h"
+      ],
+      "missing": []
+    },
+    "postprocess": {
+      "available": [
+        "--allow-cloud",
+        "--color-preset",
+        "--config",
+        "--erase-mask",
+        "--eraser-backend",
+        "--help",
+        "--output-dir",
+        "--upright-mode",
+        "-h"
+      ],
+      "missing": []
+    }
+  },
+  "failures": [],
+  "passed": true
+}

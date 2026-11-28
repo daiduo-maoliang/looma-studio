@@ -1,4 +1,33 @@
-# 曦源全景工作室 · v2.3.0（Windows x64 免安装版）
+# 曦源全景工作室 · v2.4.0（Windows x64 免安装版）
+
+[离线交互展厅：57 组滑块 + 11 大引擎](deliverables/final-showcase/interactive_showcase.html) · [环视 360° 样片](deliverables/final-showcase/viewer_360.html) · [查看六维质量证书](deliverables/final-showcase/quality_certificate.html)
+
+双图拼接仍是默认入口：默认用全局单应配准，可改用 APAP 或启用最优切缝融合；需要时再启用自动路由、多帧全景或保留原像素的补边。v2.4 将下面十一组引擎接在同一条工作流上，从拍摄输入到成片体检。表中是**指定样例或测试集**的冻结实验结果，不是对任意照片的保证。
+
+| 工单 / 模块 | 实测亮点与范围 |
+|---|---|
+| [#12 离线 SDXL Pro / 云端 GPT-2.6](outputs/order12-offline-sdxl-pro-20261128/summary.json) | 8 例硬断缝平均 LPIPS：旧离线 0.5096、双程 0.4986、云端 0.3981（越低越好）。54 次 T4 推理，生成峰值 < 8 GiB。 |
+| [#13 动态分身消除与分层视差](outputs/order13-dynamic-parallax-20261128/summary.csv) | 杯子场景，特征留点联合 RMSE 从 102.6 降至 2.07 px；两个手动消除案例保护区均为 0 像素改动。 |
+| [#14 视频扫拍全景](outputs/order14-video-pano-20261128/summary.csv) | 4 段受控视频，240/240 个注入模糊帧被剔除。 |
+| [#15 HDR 曝光与色温融合](outputs/order15-hdr-exposure-20261128/summary.json) | 红砖样例重叠区白平衡对齐前后，中位 ΔE76 从 60.97 降至 0.73。 |
+| [#16 真 360° 球面与 WebGL](outputs/order16-spherical-360-20261128/spherical_360_report.json) | 环拍闭环，输出 2:1 球面、离线环视查看器和小行星图。 |
+| [#17 8K 分块与变形区细节增强](outputs/order17-perf-superres-20261128/perf_superres_metrics.csv) | 8192×4096 的切缝与融合合计加速 3.24×，峰值 RSS 降 78.5%；细节增强锚区改动 0 px。 |
+| [#18 交互画笔、工程文件与 Web Studio](outputs/order18-interactive-web-studio-20261128/web_studio_report.json) | 已配准画布重切约 24 ms，样例笔画约束满足率 100%；可保存为 `.xiyuan`。 |
+| [#20 广角矫正与极端匹配](outputs/order20-lens-extreme-20261128/lens_extreme_report.json) | 无标定板估计 k1，受控非零畸变 MAE 0.0004；极暗、雾景或大倾角样例匹配成功数 2/7 → 7/7。 |
+| [#22 无序二维网格拼图](outputs/order22-mosaic-2d-20261128/mosaic_2d_metrics.csv) | 支持 2×2、2×3、3×3；红砖 2×2 相对树形基线 PSNR +9.88 dB。 |
+| [#23 建筑扶正与成片后期](outputs/order23-postprocess-upright-20261128/postprocess_report.json) | 三场景竖线平均偏差 9.32° → 0.70°；提供双模式路人消除、GPano 导出与五款胶片预设。 |
+| [#25 六维无参考体检](docs/order25_quality_audit.md) | 输出六维评分、热点、雷达图与离线证书；实拍 railtracks 补边前后边界分 26.77 → 100，抗重影分反降 0.93。体检用于定位问题，不替代真值。 |
+
+**启动与下载**：如已发布，在 [GitHub Releases](https://github.com/patimaheira283-hash/xiyuan-stitch/releases) 的 v2.4.0 附件中选择 `XiyuanStudio-v2.4.0-win64.zip`；本地构建的同名 ZIP 位于 `deliverables/v2.4.0/`，不会随 Git 克隆。先核对 [SHA-256](outputs/v24-grand-release-20261128/SHA256SUMS.txt)，再解压整个文件夹。在 EXE 目录运行：
+
+```powershell
+.\XiyuanStudio.exe                              # 桌面工作室
+.\XiyuanStudio.exe --cli left.jpg right.jpg --output-dir out
+.\XiyuanStudio.exe audit out/06_traditional.png --output-dir quality
+.\XiyuanStudio.exe serve --host 127.0.0.1 --port 8765
+```
+
+在已装好项目依赖的源码环境中，桌面入口为 `python -m xiyuan_mvp.gui`；CLI、体检及 Web Studio 共用 `python -m xiyuan_mvp` 入口。Web 健康检查探测模块能否载入，不表示已安装可选 GPU 权重或配置云端账号。
 
 同一入口按输入选择流程，默认仍是双图拼接。以下均为本地操作示例（输出目录需为空）：
 
@@ -13,7 +42,7 @@ python -m xiyuan_mvp serve --host 127.0.0.1 --port 8765
 
 v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。双图可叠加 `--warp-mode layered_parallax --motion-aware-seam --optimal-seam`：先完成分层配准，再让切缝避开运动区域，最后融合曝光；检测到运动不会自动移除物体。要消除分身，需在桌面端导入蒙版或用 `--clone-mask` 显式提供同一画布上的黑白蒙版。HDR、分层配准和运动感知均默认关闭。
 
-**免安装使用：** 解压 `deliverables/v2.3.0/XiyuanStudio-v2.3.0-win64.zip`，双击 `XiyuanStudio/XiyuanStudio.exe`，保留同级 `_internal`。不需要安装 Python 或激活虚拟环境。在 EXE 所在目录打开 PowerShell，可运行：
+**免安装使用：** 解压 `deliverables/v2.4.0/XiyuanStudio-v2.4.0-win64.zip`，双击 `XiyuanStudio/XiyuanStudio.exe`，保留同级 `_internal`。不需要安装 Python 或激活虚拟环境。在 EXE 所在目录打开 PowerShell，可运行：
 
 ```powershell
 .\XiyuanStudio.exe --version
@@ -22,7 +51,7 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 .\XiyuanStudio.exe serve --host 127.0.0.1 --port 8765
 ```
 
-下文示例中的 `python -m xiyuan_mvp` 可替换为 `.\XiyuanStudio.exe --cli`。ZIP 在本地构建，不入 Git；[独立验收回执](outputs/v23-ultimate-release-20261128/release_verification.json)与 [SHA-256](outputs/v23-ultimate-release-20261128/SHA256SUMS.txt) 随代码保存。
+下文示例中的 `python -m xiyuan_mvp` 可替换为 `.\XiyuanStudio.exe --cli`。ZIP 在本地构建，不入 Git；[独立验收回执](outputs/v24-grand-release-20261128/release_verification.json)与 [SHA-256](outputs/v24-grand-release-20261128/SHA256SUMS.txt) 随代码保存。上一版的 [v2.3 验收回执](outputs/v23-ultimate-release-20261128/release_verification.json)与 [SHA-256](outputs/v23-ultimate-release-20261128/SHA256SUMS.txt) 留作对照。
 
 **浏览器画笔工作台**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。拖入两张重叠照片，在配准画布上保留左图、保留右图或让拼缝绕行；导出 PNG 或保存为可继续编辑的 `.xiyuan` 工程。[操作与 REST API](docs/web-studio.md) · [三组实拍对比](outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png)。
 
@@ -34,6 +63,18 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 - **文件夹批量队列**：每个子文件夹放一个场景，选择输入、输出目录后启动。坏图会单独报错；双击输出中的 `batch_report.html` 查看各场景成品，或用 `batch_summary.csv` 统计结果。
 
 从源码构建：`.venv/Scripts/python.exe scripts/build_v2_release.py`。**历史 v2.0.0** 发布包的验收记录位于 `outputs/order11-v2-release/release_verification.json`；桌面命令行支持 `--version` 与 `--self-check`。CLI 与历史运行记录保留原默认行为。
+
+**维护者复核**：在装好发布依赖的 Windows x64 环境、仓库根目录执行下列命令。打包器对候选 ZIP 做资源逐字节核验，再用空用户目录、仅系统 PATH 脱离源码启动 EXE；全部通过才交付 ZIP。全量测试和深度隐私扫描独立于打包器执行。
+
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+$env:QT_QPA_PLATFORM = "offscreen"
+python -m scripts.verify_v24_merge
+python -m pytest -v
+python scripts/check_v24_showcase.py
+python scripts/build_v2_release.py
+python scripts/audit_v23_release.py --zip deliverables/v2.4.0/XiyuanStudio-v2.4.0-win64.zip
+```
 
 **可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
@@ -149,7 +190,7 @@ $env:HF_HUB_OFFLINE = '1'
 
 三个进阶预设共用 SDXL 权重，使用 fp16、CPU offload 和 32 像素局部裁剪上下文。均不更改自动路由或 `--outpaint local_sdxl` 的默认算法。推理和种子选择只用输入底图、掩膜及可选场景提示；参考图和评分掩膜只在结果冻结后计算 LPIPS、SSIM、PSNR、MAE，不参与生成。诊断中 `inference_seconds` 为各程 GPU 推理耗时之和（不含选图/贴回），`peak_vram_mb` 为各程最高已分配显存 MiB，不是整卡占用。
 
-评测重建入口：`scripts/prepare_order5b_fixtures.py` → `scripts/build_order5b_kaggle.py` → 私有 T4 Notebook。下载结果后运行 `scripts/build_order5b_report.py`、`scripts/build_final_showcase.py --require-order5b` 和 `scripts/check_order4_pages.py`。本地脚本不重算 GPU 分数。
+评测重建入口：`scripts/prepare_order5b_fixtures.py` → `scripts/build_order5b_kaggle.py` → 私有 T4 Notebook。下载结果后运行 `scripts/build_order5b_report.py`、`scripts/build_final_showcase.py --require-order5b` 和 `scripts/check_order4_pages.py`。本地脚本不重算 GPU 分数。只刷新 v2.4 展厅可运行 `python scripts/showcase_flagship.py`；它复用已封存的 57 组对比，不需要原始推理输入。
 
 ## 历史冻结版本（0.5.1）
 

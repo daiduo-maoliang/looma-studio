@@ -1,5 +1,13 @@
 [
   {
+    "member": "XiyuanStudio/XiyuanStudio.exe!PYZ.pyz!PIL.ImageFont",
+    "rule": "provider_key",
+    "count": 1,
+    "matching_contexts_sha256": "6716c8014fa27a92ef63a58c65d6e2895daff3eda85300598af760350e3db0b1",
+    "member_sha256": "3253cad4e9112eb77060682c6400e503cfc18803057fde960a7adb85b07a597b",
+    "reason": "Pillow 12.3.0: base64-encoded Aileron Regular font in load_default; source verified against wheel RECORD"
+  },
+  {
     "member": "XiyuanStudio/XiyuanStudio.exe!PYZ.pyz!numpy.ma.core",
     "rule": "bare_11_digit_id",
     "count": 2,
@@ -116,5 +124,13 @@
     "matching_contexts_sha256": "dac2f2b30f6f534360887c43a0c3374a1576a099cdd5843e34d1fbc9c94a985e",
     "reason": "mangled native HiGHS optimization symbol",
     "member_sha256": "e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PIL/_imagingft.cp312-win_amd64.pyd",
+    "rule": "bare_11_digit_id",
+    "count": 3,
+    "matching_contexts_sha256": "1c30dcf72acd6027036ee56531e731448336a14779e7806facca3659e10e2af1",
+    "reason": "Pillow 12.3.0 font renderer: three printable digit runs among native numeric tables at byte offsets 1854203, 1936815, 1938939 (one ASCII, two UTF-16BE). File matched both the installed extension and its wheel RECORD.",
+    "member_sha256": "77c6d37de41733df40fb36d9af47644989ac17da036515e759303969edb22c48"
   }
 ]

@@ -15,6 +15,11 @@ from pathlib import Path
 
 from PIL import Image
 
+if __package__:
+    from .showcase_flagship import render as render_flagship
+else:  # direct invocation documented in README
+    from showcase_flagship import render as render_flagship
+
 ROOT = Path(__file__).resolve().parents[1]
 O1 = ROOT / "outputs/order1-seam-cut-20261127"
 O2 = ROOT / "outputs/order2-gpt26-seam-20261127"
@@ -271,8 +276,7 @@ def build(require_order5b=False):
     data["stress"] = {k: float(last[k]) for k in ("tiles","elapsed_s","peak_vram_mb")}
     target = OUT / "interactive_showcase.html"
     template = Path(__file__).with_name("final_showcase.html.in").read_text("utf8")
-    target.write_text(template.replace("__EXHIBIT_DATA__", json.dumps(data, ensure_ascii=False,
-                        separators=(",", ":")).replace("<", r"\u003c")), "utf8")
+    render_flagship(template, json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c"))
     (OUT / "provenance.json").write_text(json.dumps({
         "note": "原始资产路径相对于项目根目录；SHA-256 对应裁切前源文件。页面独立离线，不需访问来源目录。",
         "measurements": [p.relative_to(ROOT).as_posix() for p in measurements],
