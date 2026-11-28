@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from time import perf_counter
+
 import cv2
 import numpy as np
 
 from .errors import RegistrationError
 from .types import RegistrationResult
+
+
+def _divergence_lattice(height, width):
+    return np.meshgrid(np.linspace(.1, .9, 5) * (width - 1),
+                       np.linspace(.1, .9, 5) * (height - 1))
 
 
 def check_registration_divergence(
@@ -18,15 +26,20 @@ def check_registration_divergence(
     Invalid estimates/empty evidence are warnings, not zero disagreement.
     """
     h, w = image_shape[:2]
-    if min(h, w) < 1 or not np.isfinite(threshold_px) or threshold_px < 0:
-        raise ValueError("expected positive image dimensions and a nonnegative finite threshold")
-    x, y = np.meshgrid(np.linspace(.1, .9, 5) * (w - 1),
-                       np.linspace(.1, .9, 5) * (h - 1))
+    if min(h, w) < 1:
+        raise ValueError("expected positive image dimensions")
+    x, y = _divergence_lattice(h, w)
     if overlap_mask_b is not None:
         if overlap_mask_b.shape != (h, w):
             raise ValueError("overlap_mask_b must match the right image")
         keep = overlap_mask_b[np.rint(y).astype(int), np.rint(x).astype(int)] != 0
         x, y = x[keep], y[keep]
+    return _compare_lattice(h_first, h_second, x, y, threshold_px)
+
+
+def _compare_lattice(h_first, h_second, x, y, threshold_px):
+    if not np.isfinite(threshold_px) or threshold_px < 0:
+        raise ValueError("expected a nonnegative finite threshold")
     points = np.column_stack((x.ravel(), y.ravel(), np.ones(x.size)))
     report = dict(warning=True, reason="no_overlap_samples", sample_count=len(points),
                   median_divergence_px=None, threshold_px=float(threshold_px))
@@ -116,11 +129,77 @@ def _build_canvas(
     return translation, size
 
 
-def _register_images(
+@dataclass
+class RegistrationEvidence:
+    """Reusable observations in native pixel coordinates, independent of the warp."""
+
+    homography_b_to_a: np.ndarray
+    pts_a: np.ndarray
+    pts_b: np.ndarray
+    match_image: np.ndarray
+    metrics: dict
+
+
+def _multiplane_consensus(source, target, primary, h_global, threshold, shape_b, shape_a):
+    """Retain independently supported depth layers, not all global-H outliers.
+
+    Work in matcher coordinates (the same units as the primary RANSAC).
+    Each additional homography has to independently explain at least 12
+    different positions on *both* images, with area, symmetric transfer and
+    locally coherent displacement. The primary estimate is never refitted.
+    """
+    selected = primary.copy()
+    src, dst = source.reshape(-1, 2), target.reshape(-1, 2)
+    pred = cv2.perspectiveTransform(source, h_global).reshape(-1, 2)
+    delta = dst - pred
+    remaining = np.flatnonzero(~primary & (np.linalg.norm(delta, axis=1) < .22 * np.hypot(*shape_a[:2])))
+    # Up to three secondary planes handles close objects and receding ground
+    # without peeling ever weaker accidental consensuses in repeated textures.
+    for _ in range(3):
+        if len(remaining) < 12:
+            break
+        h, mask = cv2.findHomography(src[remaining], dst[remaining], cv2.USAC_MAGSAC, threshold)
+        if h is None or mask is None:
+            break
+        keep = mask.ravel().astype(bool)
+        ids, remaining = remaining[keep], remaining[~keep]
+        if len(ids) < 12:
+            break
+        if not np.isfinite(h).all() or np.linalg.matrix_rank(h) < 3:
+            continue
+        # Re-evaluate the refined fit (RANSAC's provisional mask is not
+        # always its final symmetric consensus). Scale inverse tolerance for
+        # differing feature image sizes.
+        back = cv2.perspectiveTransform(target[ids], np.linalg.inv(h)).reshape(-1, 2)
+        forward = cv2.perspectiveTransform(source[ids], h).reshape(-1, 2)
+        ratio = np.hypot(*shape_b[:2]) / np.hypot(*shape_a[:2])
+        ids = ids[(np.linalg.norm(forward - dst[ids], axis=1) <= threshold)
+                  & (np.linalg.norm(back - src[ids], axis=1) <= 1.5 * threshold * ratio)]
+        if len(ids) < 12:
+            continue
+        # Reject isolated correspondences: at least two distinct neighbours
+        # must agree within the slope of a plausible local disparity plane.
+        loc = np.ascontiguousarray(src[ids])
+        neighbours = cv2.flann_Index(loc, dict(algorithm=1, trees=2)).knnSearch(loc, 8, params={})[0]
+        spacing = np.linalg.norm(loc[neighbours] - loc[:, None], axis=2)
+        drift = np.linalg.norm(delta[ids[neighbours]] - delta[ids, None], axis=2)
+        votes = (spacing > 1) & (spacing < .12 * np.hypot(*shape_b[:2])) & (drift < 2*threshold + .25*spacing/ratio)
+        ids = ids[votes.sum(axis=1) >= 2]
+        # Scale/orientation duplicates at a single SIFT location are not
+        # independent observations; nor are repeated matches onto one tile.
+        if any(len(np.unique(np.rint(p[ids]), axis=0)) < 12 or
+               cv2.contourArea(cv2.convexHull(p[ids])) < .0005 * shape[0]*shape[1]
+               for p, shape in ((src, shape_b), (dst, shape_a))):
+            continue
+        selected[ids] = True
+    return selected
+
+
+def _estimate_registration(
     image_a: np.ndarray, image_b: np.ndarray, config: dict,
     valid_mask_a: np.ndarray | None = None, valid_mask_b: np.ndarray | None = None,
     *, estimate_only=False,
-) -> RegistrationResult | np.ndarray:
+) -> RegistrationEvidence | np.ndarray:
     cv2.setRNGSeed(int(config.get("seed", 2026)) % (2**31 - 1))
     max_size = int(config.get("max_feature_size", 1600))
     small_a, scale_a = _resize_for_features(image_a, max_size)
@@ -170,23 +249,11 @@ def _register_images(
     homography /= homography[2, 2]
     if estimate_only:
         return homography
-    translation, canvas_size = _build_canvas(image_a, image_b, homography)
-    canvas_a = cv2.warpPerspective(image_a, translation, canvas_size)
-    canvas_b = cv2.warpPerspective(image_b, translation @ homography, canvas_size)
-    source_mask_a = np.full(image_a.shape[:2], 255, dtype=np.uint8) if valid_mask_a is None else valid_mask_a
-    source_mask_b = np.full(image_b.shape[:2], 255, dtype=np.uint8) if valid_mask_b is None else valid_mask_b
-    mask_a = cv2.warpPerspective(source_mask_a, translation, canvas_size)
-    mask_b = cv2.warpPerspective(source_mask_b, translation @ homography, canvas_size)
-    mask_a = np.where(mask_a > 127, 255, 0).astype(np.uint8)
-    mask_b = np.where(mask_b > 127, 255, 0).astype(np.uint8)
-    overlap = cv2.bitwise_and(mask_a, mask_b)
-    overlap_pixels = int(np.count_nonzero(overlap))
-    smaller_area = min(int(np.count_nonzero(mask_a)), int(np.count_nonzero(mask_b)))
-    overlap_ratio = overlap_pixels / max(smaller_area, 1)
-    if overlap_ratio < float(config.get("min_overlap_ratio", 0.10)):
-        raise RegistrationError(f"变换后的有效重叠区域仅为 {overlap_ratio:.1%}。")
 
-    draw_mask = inlier_mask.ravel().astype(np.uint8).tolist()
+    accepted = inlier_mask.ravel().astype(bool)
+    if config.get("warp_mode", "homography") == "apap":
+        accepted = _multiplane_consensus(source, target, accepted, h_small,
+                                         float(config.get("ransac_threshold", 4.)), small_b.shape, small_a.shape)
     match_image = cv2.drawMatches(
         small_b,
         keypoints_b,
@@ -194,7 +261,7 @@ def _register_images(
         keypoints_a,
         matches,
         None,
-        matchesMask=draw_mask,
+        matchesMask=accepted.astype(np.uint8).tolist(),
         flags=cv2.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS,
     )
     metrics = {
@@ -204,6 +271,68 @@ def _register_images(
         "good_matches": len(matches),
         "inliers": inliers,
         "inlier_ratio": inlier_ratio,
+        "warp_inliers": int(accepted.sum()),
+        "secondary_plane_inliers": int(accepted.sum()) - inliers,
+    }
+    return RegistrationEvidence(homography, target[accepted, 0].astype(np.float64) / scale_a[0, 0],
+                                source[accepted, 0].astype(np.float64) / scale_b[0, 0], match_image, metrics)
+
+
+def _global_warp_b(image, transform, size, valid_mask):
+    source = np.full(image.shape[:2], 255, np.uint8) if valid_mask is None else valid_mask
+    return (cv2.warpPerspective(image, transform, size),
+            np.where(cv2.warpPerspective(source, transform, size) > 127, 255, 0).astype(np.uint8))
+
+
+def _overlap(mask_a, mask_b):
+    overlap = cv2.bitwise_and(mask_a, mask_b)
+    smaller_area = min(cv2.countNonZero(mask_a), cv2.countNonZero(mask_b))
+    return overlap, cv2.countNonZero(overlap) / max(smaller_area, 1)
+
+
+def warp_registration(image_a, image_b, evidence: RegistrationEvidence, config,
+                      valid_mask_a=None, valid_mask_b=None) -> RegistrationResult:
+    """Warp the same evidence with either renderer. No matching occurs here."""
+    started = perf_counter()
+    homography = evidence.homography_b_to_a
+    translation, canvas_size = _build_canvas(image_a, image_b, homography)
+    canvas_a = cv2.warpPerspective(image_a, translation, canvas_size)
+    source_mask_a = np.full(image_a.shape[:2], 255, dtype=np.uint8) if valid_mask_a is None else valid_mask_a
+    mask_a = cv2.warpPerspective(source_mask_a, translation, canvas_size)
+    mask_a = np.where(mask_a > 127, 255, 0).astype(np.uint8)
+    mode = config.get("warp_mode", "homography")
+    model = None
+    if mode == "apap":
+        from .apap_registration import warp_apap
+        canvas_b, mask_b, warp_metrics, model = warp_apap(
+            image_a, image_b, evidence.pts_a, evidence.pts_b, homography, translation, canvas_size,
+            config.get("apap", {}), valid_mask_b=valid_mask_b, return_model=True)
+    elif mode == "homography":
+        canvas_b, mask_b = _global_warp_b(image_b, translation @ homography, canvas_size, valid_mask_b)
+        pred = cv2.perspectiveTransform(evidence.pts_b[:, None], homography)[:, 0]
+        rmse = np.sqrt(np.mean(np.sum((pred - evidence.pts_a)**2, axis=1)))
+        warp_metrics = {"warp_mode_applied": "homography", "global_rmse_px": float(rmse),
+                        "folded_cells": 0}
+    else:
+        raise RegistrationError("registration.warp_mode 必须是 homography 或 apap。")
+    overlap, overlap_ratio = _overlap(mask_a, mask_b)
+    minimum_overlap = float(config.get("min_overlap_ratio", 0.10))
+    if overlap_ratio < minimum_overlap and warp_metrics["warp_mode_applied"] == "apap":
+        # Coverage of feature coordinates cannot see holes in a previous
+        # panorama's validity mask. Recheck actual raster overlap before use.
+        fallback_started = perf_counter()
+        canvas_b, mask_b = _global_warp_b(image_b, translation @ homography, canvas_size, valid_mask_b)
+        model.displacement = None
+        warp_metrics.update(warp_mode_applied="homography", apap_fallback_reason="insufficient_valid_overlap",
+                            candidate_overlap_ratio=overlap_ratio, apap_rmse_px=warp_metrics["global_rmse_px"],
+                            folded_cells=0)
+        overlap, overlap_ratio = _overlap(mask_a, mask_b)
+        warp_metrics["elapsed_s"] += perf_counter() - fallback_started
+    if overlap_ratio < minimum_overlap:
+        raise RegistrationError(f"变换后的有效重叠区域仅为 {overlap_ratio:.1%}。")
+    metrics = {
+        **evidence.metrics, **warp_metrics,
+        "warp_mode_requested": mode, "warp_seconds": perf_counter() - started,
         "overlap_ratio": overlap_ratio,
         "canvas_width": canvas_size[0],
         "canvas_height": canvas_size[1],
@@ -218,9 +347,17 @@ def _register_images(
         overlap_mask=overlap,
         homography_b_to_a=homography,
         canvas_transform=translation,
-        match_image=match_image,
+        match_image=evidence.match_image,
         metrics=metrics,
+        apap_model=model,
     )
+
+
+def _register_images(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None, *, estimate_only=False):
+    evidence = _estimate_registration(image_a, image_b, config, valid_mask_a, valid_mask_b, estimate_only=estimate_only)
+    if estimate_only:
+        return evidence
+    return warp_registration(image_a, image_b, evidence, config, valid_mask_a, valid_mask_b)
 
 
 def cross_check_registration(reg, config, valid_mask_a=None):
@@ -234,6 +371,20 @@ def cross_check_registration(reg, config, valid_mask_a=None):
     try:
         h2 = _register_images(reg.image_a, reg.image_b, {**config, "method": other},
                               valid_mask_a, estimate_only=True)
+        if reg.metrics.get("warp_mode_applied") == "apap" and reg.apap_model is not None:
+            # The overlap mask now lives in a *nonlinearly* warped canvas.
+            # Select native B probes through the accepted mesh, then compare
+            # the two independent global estimates on those same probes.
+            x, y = _divergence_lattice(*reg.image_b.shape[:2])
+            native = np.column_stack((x.ravel(), y.ravel()))
+            canvas = reg.apap_model.project_b_to_a(native) + reg.canvas_transform[:2, 2]
+            rounded = np.rint(canvas)
+            h, w = reg.overlap_mask.shape
+            ids = np.flatnonzero(np.all((rounded >= 0) & (rounded < (w, h)), axis=1))
+            ix, iy = rounded[ids].astype(int).T
+            keep = ids[reg.overlap_mask[iy, ix] != 0]
+            return {**detail, **_compare_lattice(reg.homography_b_to_a, h2, *native[keep].T,
+                                                 config.get("divergence_threshold_px", 3.))}
         # Map the primary overlap to B's native grid; canvas coordinates must not be sampled as B.
         native_mask = cv2.warpPerspective(reg.overlap_mask, reg.canvas_transform @ reg.homography_b_to_a,
                                           reg.image_b.shape[1::-1], flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
@@ -243,18 +394,33 @@ def cross_check_registration(reg, config, valid_mask_a=None):
         return {**detail, "warning": True, "reason": "comparison_failed", "median_divergence_px": None}
 
 
-def register_images(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None):
+def _with_matcher_fallback(operation, image_a, image_b, config, valid_mask_a, valid_mask_b):
     method = config.get("method", "sift")
+    if config.get("warp_mode", "homography") not in ("homography", "apap"):
+        raise RegistrationError("registration.warp_mode 必须是 homography 或 apap。")
     if method not in ("sift", "loftr", "auto"):
         raise RegistrationError("配准方法必须是 sift、loftr 或 auto。")
     for image, mask in ((image_a, valid_mask_a), (image_b, valid_mask_b)):
         if mask is not None and mask.shape != image.shape[:2]:
             raise RegistrationError("有效图像区域与输入尺寸不一致。")
     if method != "auto":
-        return _register_images(image_a, image_b, config, valid_mask_a, valid_mask_b)
+        return operation(image_a, image_b, config, valid_mask_a, valid_mask_b)
     try:
-        return _register_images(image_a, image_b, {**config, "method": "sift"}, valid_mask_a, valid_mask_b)
+        return operation(image_a, image_b, {**config, "method": "sift"}, valid_mask_a, valid_mask_b)
     except RegistrationError as first_error:
-        result = _register_images(image_a, image_b, {**config, "method": "loftr"}, valid_mask_a, valid_mask_b)
+        result = operation(image_a, image_b, {**config, "method": "loftr"}, valid_mask_a, valid_mask_b)
         result.metrics["sift_fallback_reason"] = str(first_error)
         return result
+
+
+def estimate_registration(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None) -> RegistrationEvidence:
+    """Estimate reusable inliers and a shared global H without rendering a canvas.
+
+    Select warp_mode=apap when comparing renderers to include the independently
+    validated secondary planes in *both* sets of reprojection measurements.
+    """
+    return _with_matcher_fallback(_estimate_registration, image_a, image_b, config, valid_mask_a, valid_mask_b)
+
+
+def register_images(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None) -> RegistrationResult:
+    return _with_matcher_fallback(_register_images, image_a, image_b, config, valid_mask_a, valid_mask_b)

@@ -43,6 +43,10 @@ Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融�
 
 每次使用新的输出目录。运行记录保存输入、参数、Mask、配准矩阵、模型信息、耗时与图像 SHA256。
 
+**大视差配准（可选）**：在桌面端将「全局单应性」切换为「APAP 局部网格自适应」，再点「开始配准」。它调整几何对齐，不改变融合方式；建议用同一避障切缝比较前后结果。CLI 可在 YAML 的 `registration:` 下设置 `warp_mode: apap`；默认仍为 `homography`。网格及平滑参数见 [default.yaml](xiyuan_mvp/default.yaml) 的 `registration.apap`。
+
+在 `run.json` 的 `metrics.warp_mode_applied` 查看实际采用的变形；回退时 `apap_fallback_reason` 解释原因。成功的局部变形会附带小网格，不能仅靠全局 H 还原。实拍验收见[八组同窗三联图](outputs/order5a-apap-20261128/apap_parallax_overview.png)与[逐例指标](outputs/order5a-apap-20261128/summary.csv)。
+
 ## 复现测试
 
 ```powershell

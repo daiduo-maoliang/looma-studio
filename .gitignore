@@ -19,6 +19,14 @@ outputs/
 /outputs/order1-seam-cut-20261127/*
 !/outputs/order1-seam-cut-20261127/eval_midterm30.py
 !/outputs/order1-seam-cut-20261127/check_real_divergence.py
+!/outputs/order5a-apap-20261128/
+/outputs/order5a-apap-20261128/*
+!/outputs/order5a-apap-20261128/eval_apap_parallax.py
+!/outputs/order5a-apap-20261128/summary.csv
+!/outputs/order5a-apap-20261128/summary.json
+!/outputs/order5a-apap-20261128/apap_parallax_overview.png
+!/outputs/order5a-apap-20261128/figures/
+!/outputs/order5a-apap-20261128/review/
 models/
 *.ckpt
 *.pth

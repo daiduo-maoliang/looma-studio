@@ -80,6 +80,10 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
         "canvas_transform": reg.canvas_transform.tolist(), "mask_bbox": list(result.mask.bbox), "mask_method": result.mask.method,
         "artifacts": artifacts, "extra": extra or {},
     }
+    # H alone cannot project landmarks onto a saved APAP panorama. Retain
+    # only the small inverse residual mesh; the full remap is never serialized.
+    if reg.apap_model is not None and reg.apap_model.displacement is not None:
+        report["apap_inverse_mesh"] = reg.apap_model.displacement.tolist()
     write_json(output / "run.json", report)
     return report
 
@@ -113,6 +117,14 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
         np.asarray(report["homography_b_to_a"]), np.asarray(report["canvas_transform"]),
         get("01_matches"), report["metrics"],
     )
+    if "apap_inverse_mesh" in report:
+        from .apap_registration import APAPModel
+        d = np.asarray(report["apap_inverse_mesh"], np.float64)
+        if (d.ndim != 3 or d.shape[2] != 2 or not all(3 <= s <= 65 for s in d.shape[:2])
+                or not np.isfinite(d).all()):
+            raise ValueError("运行记录中的 APAP 网格无效。")
+        reg.apap_model = APAPModel(reg.homography_b_to_a, reg.canvas_transform,
+                                   reg.canvas_b.shape[1::-1], d)
     mask = MaskResult(get("05_seam_mask", True), get("05_soft_mask", True), tuple(report["mask_bbox"]), report.get("mask_method","center"))
     traditional = get("06_traditional")
     initial = get("06_initial") if "06_initial" in report["artifacts"] else traditional.copy()

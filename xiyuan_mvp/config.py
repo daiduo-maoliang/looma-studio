@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,21 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    registration = config["registration"]
+    if registration.get("warp_mode", "homography") not in ("homography", "apap"):
+        raise ValueError("registration.warp_mode 必须是 homography 或 apap。")
+    apap = registration.get("apap", {})
+    if not isinstance(apap, dict):
+        raise ValueError("registration.apap 必须是键值映射。")
+    for key in ("grid_rows", "grid_cols"):
+        value = apap.get(key, 20)
+        if type(value) is not int or not 2 <= value <= 64:
+            raise ValueError(f"registration.apap.{key} 必须是 2 到 64 之间的整数。")
+    for key, default in (("sigma", 0), ("gamma", .005)):
+        value = apap.get(key, default)
+        if (type(value) not in (int, float) or not isfinite(value) or
+                (value < 0 if key == "sigma" else not 0 < value <= 1)):
+            raise ValueError(f"registration.apap.{key} 应为有限数值；sigma ≥ 0，0 < gamma ≤ 1。")
     ranges = {
         ("registration", "max_feature_size"): (64, 8192),
         ("registration", "ratio_test"): (0.01, 1),

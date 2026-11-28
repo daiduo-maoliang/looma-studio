@@ -46,11 +46,14 @@ class StitchPipeline:
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
+        requested = self.config["registration"].get("warp_mode", "homography")
+        if prepared is not None and requested != prepared.metrics.get("warp_mode_requested", "homography"):
+            raise StitchError("配准变形模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is None:
             self._notify(progress, "读取图片", 5)
             first = ensure_bgr(read_image(image_a) if isinstance(image_a, (str, Path)) else image_a)
             second = ensure_bgr(read_image(image_b) if isinstance(image_b, (str, Path)) else image_b)
-            self._notify(progress, "自动配准", 20)
+            self._notify(progress, "APAP 局部网格配准" if requested == "apap" else "自动配准", 20)
             t = time.perf_counter()
             registration = register_images(first, second, self.config["registration"], valid_mask_a=valid_mask_a)
             timings["registration_seconds"] = time.perf_counter() - t
@@ -226,7 +229,7 @@ class StitchPipeline:
                             prepared.source_images if prepared is not None else [], repair_base, seam_line)
 
     def run_many(self, images, *, use_ai=False, progress=None, cancelled=None):
-        """Incremental planar stitching in the supplied overlap order, preserving valid pixels."""
+        """Incremental stitching with the selected warp, preserving valid pixels."""
         images = list(images)
         if len(images) < 2:
             raise StitchError("多图拼接至少需要两张图片。")

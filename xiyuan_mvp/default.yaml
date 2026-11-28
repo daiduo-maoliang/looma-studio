@@ -1,5 +1,12 @@
 registration:
   method: sift
+  # homography preserves the historical renderer. APAP changes geometry only.
+  warp_mode: homography
+  apap:
+    grid_rows: 20
+    grid_cols: 20
+    sigma: 0      # native A pixels; zero selects an image-scaled bandwidth
+    gamma: 0.005  # positive regularization toward the global homography
   # Compared only when a second native B-to-A estimate is supplied.
   divergence_threshold_px: 3.0
   loftr_pretrained: outdoor

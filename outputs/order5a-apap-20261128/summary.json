@@ -1,0 +1,1567 @@
+{
+  "means": {
+    "global_rmse_px": 36.70587261408384,
+    "apap_rmse_px": 18.527062309886325,
+    "global_mae_dn": 29.167518188707174,
+    "apap_mae_dn": 26.583530834066583,
+    "global_gradient_residual": 15.38646726189201,
+    "apap_gradient_residual": 15.438048115631682,
+    "global_registration_warp_s": 4.35094678751193,
+    "apap_registration_warp_s": 4.735347425004875,
+    "global_warp_s": 0.0661919750054949,
+    "apap_warp_s": 0.45059261249843985,
+    "h_feather_seam_output_jump_dn": 7.0288380867946865,
+    "h_feather_seam_source_jump_dn": 26.75946589016508,
+    "h_feather_seam_colocated_source_mae_dn": 27.251376323818327,
+    "h_feather_fusion_s": 0.3629426999905263,
+    "h_optimal_seam_output_jump_dn": 9.720515317365129,
+    "h_optimal_seam_source_jump_dn": 20.401643936420218,
+    "h_optimal_seam_colocated_source_mae_dn": 19.598473676295477,
+    "h_optimal_fusion_s": 0.36128518750774674,
+    "apap_optimal_seam_output_jump_dn": 9.922552433273399,
+    "apap_optimal_seam_source_jump_dn": 20.42122807339654,
+    "apap_optimal_seam_colocated_source_mae_dn": 19.439322523461815,
+    "apap_optimal_fusion_s": 0.3397580500022741,
+    "cases": 8,
+    "apap_applied": 7,
+    "folded_cells_total": 0
+  },
+  "definitions": {
+    "runs": "Original input PNGs. One LoFTR estimate & primary H plus corroborated secondary RANSAC planes, then two registered canvases; feather vs Order #1 optimal_seam + multiband_blend. No AI inpaint/flow/photometric compensation.",
+    "inliers": "Native-A forward Euclidean RMS on identical multi-plane consensus observations (not only tight primary H inliers). No ground truth implied.",
+    "common_overlap": "5x5-eroded intersection of both registered overlap masks; exactly the same pixels for both alignment scores.",
+    "mae": "Before blending: channel-mean unsigned RGB absolute difference in DN.",
+    "gradient": "Before blending: grayscale Sobel 3x3 scaled by 1/8, average abs(dx_A-dx_B)+abs(dy_A-dy_B), DN/px.",
+    "seam_output_jump_dn": "After blending: mean RGB absolute jump between opposite sides of every 4-neighbour owner-changing edge touching overlap. Feather uses its 50% weight boundary; not a hard feather seam. Includes scene texture crossing the cut.",
+    "seam_source_jump_dn": "Same adjacent opposite-side pairs, but colors sampled in each owning warped source BEFORE blending.",
+    "seam_colocated_source_mae_dn": "For comparison with Order #1: preblend source disagreement at the same coordinate on the two-sided cut within overlap.",
+    "timing": "Steady loaded CPU LoFTR; registration_warp_s = same measured extraction + multipane RANSAC + that branch's canvas warp & masks; both charged shared estimate. warp_s isolates canvas warp (including anchor A). Disk I/O, model load, figure/metric generation, fusion excluded. Fusion timed separately.",
+    "aggregate": "Unweighted arithmetic mean over 8 scenes; folds summed. All source alignment metrics computed at full native resolution, not on graphics.",
+    "visual_landmarks": "Independently selected on original unwarped A and B by visual inspection (~1-2 px localization). Never used as fit inputs or to choose a seam. Sparse landmarks, not dense truth.",
+    "visual_qc": "Human review of full 3-way panoramas and fixed windows; preserved only for matching pixel-artifact hashes. Exterior black canvas wedges are not interior holes.",
+    "historical_148px": "Order #1's 148.81 px equals median disagreement of two global H estimates (SIFT vs archived LoFTR on center-grid samples); it is NOT a measured roof landmark residual."
+  },
+  "environment": {
+    "opencv": "5.0.0",
+    "kornia": "0.8.1",
+    "torch": "2.14.0+cpu",
+    "numpy": "2.5.3",
+    "python": "3.12.10",
+    "threads": 4,
+    "weights_sha256": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+    "loftr_sha256": "82fc90a2174b7485e8d293a0c6916a7b3eec66e94874ca774b51af600ff8a01d",
+    "estimator_sha256": "b02530578d296b0a6b60f9f4fca1577cd35a2eeba2a59ae339a38a28f02e6796"
+  },
+  "config": {
+    "method": "loftr",
+    "warp_mode": "apap",
+    "apap": {
+      "grid_rows": 20,
+      "grid_cols": 20,
+      "sigma": 0,
+      "gamma": 0.005
+    },
+    "divergence_threshold_px": 3.0,
+    "loftr_pretrained": "outdoor",
+    "loftr_device": "cpu",
+    "loftr_max_size": 640,
+    "loftr_confidence": 0.2,
+    "max_feature_size": 1600,
+    "ratio_test": 0.75,
+    "ransac_threshold": 4.0,
+    "min_matches": 12,
+    "min_inliers": 8,
+    "min_inlier_ratio": 0.25,
+    "min_overlap_ratio": 0.1,
+    "seed": 2026
+  },
+  "code_sha256": {
+    "registration.py": "240293a1686805d50dcabc4813d5afe62f3f66dd924f16f74219951a4f762605",
+    "apap_registration.py": "2b9b1e450712398dc5b07b10af69e2adcde94d699d867b530f146934db0492cf",
+    "optimal_seam.py": "9571c275472e2be780749e3da8abd23cead2698a700e8e7e0c3b7673c1e63be3",
+    "multiband.py": "ffcf9d479eee969f60beccf1223d0e2e160dd65483a2cd9e82df0dccfd015c6c",
+    "blending.py": "ca52301578c77dca715fa87c9ea02130c699ee45f8c7ce4d64765f47ceeb1e6a"
+  },
+  "rows": [
+    {
+      "case_id": "rew-anap-intersection-88514d1e",
+      "feature_method": "LoFTR",
+      "primary_inliers": 654,
+      "warp_inliers": 1471,
+      "secondary_plane_inliers": 817,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 84.21581408400988,
+      "apap_rmse_px": 20.25728751088691,
+      "global_mae_dn": 39.95163768784572,
+      "apap_mae_dn": 36.16529161440387,
+      "global_gradient_residual": 12.973253611539626,
+      "apap_gradient_residual": 12.216219309121842,
+      "common_overlap_pixels": 554888,
+      "shared_estimate_s": 4.4488277999917045,
+      "global_warp_s": 0.034812400001101196,
+      "apap_warp_s": 0.4147954999934882,
+      "global_registration_warp_s": 4.483640199992806,
+      "apap_registration_warp_s": 4.863623299985193,
+      "h_feather_fusion_s": 0.1558324999641627,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 5.038198890311566,
+      "h_feather_seam_source_jump_dn": 38.259923175416134,
+      "h_feather_seam_colocated_source_mae_dn": 39.2682119205298,
+      "h_feather_seam_links": 1562,
+      "h_optimal_fusion_s": 0.2779294000356458,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 8.333333333333334,
+      "h_optimal_seam_source_jump_dn": 31.46400332917187,
+      "h_optimal_seam_colocated_source_mae_dn": 31.615141572487545,
+      "h_optimal_seam_links": 1602,
+      "apap_optimal_fusion_s": 0.18435019999742508,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 8.192532088681446,
+      "apap_optimal_seam_source_jump_dn": 31.31855309218203,
+      "apap_optimal_seam_colocated_source_mae_dn": 31.216740387887036,
+      "apap_optimal_seam_links": 1714
+    },
+    {
+      "case_id": "ges-ges-18-railstation-1-3afa9293",
+      "feature_method": "LoFTR",
+      "primary_inliers": 405,
+      "warp_inliers": 909,
+      "secondary_plane_inliers": 504,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 22.26758844521697,
+      "apap_rmse_px": 6.716121252308583,
+      "global_mae_dn": 33.18813403329556,
+      "apap_mae_dn": 24.777837627528392,
+      "global_gradient_residual": 20.022702246435106,
+      "apap_gradient_residual": 17.570361470645356,
+      "common_overlap_pixels": 4526149,
+      "shared_estimate_s": 3.359798999968916,
+      "global_warp_s": 0.16428960004122928,
+      "apap_warp_s": 0.6584382999571972,
+      "global_registration_warp_s": 3.5240886000101455,
+      "apap_registration_warp_s": 4.018237299926113,
+      "h_feather_fusion_s": 0.9144439999945462,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 4.434108527131783,
+      "h_feather_seam_source_jump_dn": 27.215292459478505,
+      "h_feather_seam_colocated_source_mae_dn": 31.315484439964724,
+      "h_feather_seam_links": 4730,
+      "h_optimal_fusion_s": 0.6981931999907829,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 10.138768065104532,
+      "h_optimal_seam_source_jump_dn": 18.943080304943642,
+      "h_optimal_seam_colocated_source_mae_dn": 18.78881464580617,
+      "h_optimal_seam_links": 7127,
+      "apap_optimal_fusion_s": 0.7024066000012681,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 8.679475931449963,
+      "apap_optimal_seam_source_jump_dn": 16.190676726911153,
+      "apap_optimal_seam_colocated_source_mae_dn": 14.516400532268795,
+      "apap_optimal_seam_links": 5699
+    },
+    {
+      "case_id": "rew-apap-railtracks-76259972",
+      "feature_method": "LoFTR",
+      "primary_inliers": 826,
+      "warp_inliers": 1431,
+      "secondary_plane_inliers": 605,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 35.82829588961369,
+      "apap_rmse_px": 6.605277578815643,
+      "global_mae_dn": 29.812559456407794,
+      "apap_mae_dn": 25.673203200751775,
+      "global_gradient_residual": 19.805464089339996,
+      "apap_gradient_residual": 19.673579976900402,
+      "common_overlap_pixels": 1237251,
+      "shared_estimate_s": 4.501620900002308,
+      "global_warp_s": 0.0628533999552019,
+      "apap_warp_s": 0.5344428000389598,
+      "global_registration_warp_s": 4.56447429995751,
+      "apap_registration_warp_s": 5.036063700041268,
+      "h_feather_fusion_s": 0.3309245000127703,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 12.24184339314845,
+      "h_feather_seam_source_jump_dn": 34.08414899401849,
+      "h_feather_seam_colocated_source_mae_dn": 31.793091537132987,
+      "h_feather_seam_links": 2452,
+      "h_optimal_fusion_s": 0.3059971000184305,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 15.45869737887212,
+      "h_optimal_seam_source_jump_dn": 23.96889065395817,
+      "h_optimal_seam_colocated_source_mae_dn": 20.78240952817224,
+      "h_optimal_seam_links": 2518,
+      "apap_optimal_fusion_s": 0.2677890000049956,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 15.40886981402003,
+      "apap_optimal_seam_source_jump_dn": 24.255650929899858,
+      "apap_optimal_seam_colocated_source_mae_dn": 21.105529595015575,
+      "apap_optimal_seam_links": 2330
+    },
+    {
+      "case_id": "lpc-cup-e95e0f77",
+      "feature_method": "LoFTR",
+      "primary_inliers": 700,
+      "warp_inliers": 1747,
+      "secondary_plane_inliers": 1047,
+      "warp_mode_applied": "homography",
+      "folded_cells": 0,
+      "global_rmse_px": 90.15562230289721,
+      "apap_rmse_px": 90.15562230289721,
+      "global_mae_dn": 23.68315506089838,
+      "apap_mae_dn": 23.68315506089838,
+      "global_gradient_residual": 11.233084988032228,
+      "apap_gradient_residual": 11.233084988032228,
+      "common_overlap_pixels": 207641,
+      "shared_estimate_s": 3.7165508000180125,
+      "global_warp_s": 0.003990099998190999,
+      "apap_warp_s": 0.06530120002571493,
+      "global_registration_warp_s": 3.7205409000162035,
+      "apap_registration_warp_s": 3.7818520000437275,
+      "h_feather_fusion_s": 0.014859899994917214,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 2.9715799614643545,
+      "h_feather_seam_source_jump_dn": 13.56791907514451,
+      "h_feather_seam_colocated_source_mae_dn": 14.733762254901961,
+      "h_feather_seam_links": 692,
+      "h_optimal_fusion_s": 0.18669419997604564,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 3.6353046594982077,
+      "h_optimal_seam_source_jump_dn": 4.759856630824372,
+      "h_optimal_seam_colocated_source_mae_dn": 4.288713910761155,
+      "h_optimal_seam_links": 744,
+      "apap_optimal_fusion_s": 0.19685150001896545,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 3.6353046594982077,
+      "apap_optimal_seam_source_jump_dn": 4.759856630824372,
+      "apap_optimal_seam_colocated_source_mae_dn": 4.288713910761155,
+      "apap_optimal_seam_links": 744
+    },
+    {
+      "case_id": "rew-fcase-guardbar-e6936384",
+      "feature_method": "LoFTR",
+      "primary_inliers": 1073,
+      "warp_inliers": 2133,
+      "secondary_plane_inliers": 1060,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 34.14334239927804,
+      "apap_rmse_px": 14.712202670249434,
+      "global_mae_dn": 44.252156591444134,
+      "apap_mae_dn": 41.538165262844046,
+      "global_gradient_residual": 23.382011348601456,
+      "apap_gradient_residual": 26.3686606693625,
+      "common_overlap_pixels": 858608,
+      "shared_estimate_s": 4.976652600045782,
+      "global_warp_s": 0.023989500012248755,
+      "apap_warp_s": 0.5270428999792784,
+      "global_registration_warp_s": 5.00064210005803,
+      "apap_registration_warp_s": 5.50369550002506,
+      "h_feather_fusion_s": 0.11417829996207729,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 14.16762041010968,
+      "h_feather_seam_source_jump_dn": 41.448736289938005,
+      "h_feather_seam_colocated_source_mae_dn": 40.043832293832295,
+      "h_feather_seam_links": 1398,
+      "h_optimal_fusion_s": 0.22189230000367388,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 19.442350557244175,
+      "h_optimal_seam_source_jump_dn": 34.73515704154002,
+      "h_optimal_seam_colocated_source_mae_dn": 32.98098676293622,
+      "h_optimal_seam_links": 1645,
+      "apap_optimal_fusion_s": 0.31683350005187094,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 23.102182011708354,
+      "apap_optimal_seam_source_jump_dn": 36.9989356040447,
+      "apap_optimal_seam_colocated_source_mae_dn": 34.18926287092377,
+      "apap_optimal_seam_links": 1879
+    },
+    {
+      "case_id": "ges-apap-01-garden-b6f9916a",
+      "feature_method": "LoFTR",
+      "primary_inliers": 1149,
+      "warp_inliers": 1705,
+      "secondary_plane_inliers": 556,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 11.689548075228885,
+      "apap_rmse_px": 4.3957367138927905,
+      "global_mae_dn": 29.934003279477782,
+      "apap_mae_dn": 27.855210703425826,
+      "global_gradient_residual": 10.726452498436306,
+      "apap_gradient_residual": 10.337534975388808,
+      "common_overlap_pixels": 6618940,
+      "shared_estimate_s": 4.21262140001636,
+      "global_warp_s": 0.17382170003838837,
+      "apap_warp_s": 0.7387617999920622,
+      "global_registration_warp_s": 4.386443100054748,
+      "apap_registration_warp_s": 4.951383200008422,
+      "h_feather_fusion_s": 1.0657874000025913,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 2.788072018004501,
+      "h_feather_seam_source_jump_dn": 30.212490622655665,
+      "h_feather_seam_colocated_source_mae_dn": 30.382135462880804,
+      "h_feather_seam_links": 5332,
+      "h_optimal_fusion_s": 0.7121746999910101,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 3.9201960255372716,
+      "h_optimal_seam_source_jump_dn": 23.969112489884004,
+      "h_optimal_seam_colocated_source_mae_dn": 23.962543328677118,
+      "h_optimal_seam_links": 7414,
+      "apap_optimal_fusion_s": 0.5926240999833681,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 5.995509680429205,
+      "apap_optimal_seam_source_jump_dn": 29.884826218801027,
+      "apap_optimal_seam_colocated_source_mae_dn": 30.333583983457093,
+      "apap_optimal_seam_links": 5716
+    },
+    {
+      "case_id": "rew-rew-wall-de776f7d",
+      "feature_method": "LoFTR",
+      "primary_inliers": 869,
+      "warp_inliers": 1746,
+      "secondary_plane_inliers": 877,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 12.456475954812467,
+      "apap_rmse_px": 3.8415045056202213,
+      "global_mae_dn": 16.961371440226284,
+      "apap_mae_dn": 18.46458493027259,
+      "global_gradient_residual": 14.206933910248653,
+      "apap_gradient_residual": 16.443469190839284,
+      "common_overlap_pixels": 594888,
+      "shared_estimate_s": 4.470762999961153,
+      "global_warp_s": 0.04549519997090101,
+      "apap_warp_s": 0.5765684000216424,
+      "global_registration_warp_s": 4.516258199932054,
+      "apap_registration_warp_s": 5.047331399982795,
+      "h_feather_fusion_s": 0.20514959999127313,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 10.02848484848485,
+      "h_feather_seam_source_jump_dn": 15.465151515151515,
+      "h_feather_seam_colocated_source_mae_dn": 15.609722222222222,
+      "h_feather_seam_links": 1100,
+      "h_optimal_fusion_s": 0.2646711000124924,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 15.058937198067634,
+      "h_optimal_seam_source_jump_dn": 15.702657004830918,
+      "h_optimal_seam_colocated_source_mae_dn": 14.553833263510683,
+      "h_optimal_seam_links": 1380,
+      "apap_optimal_fusion_s": 0.23833909997483715,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 11.694565744784086,
+      "apap_optimal_seam_source_jump_dn": 12.543182920912178,
+      "apap_optimal_seam_colocated_source_mae_dn": 13.187822929758413,
+      "apap_optimal_seam_links": 1374
+    },
+    {
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "feature_method": "LoFTR",
+      "primary_inliers": 743,
+      "warp_inliers": 839,
+      "secondary_plane_inliers": 96,
+      "warp_mode_applied": "apap",
+      "folded_cells": 0,
+      "global_rmse_px": 2.8902937616135524,
+      "apap_rmse_px": 1.5327459444197928,
+      "global_mae_dn": 15.557127960061747,
+      "apap_mae_dn": 14.51079827240779,
+      "global_gradient_residual": 10.74183540250271,
+      "apap_gradient_residual": 9.66147434476303,
+      "common_overlap_pixels": 811920,
+      "shared_estimate_s": 4.591203000047244,
+      "global_warp_s": 0.020283900026697665,
+      "apap_warp_s": 0.08938999997917563,
+      "global_registration_warp_s": 4.611486900073942,
+      "apap_registration_warp_s": 4.68059300002642,
+      "h_feather_fusion_s": 0.10236540000187233,
+      "h_feather_exclusive_changed": 0,
+      "h_feather_nonblack_outside": 0,
+      "h_feather_interior_mask_holes": 0,
+      "h_feather_seam_output_jump_dn": 4.560796645702306,
+      "h_feather_seam_source_jump_dn": 13.82206498951782,
+      "h_feather_seam_colocated_source_mae_dn": 14.864770459081836,
+      "h_feather_seam_links": 1272,
+      "h_optimal_fusion_s": 0.2227295000338927,
+      "h_optimal_exclusive_changed": 0,
+      "h_optimal_nonblack_outside": 0,
+      "h_optimal_interior_mask_holes": 0,
+      "h_optimal_seam_output_jump_dn": 1.7765353212637558,
+      "h_optimal_seam_source_jump_dn": 9.670394036208732,
+      "h_optimal_seam_colocated_source_mae_dn": 9.815346398012696,
+      "h_optimal_seam_links": 1878,
+      "apap_optimal_fusion_s": 0.21887039998546243,
+      "apap_optimal_exclusive_changed": 0,
+      "apap_optimal_nonblack_outside": 0,
+      "apap_optimal_interior_mask_holes": 0,
+      "apap_optimal_seam_output_jump_dn": 2.671979535615899,
+      "apap_optimal_seam_source_jump_dn": 7.418142463597009,
+      "apap_optimal_seam_colocated_source_mae_dn": 6.6765259776226875,
+      "apap_optimal_seam_links": 1694
+    }
+  ],
+  "details": [
+    {
+      "case_id": "rew-anap-intersection-88514d1e",
+      "native_a_windows_xywh": [
+        [
+          474,
+          12,
+          600,
+          375
+        ],
+        [
+          310,
+          337,
+          690,
+          200
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          0.6058153231017861,
+          -0.3819651458273715,
+          658.6213939395055
+        ],
+        [
+          -0.14902941274247702,
+          1.1005400801059673,
+          49.60162266714023
+        ],
+        [
+          -0.0003753931567063163,
+          0.0001667864286200387,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          217.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1699,
+        "raw_keypoints_b": 1699,
+        "good_matches": 1699,
+        "inliers": 654,
+        "inlier_ratio": 0.38493231312536785,
+        "warp_inliers": 1471,
+        "secondary_plane_inliers": 817,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 84.21581408400986,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.03478260000701994,
+        "overlap_ratio": 0.5716452712992506,
+        "canvas_width": 2399,
+        "canvas_height": 1387
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1699,
+        "raw_keypoints_b": 1699,
+        "good_matches": 1699,
+        "inliers": 654,
+        "inlier_ratio": 0.38493231312536785,
+        "warp_inliers": 1471,
+        "secondary_plane_inliers": 817,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 84.21581408400988,
+        "apap_rmse_px": 20.25728751088691,
+        "folded_cells": 0,
+        "rmse_point_count": 1471,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 1467,
+        "apap_coverage_ratio": 0.49962860746749393,
+        "apap_sigma_px": 89.92500000000001,
+        "proposed_folded_cells": 4,
+        "min_jacobian_ratio": 0.382055105372967,
+        "mesh_lipschitz": 0.8017292750209531,
+        "displacement_limit_px": 260.09999999999997,
+        "max_displacement_px": 183.79208339176864,
+        "extended_support": false,
+        "line_fit_rejected": true,
+        "candidate_rmse_px": 20.25728751088691,
+        "elapsed_s": 0.39847529999678954,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.4146811999962665,
+        "overlap_ratio": 0.5824043699476226,
+        "canvas_width": 2399,
+        "canvas_height": 1387
+      },
+      "visual_landmarks": [
+        {
+          "feature": "屋脊石檐下缘红砖转角",
+          "native_a": [
+            689.6,
+            126.0
+          ],
+          "native_b": [
+            241.5,
+            41.5
+          ],
+          "h_projected_a": [
+            861.1863805310314,
+            64.70124391771564
+          ],
+          "apap_projected_a": [
+            697.7555633190115,
+            122.72389413362629
+          ],
+          "h_residual_px": 182.20708954641503,
+          "apap_residual_px": 8.788975065278832
+        },
+        {
+          "feature": "立面白腰线与边柱交会",
+          "native_a": [
+            856.0,
+            358.0
+          ],
+          "native_b": [
+            411.5,
+            296.8
+          ],
+          "h_projected_a": [
+            887.7344708822219,
+            351.85082524998535
+          ],
+          "apap_projected_a": [
+            852.7606609307057,
+            358.18976210423943
+          ],
+          "h_residual_px": 32.3247427256708,
+          "apap_residual_px": 3.2448924885212427
+        }
+      ],
+      "visual_artifact_sha256": {
+        "figures/rew-anap-intersection-88514d1e.png": "be74b5cdfe2555e79d8df8a6e6bcba7b5cb57534b525da94b01fb4cf5ddb3bdb",
+        "review/rew-anap-intersection-88514d1e.jpg": "a6691069afb4c3c68d5557990f2c9c35de5994ba5e49be125b1f589b6e4ccc2c"
+      },
+      "visual_qc": "旧避障切缝在红砖屋脊跳成两层，局部网格把高台阶收拢；屋脊手标仍差8.8 px，右侧檐线略弯；近处路沿未见裂口。"
+    },
+    {
+      "case_id": "ges-ges-18-railstation-1-3afa9293",
+      "native_a_windows_xywh": [
+        [
+          215,
+          2130,
+          936,
+          585
+        ],
+        [
+          3,
+          3280,
+          740,
+          215
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          1.286422895507658,
+          0.07983306703637227,
+          -1533.0519271567143
+        ],
+        [
+          0.1143744349266015,
+          1.2017034777730964,
+          -100.59643118228038
+        ],
+        [
+          0.00013512772864330996,
+          -2.0758267989153483e-07,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          1534.0
+        ],
+        [
+          0.0,
+          1.0,
+          101.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1068,
+        "raw_keypoints_b": 1068,
+        "good_matches": 1068,
+        "inliers": 405,
+        "inlier_ratio": 0.3792134831460674,
+        "warp_inliers": 909,
+        "secondary_plane_inliers": 504,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 22.26758844521697,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.163995300012175,
+        "overlap_ratio": 0.5054570381882771,
+        "canvas_width": 3786,
+        "canvas_height": 4812
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1068,
+        "raw_keypoints_b": 1068,
+        "good_matches": 1068,
+        "inliers": 405,
+        "inlier_ratio": 0.3792134831460674,
+        "warp_inliers": 909,
+        "secondary_plane_inliers": 504,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 22.26758844521697,
+        "apap_rmse_px": 6.716121252308583,
+        "folded_cells": 0,
+        "rmse_point_count": 909,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 908,
+        "apap_coverage_ratio": 0.35935996200473685,
+        "apap_sigma_px": 123.0125,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.8350081695212848,
+        "mesh_lipschitz": 0.22623001667512094,
+        "displacement_limit_px": 76.94122068146011,
+        "max_displacement_px": 54.523857189608584,
+        "candidate_rmse_px": 6.716121252308583,
+        "elapsed_s": 0.5807613999932073,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.6580690999981016,
+        "overlap_ratio": 0.5079547069271758,
+        "canvas_width": 3786,
+        "canvas_height": 4812
+      },
+      "visual_landmarks": [
+        {
+          "feature": "警示条首根深色斜条底角",
+          "native_a": [
+            616.8,
+            2646.7
+          ],
+          "native_b": [
+            1607.6,
+            2610.4
+          ],
+          "h_projected_a": [
+            611.0004077617066,
+            2646.689042193466
+          ],
+          "apap_projected_a": [
+            619.9054053112322,
+            2647.134904900488
+          ],
+          "h_residual_px": 5.799602590177775,
+          "apap_residual_px": 3.135711150520457
+        }
+      ],
+      "platform_lip_audit": {
+        "feature": "亮色台沿盖板和黑色金属腹板之间的边缘",
+        "native_a_x": [
+          320,
+          325,
+          330,
+          335,
+          340,
+          345,
+          350,
+          355,
+          360,
+          365,
+          370,
+          375,
+          380,
+          385,
+          390,
+          395,
+          400,
+          405,
+          410,
+          415,
+          420,
+          425,
+          430,
+          435,
+          440,
+          445,
+          450,
+          455,
+          460,
+          465,
+          470,
+          475,
+          480,
+          485,
+          490,
+          495,
+          500
+        ],
+        "y_a": [
+          2270,
+          2271,
+          2273,
+          2274,
+          2275,
+          2276,
+          2278,
+          2279,
+          2280,
+          2282,
+          2283,
+          2284,
+          2285,
+          2287,
+          2288,
+          2289,
+          2290,
+          2292,
+          2293,
+          2294,
+          2296,
+          2297,
+          2298,
+          2299,
+          2301,
+          2302,
+          2303,
+          2305,
+          2306,
+          2307,
+          2308,
+          2310,
+          2311,
+          2312,
+          2314,
+          2315,
+          2316
+        ],
+        "y_b_h": [
+          2279,
+          2280,
+          2282,
+          2283,
+          2284,
+          2285,
+          2287,
+          2288,
+          2289,
+          2290,
+          2292,
+          2293,
+          2294,
+          2296,
+          2297,
+          2298,
+          2300,
+          2301,
+          2302,
+          2303,
+          2305,
+          2306,
+          2307,
+          2309,
+          2310,
+          2311,
+          2312,
+          2314,
+          2315,
+          2316,
+          2318,
+          2319,
+          2320,
+          2322,
+          2323,
+          2324,
+          2325
+        ],
+        "y_b_apap": [
+          2272,
+          2274,
+          2275,
+          2276,
+          2278,
+          2279,
+          2280,
+          2282,
+          2283,
+          2284,
+          2285,
+          2287,
+          2288,
+          2289,
+          2290,
+          2292,
+          2293,
+          2294,
+          2296,
+          2297,
+          2298,
+          2299,
+          2301,
+          2302,
+          2303,
+          2304,
+          2306,
+          2307,
+          2308,
+          2309,
+          2311,
+          2312,
+          2313,
+          2315,
+          2316,
+          2317,
+          2318
+        ],
+        "sample_count": 37,
+        "min_edge_contrast_dn": 153.28571428571428,
+        "global_median_vertical_gap_px": 9.0,
+        "apap_median_vertical_gap_px": 2.0,
+        "protocol": "Native A x=320..500 step 5, y=round(2195+.25*x) +/-28 px. In each 7-px-wide grayscale column profile pick centre of strongest 4-px downward intensity drop. Require common full valid support and >=60 DN edge contrast in all three profiles; report median absolute vertical gap, not 2-D landmark error."
+      },
+      "visual_artifact_sha256": {
+        "figures/ges-ges-18-railstation-1-3afa9293.png": "be522a448214a7ab7d03d7920e3836d73a6c3c605e9667cef7bc7f9eb1abfae7",
+        "review/ges-ges-18-railstation-1-3afa9293.jpg": "c966553a98486aa42e30add72278f4fa8b9d6ac90cdc7eb3eba8a88f6d082041"
+      },
+      "visual_qc": "旧切缝的亮色金属台沿有台阶，APAP后线条接近连续，37列实测源边间距中位9→2 px；盲道砖仍是一套轮廓。"
+    },
+    {
+      "case_id": "rew-apap-railtracks-76259972",
+      "native_a_windows_xywh": [
+        [
+          940,
+          0,
+          920,
+          575
+        ],
+        [
+          1380,
+          640,
+          600,
+          174
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          0.8089801805871976,
+          0.21161909402059373,
+          858.1139965581779
+        ],
+        [
+          -0.08625650254605621,
+          0.9597359284473499,
+          -124.76993793264676
+        ],
+        [
+          -9.563354135008848e-05,
+          6.379609436500063e-06,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          368.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1477,
+        "raw_keypoints_b": 1477,
+        "good_matches": 1477,
+        "inliers": 826,
+        "inlier_ratio": 0.5592417061611374,
+        "warp_inliers": 1431,
+        "secondary_plane_inliers": 605,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 35.8282958896137,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.06274010002380237,
+        "overlap_ratio": 0.42829133333333336,
+        "canvas_width": 3414,
+        "canvas_height": 1868
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1477,
+        "raw_keypoints_b": 1477,
+        "good_matches": 1477,
+        "inliers": 826,
+        "inlier_ratio": 0.5592417061611374,
+        "warp_inliers": 1431,
+        "secondary_plane_inliers": 605,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 35.82829588961369,
+        "apap_rmse_px": 6.605277578815643,
+        "folded_cells": 0,
+        "rmse_point_count": 1431,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 1431,
+        "apap_coverage_ratio": 0.3306029707752367,
+        "apap_sigma_px": 126.60646460378248,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.5006571869294602,
+        "mesh_lipschitz": 0.82,
+        "displacement_limit_px": 200.2019695698088,
+        "max_displacement_px": 174.4191887291462,
+        "extended_support": true,
+        "source_line_bow_ratio_before": 0.054116090786986204,
+        "source_line_bow_ratio_after": 0.04083622292778185,
+        "candidate_rmse_px": 6.605277578815643,
+        "elapsed_s": 0.5056864999933168,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.5343296999926679,
+        "overlap_ratio": 0.4160973333333333,
+        "canvas_width": 3414,
+        "canvas_height": 1868
+      },
+      "visual_landmarks": [],
+      "mast_line_audit": {
+        "native_b_endpoints": [
+          [
+            294.0,
+            136.0
+          ],
+          [
+            292.0,
+            335.0
+          ]
+        ],
+        "sample_count": 64,
+        "feature": "左塔吊钢桅杆直轴",
+        "protocol": "Maximum normal distance of transformed collinear B samples to their transformed endpoint chord, in A pixels. Measures warp-induced bending; not alignment error.",
+        "global_chord_px": 200.25181172123922,
+        "global_max_bend_px": 3.423347961593675e-13,
+        "apap_chord_px": 202.47402218662157,
+        "apap_max_bend_px": 3.074604031855487
+      },
+      "visual_artifact_sha256": {
+        "figures/rew-apap-railtracks-76259972.png": "dd7188efdd0eb19061c16eb26637864f80e3b1fe0c36a92ea7233fff29da8996",
+        "review/rew-apap-railtracks-76259972.jpg": "c589e45e55d1bbbb1f4e12842729f0f8d81d802cf25688601ae8652a0bd4fbce"
+      },
+      "visual_qc": "吊臂与桁架不再有羽化双影，近景道岔保持单线；对原始左塔吊直轴的64点检查仍有约3 px弓高，较初版约13 px已明显减轻。"
+    },
+    {
+      "case_id": "lpc-cup-e95e0f77",
+      "native_a_windows_xywh": [
+        [
+          0,
+          165,
+          245,
+          153
+        ],
+        [
+          80,
+          90,
+          380,
+          110
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          1.1765621875426007,
+          -0.01515133859591055,
+          -83.10244140367223
+        ],
+        [
+          0.042142777056667975,
+          1.0619638107841625,
+          -6.63322228743894
+        ],
+        [
+          0.0002712611382530764,
+          -6.591266594124892e-05,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          92.0
+        ],
+        [
+          0.0,
+          1.0,
+          7.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1924,
+        "raw_keypoints_b": 1924,
+        "good_matches": 1924,
+        "inliers": 700,
+        "inlier_ratio": 0.36382536382536385,
+        "warp_inliers": 1747,
+        "secondary_plane_inliers": 1047,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 90.15562230289721,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.003978199965786189,
+        "overlap_ratio": 0.8808208333333334,
+        "canvas_width": 692,
+        "canvas_height": 437
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1924,
+        "raw_keypoints_b": 1924,
+        "good_matches": 1924,
+        "inliers": 700,
+        "inlier_ratio": 0.36382536382536385,
+        "warp_inliers": 1747,
+        "secondary_plane_inliers": 1047,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 90.15562230289721,
+        "apap_rmse_px": 90.15562230289721,
+        "folded_cells": 0,
+        "rmse_point_count": 1747,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 1746,
+        "apap_coverage_ratio": 0.6870770810346691,
+        "apap_sigma_px": 70.64861950173275,
+        "proposed_folded_cells": 23,
+        "min_jacobian_ratio": 1.0,
+        "mesh_lipschitz": 0.0,
+        "displacement_limit_px": 120.0,
+        "max_displacement_px": 0.0,
+        "candidate_rmse_px": 74.81848779436592,
+        "apap_fallback_reason": "incompatible_depth_layers",
+        "elapsed_s": 0.06364060001214966,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.06528969999635592,
+        "overlap_ratio": 0.8808208333333334,
+        "canvas_width": 692,
+        "canvas_height": 437
+      },
+      "visual_landmarks": [],
+      "visual_artifact_sha256": {
+        "figures/lpc-cup-e95e0f77.png": "679e68ee7e5cfac1c1466c9242c323455b0c356f397b449fbd02aa06e23bc970",
+        "review/lpc-cup-e95e0f77.jpg": "691e342bf21469c24b1182c7e8263e6bc212114d010a46640992da5b2e6a7fd1"
+      },
+      "visual_qc": "加宽补足可能出现两只杯的范围。羽化可见第二只淡杯；远近层矛盾触发全局回退，避障切缝保留一个形状正常的杯。几何RMSE未改善。"
+    },
+    {
+      "case_id": "rew-fcase-guardbar-e6936384",
+      "native_a_windows_xywh": [
+        [
+          586,
+          310,
+          520,
+          325
+        ],
+        [
+          670,
+          647,
+          490,
+          142
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          0.7288984290404548,
+          0.13735836025749598,
+          263.79580866948425
+        ],
+        [
+          -0.079461481006665,
+          0.8653637357796,
+          65.27171309629372
+        ],
+        [
+          -0.00020201347781479575,
+          -4.343879763882885e-05,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          50.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 2501,
+        "raw_keypoints_b": 2501,
+        "good_matches": 2501,
+        "inliers": 1073,
+        "inlier_ratio": 0.4290283886445422,
+        "warp_inliers": 2133,
+        "secondary_plane_inliers": 1060,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 34.14334239927804,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.023919500003103167,
+        "overlap_ratio": 0.7157234700520834,
+        "canvas_width": 1899,
+        "canvas_height": 1186
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 2501,
+        "raw_keypoints_b": 2501,
+        "good_matches": 2501,
+        "inliers": 1073,
+        "inlier_ratio": 0.4290283886445422,
+        "warp_inliers": 2133,
+        "secondary_plane_inliers": 1060,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 34.14334239927804,
+        "apap_rmse_px": 14.712202670249434,
+        "folded_cells": 0,
+        "rmse_point_count": 2133,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 2130,
+        "apap_coverage_ratio": 0.5924933647712768,
+        "apap_sigma_px": 71.17500000000001,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.7963399405211743,
+        "mesh_lipschitz": 0.6487977000855584,
+        "displacement_limit_px": 122.78681669342154,
+        "max_displacement_px": 58.26305372947232,
+        "extended_support": true,
+        "source_line_bow_ratio_before": 0.16566893398471855,
+        "source_line_bow_ratio_after": 0.06975534732995398,
+        "curvature_regularized": true,
+        "candidate_rmse_px": 14.712202670249434,
+        "elapsed_s": 0.5152860000380315,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.5269692000001669,
+        "overlap_ratio": 0.7065055338541667,
+        "canvas_width": 1899,
+        "canvas_height": 1186
+      },
+      "visual_landmarks": [],
+      "visual_artifact_sha256": {
+        "figures/rew-fcase-guardbar-e6936384.png": "35e429deed80bdb7b4baf58503acc454c323c6aea13ae7b4df385423a064ed0b",
+        "review/rew-fcase-guardbar-e6936384.jpg": "15deb86f24e7d152d8ab6ed42bd1dee349cddae6b3e22765c16fd4bba79d2bbe"
+      },
+      "visual_qc": "近桩只有一个实心轮廓，前后桩距可辨；经曲率约束后前桩不再明显鼓包，红白色带维持连续。"
+    },
+    {
+      "case_id": "ges-apap-01-garden-b6f9916a",
+      "native_a_windows_xywh": [
+        [
+          1010,
+          1830,
+          1080,
+          675
+        ],
+        [
+          2040,
+          470,
+          1100,
+          319
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          1.4840063352340582,
+          0.0948851103599817,
+          1317.6537463877935
+        ],
+        [
+          -0.1626117942338804,
+          1.8923561972747422,
+          -42.95424317798897
+        ],
+        [
+          -0.00014601289113944172,
+          3.343314728713568e-05,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          521.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1732,
+        "raw_keypoints_b": 1732,
+        "good_matches": 1732,
+        "inliers": 1149,
+        "inlier_ratio": 0.6633949191685913,
+        "warp_inliers": 1705,
+        "secondary_plane_inliers": 556,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 11.68954807522887,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.1734835000243038,
+        "overlap_ratio": 0.6247197140707299,
+        "canvas_width": 6054,
+        "canvas_height": 3375
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1732,
+        "raw_keypoints_b": 1732,
+        "good_matches": 1732,
+        "inliers": 1149,
+        "inlier_ratio": 0.6633949191685913,
+        "warp_inliers": 1705,
+        "secondary_plane_inliers": 556,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 11.689548075228885,
+        "apap_rmse_px": 4.3957367138927905,
+        "folded_cells": 0,
+        "rmse_point_count": 1705,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 1705,
+        "apap_coverage_ratio": 0.4811627187709583,
+        "apap_sigma_px": 119.61,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.9286754773578896,
+        "mesh_lipschitz": 0.22323253806953675,
+        "displacement_limit_px": 53.48554072581945,
+        "max_displacement_px": 37.22013413290472,
+        "candidate_rmse_px": 4.3957367138927905,
+        "elapsed_s": 0.6499532999587245,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.7384305000305176,
+        "overlap_ratio": 0.6265525771256584,
+        "canvas_width": 6054,
+        "canvas_height": 3375
+      },
+      "visual_landmarks": [],
+      "visual_artifact_sha256": {
+        "figures/ges-apap-01-garden-b6f9916a.png": "1fb9975e757b2c5e98ffee8042e2ca178cd9f3785ca815e9d9daa1929b265b25",
+        "review/ges-apap-01-garden-b6f9916a.jpg": "39eae5ae3dc97e14aad423acc5d49989f07ad0634f920ffbf40a0e97eda519f0"
+      },
+      "visual_qc": "黄线和路沿连续、后侧屋脊清晰；大图道路与天空仍可见两次曝光的亮度分界。"
+    },
+    {
+      "case_id": "rew-rew-wall-de776f7d",
+      "native_a_windows_xywh": [
+        [
+          680,
+          552,
+          595,
+          372
+        ],
+        [
+          680,
+          199,
+          595,
+          173
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          0.49375961213287495,
+          -0.0028801005919689726,
+          631.3832774470113
+        ],
+        [
+          -0.17456239085256087,
+          0.8682645794066624,
+          51.89396635165175
+        ],
+        [
+          -0.00039625737306910535,
+          1.225163079350947e-05,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          349.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1886,
+        "raw_keypoints_b": 1886,
+        "good_matches": 1886,
+        "inliers": 869,
+        "inlier_ratio": 0.46076352067868503,
+        "warp_inliers": 1746,
+        "secondary_plane_inliers": 877,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 12.456475954812467,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.045382399985101074,
+        "overlap_ratio": 0.4927726236979167,
+        "canvas_width": 2564,
+        "canvas_height": 1662
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1886,
+        "raw_keypoints_b": 1886,
+        "good_matches": 1886,
+        "inliers": 869,
+        "inlier_ratio": 0.46076352067868503,
+        "warp_inliers": 1746,
+        "secondary_plane_inliers": 877,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 12.456475954812467,
+        "apap_rmse_px": 3.8415045056202213,
+        "folded_cells": 0,
+        "rmse_point_count": 1746,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 1746,
+        "apap_coverage_ratio": 0.40460194885855494,
+        "apap_sigma_px": 55.9239056222011,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.9143206474445017,
+        "mesh_lipschitz": 0.17852162994564677,
+        "displacement_limit_px": 59.59981986763183,
+        "max_displacement_px": 41.74692823625846,
+        "extended_support": true,
+        "source_line_bow_ratio_before": 0.043961355369932835,
+        "source_line_bow_ratio_after": 0.022363450964570323,
+        "curvature_regularized": true,
+        "candidate_rmse_px": 3.8415045056202213,
+        "elapsed_s": 0.5561719000106677,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.5764993999619037,
+        "overlap_ratio": 0.49017659505208333,
+        "canvas_width": 2564,
+        "canvas_height": 1662
+      },
+      "visual_landmarks": [],
+      "visual_artifact_sha256": {
+        "figures/rew-rew-wall-de776f7d.png": "f8a183379a5db5e2f7e5dac33703e4cc912ec2b2c3bf4649d84982f7189cca39",
+        "review/rew-rew-wall-de776f7d.jpg": "f030285e3cc99eb568822cc150bd881687efd0bd0ae6108c3d192fde0cbf089e"
+      },
+      "visual_qc": "石墙基座和斜砖缝清楚，无明显新增切断，外观与全局切缝接近；公共重叠像素MAE反而由16.96升至18.46 DN。"
+    },
+    {
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "native_a_windows_xywh": [
+        [
+          934,
+          26,
+          600,
+          375
+        ],
+        [
+          766,
+          495,
+          700,
+          203
+        ]
+      ],
+      "homography_b_to_a": [
+        [
+          0.7153364738925668,
+          0.06234541425014608,
+          300.2178525676337
+        ],
+        [
+          -0.10557471713388175,
+          0.9211221384981291,
+          38.416136789733
+        ],
+        [
+          -0.0002391020967246746,
+          6.141186686603262e-05,
+          1.0
+        ]
+      ],
+      "canvas_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          144.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "global_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 902,
+        "raw_keypoints_b": 902,
+        "good_matches": 902,
+        "inliers": 743,
+        "inlier_ratio": 0.8237250554323725,
+        "warp_inliers": 839,
+        "secondary_plane_inliers": 96,
+        "warp_mode_applied": "homography",
+        "global_rmse_px": 2.8902937616135533,
+        "folded_cells": 0,
+        "warp_mode_requested": "homography",
+        "warp_seconds": 0.0202356000081636,
+        "overlap_ratio": 0.7273445124656197,
+        "canvas_width": 1785,
+        "canvas_height": 1087
+      },
+      "apap_metadata": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 902,
+        "raw_keypoints_b": 902,
+        "good_matches": 902,
+        "inliers": 743,
+        "inlier_ratio": 0.8237250554323725,
+        "warp_inliers": 839,
+        "secondary_plane_inliers": 96,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 2.8902937616135524,
+        "apap_rmse_px": 1.5327459444197928,
+        "folded_cells": 0,
+        "rmse_point_count": 839,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 839,
+        "apap_coverage_ratio": 0.40528670442102166,
+        "apap_sigma_px": 39.015,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.8521143514452523,
+        "mesh_lipschitz": 0.20919201928259465,
+        "displacement_limit_px": 16.731945877511052,
+        "max_displacement_px": 12.967471751389644,
+        "candidate_rmse_px": 1.5327459444197928,
+        "elapsed_s": 0.07984839996788651,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.0893435999751091,
+        "overlap_ratio": 0.7285200958211339,
+        "canvas_width": 1785,
+        "canvas_height": 1087
+      },
+      "visual_landmarks": [],
+      "visual_artifact_sha256": {
+        "figures/openpano-example-data-cmu0-ca577bf1.png": "2d46d7871db4aa569d363ae04f8d4523e693a82fc7f00d0c23f5113fa56ae9c3",
+        "review/openpano-example-data-cmu0-ca577bf1.jpg": "a3cbe711a7804d2d9b70a680f99c63a72ed442b80ad6abbb02b5c7fca8714af8"
+      },
+      "visual_qc": "楼顶树冠和草地无新增断裂，草坪阴影过渡稳定；天空和阴影立面仍能看到源图亮度分界。"
+    }
+  ]
+}

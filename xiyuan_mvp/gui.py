@@ -442,6 +442,13 @@ class MainWindow(QMainWindow):
             self.fusion_mode.addItem(label, value)
         self.fusion_mode.setAccessibleName("融合模式")
         self.fusion_mode.setToolTip("选择配准后使用的融合底图。切换后需重新配准。")
+        self.warp_mode = QComboBox()
+        self.warp_mode.addItem("全局单应性 (Homography)", "homography")
+        self.warp_mode.addItem("APAP 局部网格自适应 (大视差推荐)", "apap")
+        self.warp_mode.setAccessibleName("配准变形模式")
+        self.warp_mode.setToolTip("选择图片 B 的几何变形。APAP 在有可靠局部证据时校正视差，否则保留全局单应性。")
+        self.warp_mode.currentIndexChanged.connect(self._warp_changed)
+        controls.addWidget(self.warp_mode)
         controls.addWidget(self.fusion_mode)
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
@@ -771,6 +778,9 @@ class MainWindow(QMainWindow):
 
     def _load_controls(self):
         ai = self.config["inpainting"]
+        self.warp_mode.blockSignals(True)
+        self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
+        self.warp_mode.blockSignals(False)
         clear = self.config["clear_fusion"]
         fusion = clear.get("mode", "adaptive_detail") if clear["enabled"] else self.config["blend"].get("baseline", "feather")
         # A 0.5.x experiment can contain a custom fusion mode not in the four presentation presets.
@@ -869,6 +879,11 @@ class MainWindow(QMainWindow):
         self.mode.setCurrentIndex(self.mode.findData(preset) if preset else self.mode.count()-1)
         self.mode.blockSignals(False)
 
+    def _warp_changed(self):
+        if self.result is not None:
+            self._sequence_reordered()
+            self.status_label.setText("配准变形模式已更改，请点击「开始配准」重新计算。")
+
     def _fusion_changed(self):
         allow_refinement = self.fusion_mode.currentData() == "feather"
         if not allow_refinement:
@@ -924,6 +939,7 @@ class MainWindow(QMainWindow):
         )
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
+        self.config["registration"]["warp_mode"] = self.warp_mode.currentData()
         self.config["registration"]["cross_check"] = self.cross_check.isChecked()
         self.config["refinement"]["enabled"] = self.refinement.isChecked()
         fusion = self.fusion_mode.currentData()
@@ -998,6 +1014,7 @@ class MainWindow(QMainWindow):
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
         self.fusion_mode.setEnabled(not busy)
+        self.warp_mode.setEnabled(not busy)
         self.comparison_toggle.setEnabled(self.result is not None)
         self.comparison_baseline.setEnabled(self.result is not None and self.comparison_toggle.isChecked())
         self.mask_group.setEnabled(not busy and self.result is not None)
@@ -1077,6 +1094,10 @@ class MainWindow(QMainWindow):
         self.comparison_toggle.setEnabled(True)
         self._refresh_comparison()
         self.status_label.setText(f"完成 · {result.metrics['total_seconds']:.2f} 秒 · {result.final_image.shape[1]}×{result.final_image.shape[0]}")
+        if result.metrics.get("warp_mode_requested") == "apap":
+            mode = ("APAP 局部配准" if result.metrics.get("warp_mode_applied") == "apap"
+                    else "APAP 已回退：使用全局单应性")
+            self.status_label.setText(self.status_label.text() + " · " + mode)
         if result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
             self.status_label.setText(self.status_label.text() + " · 避障切缝 + 多频段融合")
         elif result.metrics.get('clear_fusion_enabled') and not result.metrics['use_ai']:

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from .apap_registration import APAPModel
 
 
 @dataclass(slots=True)
@@ -19,6 +22,8 @@ class RegistrationResult:
     canvas_transform: np.ndarray
     match_image: np.ndarray
     metrics: dict[str, Any] = field(default_factory=dict)
+    # Compact landmark projector for the accepted geometry; no dense maps.
+    apap_model: APAPModel | None = None
 
 
 @dataclass(slots=True)
