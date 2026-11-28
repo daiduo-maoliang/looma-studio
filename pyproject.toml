@@ -40,7 +40,7 @@ xiyuan-benchmark = "xiyuan_mvp.benchmark:main"
 include = ["xiyuan_mvp*", "gpt_fusion_mvp"]
 
 [tool.setuptools.package-data]
-xiyuan_mvp = ["default.yaml", "spherical_viewer.html"]
+xiyuan_mvp = ["default.yaml", "spherical_viewer.html", "web_studio.html"]
 
 [tool.setuptools.dynamic]
 version = {attr = "xiyuan_mvp.__version__"}

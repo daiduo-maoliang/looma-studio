@@ -4,6 +4,10 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 
 本次未发布新的免安装包。已有 **v2.0.0** 二进制位于 `deliverables/v2.0.0/XiyuanStudio-v2.0.0-win64.zip`，解压后双击 `XiyuanStudio/XiyuanStudio.exe` 并保留同级 `_internal` 目录。体验新增能力请从源码运行 `python -m xiyuan_mvp.gui`。
 
+**浏览器画笔工作台（源码版）**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。拖入两张重叠照片，在配准画布上保留左图、保留右图或让拼缝绕行；导出 PNG 或保存为可继续编辑的 `.xiyuan` 工程。[操作与 REST API](docs/web-studio.md) · [三组实拍对比](outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png)。
+
+免安装包不含模型权重，配准、避障切缝、多频段融合与极速去黑边均可离线运行。
+
 - **单对精修**：导入 A/B 后配准。用滑块或同步四宫格对照羽化、泊松、避障底图和成品。热力图与切缝线只改变预览，不写入导出的 PNG；画笔、融合切换、修缝和去黑边可用 Ctrl+Z / Ctrl+Y 回退或重做。
 - **多图宽幅全景**：导入同一场景 3–8 张有重叠的图片，不必预先排序。需要保留完整视野时可启用波浪拉直和极速去黑边。
 - **CLI 球面全景**：沿同一光心环拍一周，将按拍摄顺序编号的照片放入 `ring/`。可[拼接为 2:1 球面并导出单文件离线查看器](docs/spherical-360.md)，不改变原有桌面或 CLI 流程。

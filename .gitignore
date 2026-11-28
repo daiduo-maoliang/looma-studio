@@ -245,3 +245,12 @@ blind_eval_results*.json
 !/outputs/order17-perf-superres-20261128/perf_8k_scaling.png
 !/outputs/order17-perf-superres-20261128/detail_enhancement_overview.png
 !/outputs/order17-perf-superres-20261128/pytest.txt
+
+# Order 18: publish the measured report, visual proof and portable sample only.
+!/outputs/order18-interactive-web-studio-20261128/
+/outputs/order18-interactive-web-studio-20261128/*
+!/outputs/order18-interactive-web-studio-20261128/web_studio_report.json
+!/outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png
+!/outputs/order18-interactive-web-studio-20261128/demo_project.xiyuan
+!/outputs/order18-interactive-web-studio-20261128/pytest.json
+!/outputs/order18-interactive-web-studio-20261128/browser_smoke.json
