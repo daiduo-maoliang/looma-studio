@@ -7,30 +7,36 @@ import sys
 from xiyuan_mvp import __version__
 
 
-def _print_version():
-    # A Windows GUI-subsystem executable has no console on double-click.
-    # Preserve its CLI contract both for redirected pipes and an attached shell.
-    if sys.stdout is not None:
-        print(__version__, flush=True)
+def _attach_cli_streams():
+    """A windowed EXE has no Python streams, even when the parent redirects them."""
+    if os.name != "nt" or (sys.stdout is not None and sys.stderr is not None):
         return
-    if os.name == "nt":
-        import ctypes
-        from ctypes import wintypes
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.GetStdHandle.argtypes = (wintypes.DWORD,)
-        kernel.GetStdHandle.restype = wintypes.HANDLE
-        kernel.WriteFile.argtypes = (wintypes.HANDLE, wintypes.LPCVOID, wintypes.DWORD,
-                                     ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID)
-        handle = kernel.GetStdHandle(-11)
-        if handle in (None, ctypes.c_void_p(-1).value):
-            kernel.AttachConsole(wintypes.DWORD(-1))
-            handle = kernel.GetStdHandle(-11)
-        data = (__version__ + "\r\n").encode("ascii")
-        if handle:
-            kernel.WriteFile(handle, data, len(data), ctypes.byref(wintypes.DWORD()), None)
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetStdHandle.argtypes = (wintypes.DWORD,)
+    kernel.GetStdHandle.restype = wintypes.HANDLE
+    invalid = (None, ctypes.c_void_p(-1).value)
+    if all(kernel.GetStdHandle(i) in invalid for i in (-11, -12)):
+        kernel.AttachConsole(wintypes.DWORD(-1))
+    for attr, identifier in (("stdout", -11), ("stderr", -12)):
+        if getattr(sys, attr) is None:
+            handle = kernel.GetStdHandle(identifier)
+            stream = (open(os.devnull, "w", encoding="utf-8") if handle in invalid else
+                      os.fdopen(msvcrt.open_osfhandle(handle, os.O_WRONLY | os.O_BINARY),
+                                "w", encoding="utf-8", errors="replace", buffering=1))
+            setattr(sys, attr, stream)
 
 
 def main():
+    if sys.argv[1:]:
+        _attach_cli_streams()
+    if sys.argv[1:2] in (["--cli"], ["serve"]):
+        # Use the same parser and implementations as the source distribution.
+        from xiyuan_mvp.cli import main as stitch
+        return stitch(sys.argv[2:] if sys.argv[1] == "--cli" else sys.argv[1:])
     parser=argparse.ArgumentParser()
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--self-check", action="store_true", help="Run offline studio and panorama checks")
@@ -41,7 +47,7 @@ def main():
     parser.add_argument("--output")
     args=parser.parse_args()
     if args.version:
-        _print_version()
+        print(__version__, flush=True)
         return 0
     args.output = args.output or ("studio-self-check.json" if args.self_check else "desktop-self-test.json")
     if args.self_check:

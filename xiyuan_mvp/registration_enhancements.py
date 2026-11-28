@@ -95,5 +95,8 @@ def extreme_evidence(image_a: np.ndarray, image_b: np.ndarray, config: dict[str,
                    raw_keypoints_a=diag["keypoints_a"], raw_keypoints_b=diag["keypoints_b"],
                    inliers=diag["inliers"], inlier_ratio=diag["inlier_ratio"], warp_inliers=int(accepted.sum()),
                    secondary_plane_inliers=int(accepted.sum()) - diag["inliers"])
-    return RegistrationEvidence(h, a[accepted].astype(np.float64), b[accepted].astype(np.float64),
+    # Layered parallax fits its own second plane from unclassified matches.
+    # Filtering against the primary H here would erase that evidence.
+    ids = slice(None) if config.get("warp_mode") == "layered_parallax" else accepted
+    return RegistrationEvidence(h, a[ids].astype(np.float64), b[ids].astype(np.float64),
                                 visual, metrics)

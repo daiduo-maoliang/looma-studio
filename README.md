@@ -1,10 +1,10 @@
-# 曦源全景工作室 · v2.2.0（源码集成版）
+# 曦源全景工作室 · v2.3.0（Windows x64 免安装版）
 
 同一入口按输入选择流程，默认仍是双图拼接。以下均为本地操作示例（输出目录需为空）：
 
 ```console
-python -m xiyuan_mvp left.png right.png --hdr-color-harmony --fast-hierarchical-seam --tiled-multiband --detail-enhance-warped --output-dir outputs/pair-hdr
-python -m xiyuan_mvp ring/01.jpg ring/02.jpg ring/03.jpg ring/04.jpg ring/05.jpg ring/06.jpg --spherical-360 --export-viewer-html outputs/ring/viewer.html --export-tiny-planet outputs/ring/planet.png --output-dir outputs/ring
+python -m xiyuan_mvp left.png right.png --auto-lens-undistort --extreme-matching --hdr-color-harmony --fast-hierarchical-seam --tiled-multiband --detail-enhance-warped --output-dir outputs/pair-hdr
+python -m xiyuan_mvp ring/01.jpg ring/02.jpg ring/03.jpg ring/04.jpg ring/05.jpg ring/06.jpg --spherical-360 --export-gpano-jpeg outputs/ring/sphere.jpg --export-viewer-html outputs/ring/viewer.html --export-tiny-planet outputs/ring/planet.png --output-dir outputs/ring
 python -m xiyuan_mvp --video sweep.mp4 --hdr-color-harmony --output-dir outputs/video
 python -m xiyuan_mvp serve --host 127.0.0.1 --port 8765
 ```
@@ -13,9 +13,18 @@ python -m xiyuan_mvp serve --host 127.0.0.1 --port 8765
 
 v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。双图可叠加 `--warp-mode layered_parallax --motion-aware-seam --optimal-seam`：先完成分层配准，再让切缝避开运动区域，最后融合曝光；检测到运动不会自动移除物体。要消除分身，需在桌面端导入蒙版或用 `--clone-mask` 显式提供同一画布上的黑白蒙版。HDR、分层配准和运动感知均默认关闭。
 
-本次未发布新的免安装包。已有 **v2.0.0** 二进制位于 `deliverables/v2.0.0/XiyuanStudio-v2.0.0-win64.zip`，解压后双击 `XiyuanStudio/XiyuanStudio.exe` 并保留同级 `_internal` 目录。体验新增能力请从源码运行 `python -m xiyuan_mvp.gui`。
+**免安装使用：** 解压 `deliverables/v2.3.0/XiyuanStudio-v2.3.0-win64.zip`，双击 `XiyuanStudio/XiyuanStudio.exe`，保留同级 `_internal`。不需要安装 Python 或激活虚拟环境。在 EXE 所在目录打开 PowerShell，可运行：
 
-**浏览器画笔工作台（源码版）**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。拖入两张重叠照片，在配准画布上保留左图、保留右图或让拼缝绕行；导出 PNG 或保存为可继续编辑的 `.xiyuan` 工程。[操作与 REST API](docs/web-studio.md) · [三组实拍对比](outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png)。
+```powershell
+.\XiyuanStudio.exe --version
+.\XiyuanStudio.exe --self-check
+.\XiyuanStudio.exe --cli --mosaic-2d D:\photos\tiles --output-dir mosaic
+.\XiyuanStudio.exe serve --host 127.0.0.1 --port 8765
+```
+
+下文示例中的 `python -m xiyuan_mvp` 可替换为 `.\XiyuanStudio.exe --cli`。ZIP 在本地构建，不入 Git；[独立验收回执](outputs/v23-ultimate-release-20261128/release_verification.json)与 [SHA-256](outputs/v23-ultimate-release-20261128/SHA256SUMS.txt) 随代码保存。
+
+**浏览器画笔工作台**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。拖入两张重叠照片，在配准画布上保留左图、保留右图或让拼缝绕行；导出 PNG 或保存为可继续编辑的 `.xiyuan` 工程。[操作与 REST API](docs/web-studio.md) · [三组实拍对比](outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png)。
 
 免安装包不含模型权重，配准、避障切缝、多频段融合与极速去黑边均可离线运行。
 
@@ -28,7 +37,7 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 
 **可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
-## 无序二维平面拼图（Order 22，源码 CLI）
+## 无序二维平面拼图（Order 22，CLI）
 
 不要预排顺序，也不用指定行列数。输入一个目录（非递归），或直接给出同一平面的多张重叠照片；输出目录须为空：
 
@@ -42,9 +51,17 @@ python -m scripts.run_order22_mosaic2d
 
 自动模式在相似、仿射、单应之间选择；保留有图像证据的对角重叠，不强迫拓扑成为棋盘。无足够纹理或图不连通会报错，不会静默丢图。全对匹配的图对数随输入数平方增长；融合分块执行，默认画布上限 6400 万像素，不是磁盘流式无限画布。适用于近似平面或小视差拼图，不代替含地形高差的航空正射校正，也不承诺消除运动物体重影。离线运行，不调用生成模型。
 
-## 拼接完成后的精修（Order 23，源码版）
+## 拼接完成后的精修（Order 23）
 
-建筑扶正、遮罩消除和摄影预设可以独立使用，不更改既有拼接流程。操作示例、实验复跑方法及诊断口径见 [全景后期指南](docs/order23-postprocess.md)。源码版桌面导出框另提供 **Photo Sphere JPEG**：只对用户明确选定的、已经是完整等距柱状球面的图像注入 GPano；普通 JPEG 不会被擅自标成 360°。
+建筑扶正、遮罩消除和摄影预设可以独立使用，不更改既有拼接流程。操作示例、实验复跑方法及诊断口径见 [全景后期指南](docs/order23-postprocess.md)。桌面导出框另提供 **Photo Sphere JPEG**：只对用户明确选定的、已经是完整等距柱状球面的图像注入 GPano；普通 JPEG 不会被擅自标成 360°。
+
+可在双图工作区勾选「自动广角矫正」「极端夜景/大视角匹配」后重新配准。建筑扶正和色彩预设只作用于成片导出，不会改变配准坐标、画笔蒙版或诊断原图。免安装版也可直接精修二维拼图：
+
+```console
+XiyuanStudio.exe --cli postprocess mosaic/mosaic.png --upright-mode auto_full --erase-mask target.png --color-preset classic_chrome --output-dir finished
+```
+
+白色移除区按**原输入图**坐标给出；扶正与裁剪时蒙版跟随同一变换。生成 `finished.png` 和 `postprocess.json`，不覆盖原图。擦除默认离线；显式选择 `--eraser-backend cloud_gpt26 --allow-cloud` 才允许发送目标裁窗。擦除的掩膜外零漂移在后续调色前测量。建筑扶正只适用于平面透视图，不要用在整张球面图上。
 
 ## 答辩与验收
 
@@ -58,7 +75,7 @@ python -m scripts.run_order22_mosaic2d
 
 验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
 
-## 手机摇拍视频转全景（Order 14，源码版）
+## 手机摇拍视频转全景（Order 14）
 
 在工具栏点「视频抽帧全景」，导入一次连续横扫的 MP4、MOV 或 AVI。默认按约 57% 的相邻覆盖率选取清晰帧、拉直并在本地补边；工作台会逐张显示选中的帧，再显示可缩放的全景。也可以运行：
 

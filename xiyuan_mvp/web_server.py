@@ -137,7 +137,8 @@ class StudioServer(ThreadingHTTPServer):
         self.modules = {}
         for name in ("pipeline", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
                      "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
-                     "interactive_seam", "project_io"):
+                     "interactive_seam", "project_io", "lens_undistort", "extreme_matching",
+                     "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess"):
             try:
                 import_module("." + name, __package__)
             except (ImportError, OSError):

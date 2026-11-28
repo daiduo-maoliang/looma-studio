@@ -1,6 +1,7 @@
 """Build, audit and independently exercise the Windows x64 portable studio.
 
-    .venv/Scripts/python.exe scripts/build_v2_release.py
+    # Run from the project/worktree root with the prepared release venv:
+    python scripts/build_v2_release.py
 
 No user photographs, model caches, provider profiles or repository snapshots
 are release inputs. Only the freezer's output may enter the distribution.
@@ -9,6 +10,8 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import http.client
+from importlib.metadata import distribution
 import importlib.util
 import io
 import json
@@ -28,16 +31,29 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = ROOT / ".venv/Scripts/python.exe"
+PYTHON = Path(sys.executable).resolve()
 VERSION = runpy.run_path(str(ROOT / "xiyuan_mvp/__init__.py"))["__version__"]
 NAME = "XiyuanStudio"
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / f"v{VERSION}-release"
+EVIDENCE = ROOT / "outputs" / "v23-ultimate-release-20261128"
+BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html")
+# Entries here are required in the freezer manifest AND compared as bytecode
+# against the worktree. Include dynamically probed Web Studio engine modules.
+ENGINE_MODULES = (
+    "cli", "gui", "studio_actions", "studio_widgets", "history_stack", "batch_queue",
+    "studio_self_check", "local_gpu_runtime", "video_studio", "video_panorama", "_video_keyframes",
+    "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion", "spherical_pano",
+    "spherical_blend", "spherical_features", "spherical_pose", "spherical_render", "pano_viewer_export",
+    "perf_engine", "hierarchical_seam", "seam_detail_enhancer", "web_server", "interactive_seam",
+    "project_io", "lens_undistort", "lens_geometry", "lens_evidence", "extreme_matching",
+    "_extreme_features", "registration_enhancements", "mosaic_2d", "mosaic_2d_compose",
+    "mosaic_2d_geometry", "pano_postprocess", "smart_eraser", "upright_geometry",
+)
 # Never collect optional model runtimes or developer/experiment stacks.
 EXCLUDED = (
-    "torch", "torchvision", "kornia", "diffusers", "transformers", "peft", "scipy", "skimage",
+    "torch", "torchvision", "kornia", "diffusers", "transformers", "peft", "skimage",
     "lpips", "kaggle", "matplotlib", "pandas", "IPython", "pytest", "tensorboard", "notebook",
     "jupyter", "tkinter", "onnxruntime", "tensorflow", "huggingface_hub", "accelerate",
     "setuptools", "sphinx", "sympy",
@@ -95,11 +111,36 @@ def check_bytes(name, data):
                 raise ValueError(f"Wide credential signature in {name}")
 
 
+def runtime_notices():
+    """Ship the actual installed wheels' notices, not a historic version's dependency list."""
+    yield Path(sys.base_prefix) / "LICENSE.txt", "licenses/CPython"
+    for name in ("Qt-GPL-3.0.txt", "Qt-LGPL-3.0.txt"):
+        yield ROOT / "docs/delivery/third-party" / name, "licenses/Qt"
+    for pkg in ("PyInstaller", "PySide6", "PySide6_Essentials", "PySide6_Addons", "shiboken6",
+                "numpy", "scipy", "opencv-python", "Pillow", "PyYAML", "requests", "urllib3",
+                "certifi", "charset-normalizer", "idna", "packaging"):
+        dist = distribution(pkg)
+        found = False
+        for entry in dist.files or ():
+            name = entry.name.lower()
+            if (not any(word in name for word in ("license", "copying", "notice"))
+                    or entry.suffix.lower() not in ("", ".txt", ".md", ".apache", ".bsd")):
+                continue
+            source = Path(dist.locate_file(entry)).resolve()
+            if not source.is_relative_to(Path(sys.prefix).resolve()) or not source.is_file():
+                raise ValueError("Missing or external dependency notice")
+            yield source, f"licenses/{pkg}/{entry.parent.as_posix()}"
+            found = True
+        if not found:
+            raise ValueError(f"No installed license text found for {pkg}")
+
+
 def check_provenance():
     """Permit no arbitrary user directory/file as a freezer input."""
     data = ast.literal_eval((WORK / "build" / NAME / "Analysis-00.toc").read_text(encoding="utf-8"))
-    trusted = (Path(sys.base_prefix).resolve(), (ROOT / ".venv").resolve(),
+    trusted = (Path(sys.base_prefix).resolve(), Path(sys.prefix).resolve(),
                Path(os.environ["SystemRoot"]).resolve())
+    qt_notices = {f"docs/delivery/third-party/Qt-{kind}-3.0.txt" for kind in ("GPL", "LGPL")}
     app_sources = set()
     count = 0
     for entries in data:
@@ -122,18 +163,15 @@ def check_provenance():
             if not source.is_relative_to(ROOT):
                 raise ValueError(f"Unapproved external input for {target}")
             rel = source.relative_to(ROOT).as_posix()
-            if not (rel in {"xiyuan_mvp/default.yaml", "scripts/desktop_entry.py"} or
+            if not (rel in qt_notices or rel == "scripts/desktop_entry.py" or rel in {f"xiyuan_mvp/{a}" for a in BUNDLE_ASSETS} or
                     (source.suffix == ".py" and source.parent in (ROOT / "xiyuan_mvp", ROOT / "gpt_fusion_mvp"))):
                 raise ValueError(f"Unapproved repository input for {target}")
             app_sources.add(rel)
             check_bytes(rel, source.read_bytes())
-    required = {"scripts/desktop_entry.py", "xiyuan_mvp/default.yaml"}
-    required.update(f"xiyuan_mvp/{m}.py" for m in (
-        "gui", "studio_actions", "studio_widgets", "history_stack", "batch_queue",
-        "studio_self_check", "local_gpu_runtime", "video_studio", "video_panorama", "_video_keyframes",
-        "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion"))
+    required = {"scripts/desktop_entry.py", *(f"xiyuan_mvp/{a}" for a in BUNDLE_ASSETS)}
+    required.update(f"xiyuan_mvp/{m}.py" for m in ENGINE_MODULES)
     if not required <= app_sources:
-        raise ValueError("Freezer provenance is incomplete")
+        raise ValueError(f"Freezer provenance is incomplete: {sorted(required - app_sources)}")
     return {"checked_input_entries": count, "application_sources": sorted(app_sources)}
 
 
@@ -175,10 +213,16 @@ def audit_zip(path, *, app_sources=()):
                 with ZipFile(io.BytesIO(data)) as nested:
                     walk(nested, level + 1)
 
-    with ZipFile(path) as zf, tempfile.TemporaryDirectory(prefix="xiyuan-audit-") as temp:
+    with ZipFile(path) as zf, tempfile.TemporaryDirectory(dir=Path(path).parent, prefix="xiyuan-audit-") as temp:
         walk(zf)
-        if exe_name not in zf.namelist() or f"{NAME}/_internal/xiyuan_mvp/default.yaml" not in zf.namelist():
-            raise ValueError("Missing desktop executable or application configuration")
+        if exe_name not in zf.namelist():
+            raise ValueError("Missing desktop executable")
+        totals["verified_assets"] = {}
+        for asset in BUNDLE_ASSETS:
+            member = f"{NAME}/_internal/xiyuan_mvp/{asset}"
+            if member not in zf.namelist() or zf.read(member) != (ROOT / "xiyuan_mvp" / asset).read_bytes():
+                raise ValueError(f"Missing or stale bundle asset: {asset}")
+            totals["verified_assets"][asset] = hashlib.sha256(zf.read(member)).hexdigest()
         exe = Path(temp) / f"{NAME}.exe"
         exe.write_bytes(zf.read(exe_name))
         from PyInstaller.archive.readers import CArchiveReader
@@ -233,6 +277,74 @@ def pack(archive):
     return listing
 
 
+def verify_web(exe, cwd, env):
+    """Exercise the real frozen CLI, its dynamic imports, and its packaged HTML over loopback."""
+    # Port zero avoids guessing or racing another local listener. The server
+    # flushes its bound URL on startup; a file rather than readline imposes a hard timeout.
+    log = cwd / "web-start.txt"
+    deadline = time.monotonic() + 90
+    with log.open("wb") as out:
+        process = subprocess.Popen([str(exe), "serve", "--host", "127.0.0.1", "--port", "0"],
+                                   cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT)
+        try:
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise RuntimeError(f"Standalone Web Studio exited at startup: {process.returncode}")
+                ready = re.search(rb"Xiyuan Web Studio: http://127\.0\.0\.1:(\d+)/", log.read_bytes())
+                if ready:
+                    break
+                time.sleep(.1)
+            else:
+                raise RuntimeError("Standalone Web Studio did not announce a port")
+            conn = http.client.HTTPConnection("127.0.0.1", int(ready[1]), timeout=20)
+            try:
+                conn.request("GET", "/api/health")
+                response = conn.getresponse()
+                health = json.loads(response.read())
+                modules = health.get("modules", {})
+                if (response.status != 200 or health.get("version") != VERSION
+                        or health.get("status") != "ok" or not modules
+                        or not all(v is True for v in modules.values())):
+                    raise RuntimeError(f"Standalone Web Studio is degraded: {health}")
+                conn.request("GET", "/")
+                response = conn.getresponse()
+                html = response.read()
+                if response.status != 200 or html != (ROOT / "xiyuan_mvp/web_studio.html").read_bytes():
+                    raise RuntimeError("Standalone Web Studio did not serve the packaged page")
+            finally:
+                conn.close()
+            return {"loopback_only": True, "health": health, "web_html_bytes": len(html)}
+        finally:
+            process.terminate()
+            process.wait(20)
+
+
+def verify_mosaic_and_grade(run, cwd, panorama_png):
+    """Shuffled crops of the EXE's own offline render; no repository test data."""
+    from PIL import Image, ImageChops
+
+    tiles = cwd / "tiles"
+    tiles.mkdir()
+    with Image.open(panorama_png) as original:
+        w, h = original.size
+        for i, (x, y) in enumerate(((w//3, h//3), (0, 0), (0, h//3), (w//3, 0))):
+            original.crop((x, y, x+2*w//3, y+2*h//3)).save(tiles / f"frame{i}.png")
+    mosaic = run("--cli", "--mosaic-2d", "tiles", "--mosaic-model", "affine", "--output-dir", "mosaic")
+    result = json.loads((cwd / "mosaic/mosaic.json").read_text("utf-8"))
+    nodes, cycles = len(result["tile_graph"]["nodes"]), result["metrics"]["cycle_rank"]
+    if nodes != 4 or cycles < 1 or result["metrics"]["mode"] != "global_multiband":
+        raise RuntimeError("Standalone mosaic did not perform loop closure")
+    grade = run("--cli", "postprocess", "mosaic/mosaic.png", "--output-dir", "grade",
+                "--color-preset", "monochrome_fine")
+    with Image.open(cwd / "grade/finished.png") as finished:
+        r, g, b = finished.convert("RGB").split()
+        if (ImageChops.difference(r, g).getbbox() or ImageChops.difference(r, b).getbbox()
+                or r.getextrema()[0] == r.getextrema()[1]):
+            raise RuntimeError("Standalone postprocess did not produce a monochrome photograph")
+    return {"mosaic": {**mosaic, "tiles": nodes, "cycle_rank": cycles},
+            "grade": {**grade, "png_sha256": sha256(cwd / "grade/finished.png")}}
+
+
 def verify_independent(archive):
     """Run only extracted files, with a new home, a clean CWD and OS-only PATH."""
     system = Path(os.environ["SystemRoot"])
@@ -255,14 +367,14 @@ def verify_independent(archive):
             "COMSPEC": str(system / "System32/cmd.exe"), "QT_QPA_PLATFORM": "offscreen",
             "PYTHONNOUSERSITE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
         }
-        def run(flag):
+        def run(*flags):
             start = time.perf_counter()
-            proc = subprocess.run([str(exe), flag], cwd=child_cwd, env=env, capture_output=True, timeout=180)
+            proc = subprocess.run([str(exe), *flags], cwd=child_cwd, env=env, capture_output=True, timeout=180)
             if proc.returncode:
                 crash = child_cwd / "desktop-crash.log"
                 reason = crash.read_text(encoding="utf-8").splitlines()[-1] if crash.is_file() else "no diagnostic"
-                raise RuntimeError(f"{flag} returned {proc.returncode}: {reason}")
-            return dict(command=f"{NAME}.exe {flag}", exit_code=proc.returncode,
+                raise RuntimeError(f"{flags} returned {proc.returncode}: {reason}")
+            return dict(command=f"{NAME}.exe {' '.join(flags)}", exit_code=proc.returncode,
                         seconds=round(time.perf_counter() - start, 3), stdout=proc.stdout.decode("utf-8").strip())
         version = run("--version")
         if version["stdout"] != VERSION:
@@ -272,14 +384,26 @@ def verify_independent(archive):
         if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
                 or result["qt_platform"] != "offscreen" or not result["network_guard"]):
             raise RuntimeError("Incomplete standalone self-check")
+        if result["workspaces"] != ["pair", "multi", "batch", "video"] or result["quad_views"] != 4:
+            raise RuntimeError("Not all detached desktop workspaces passed")
+        cli = run("--cli", "--help")
+        flags = ("--auto-lens-undistort", "--extreme-matching", "--video", "--spherical-360",
+                 "--mosaic-2d", "--export-viewer-html", "--export-tiny-planet")
+        if not all(flag in cli["stdout"] for flag in flags):
+            raise RuntimeError("Standalone CLI is missing release flags")
+        del cli["stdout"]
+        cli["verified_help_flags"] = flags
+        web = verify_web(exe, child_cwd, env)
         png = child_cwd / "studio-self-check.png"
         if not png.is_file() or not png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError("Missing PNG export")
+        rendered = verify_mosaic_and_grade(run, child_cwd, png)
         EVIDENCE.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(png, EVIDENCE / png.name)
         check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
         return dict(extracted_in_new_system_temp=True, outside_source_tree=True, venv_activated=False,
-                    path="System32;Windows", isolated_user_profile=True, version=version, self_check=check)
+                    path="System32;Windows", isolated_user_profile=True, version=version, self_check=check,
+                    cli=cli, web=web, **rendered, exe_sha256=sha256(exe), exe_bytes=exe.stat().st_size)
 
 
 def main():
@@ -308,10 +432,10 @@ def main():
 def freeze():
     if sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64") or sys.maxsize < 2**32:
         raise RuntimeError("A native 64-bit x86 Windows Python is required")
-    if not PYTHON.samefile(sys.executable):
-        raise RuntimeError("Run this builder with .venv/Scripts/python.exe")
+    if sys.prefix == sys.base_prefix:
+        raise RuntimeError("Run this builder using the release virtualenv's Python")
     if importlib.util.find_spec("PyInstaller") is None:
-        subprocess.run([str(PYTHON), "-m", "pip", "install", "pyinstaller>=6.11,<7"], check=True)
+        raise RuntimeError("Install PyInstaller 6.x in the release virtualenv before building")
     WORK.mkdir(parents=True, exist_ok=True)
     # Limit LOAD_LIBRARY search paths (do not import unrelated PATH DLLs).
     keys = ("SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "USERPROFILE",
@@ -323,6 +447,12 @@ def freeze():
     env["PATH"] = os.pathsep.join(map(str, [PYTHON.parent, Path(sys.base_prefix),
                                            system / "System32", system]))
     env["PYTHONNOUSERSITE"] = "1"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONPATH"] = str(ROOT)
+    env["PYINSTALLER_CONFIG_DIR"] = str(WORK / "cache")
+    scratch = WORK / "tmp"
+    scratch.mkdir(exist_ok=True)
+    env["TMP"] = env["TEMP"] = str(scratch)
     version_file = WORK / "version.txt"
     version_tuple = (*map(int, VERSION.split(".")), 0)
     version_file.write_text(
@@ -335,8 +465,13 @@ def freeze():
     args = [str(PYTHON), "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--noupx",
             "--name", NAME, "--paths", str(ROOT), "--contents-directory", "_internal",
             "--version-file", str(version_file), "--workpath", str(WORK / "build"),
-            "--specpath", str(WORK), "--distpath", str(DELIVERY),
-            "--add-data", f"{ROOT / 'xiyuan_mvp/default.yaml'};xiyuan_mvp"]
+            "--specpath", str(WORK), "--distpath", str(DELIVERY)]
+    for notice, target in runtime_notices():
+        args += ["--add-data", f"{notice};{target}"]
+    for asset in BUNDLE_ASSETS:
+        args += ["--add-data", f"{ROOT / 'xiyuan_mvp' / asset};xiyuan_mvp"]
+    for module in ENGINE_MODULES:
+        args += ["--hidden-import", f"xiyuan_mvp.{module}"]
     for module in EXCLUDED:
         args += ["--exclude-module", module]
     subprocess.run(args + [str(ROOT / "scripts/desktop_entry.py")], cwd=ROOT, check=True, env=env)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "xiyuan-stitch"
 dynamic = ["version"]
-description = "Xiyuan Panorama Studio: offline photo, video and 360-degree stitching with desktop and web editors"
+description = "Xiyuan Panorama Studio: offline photo, video, 360-degree and planar mosaic stitching with desktop finishing and web editors"
 requires-python = ">=3.10,<3.13"
 dependencies = [
   "numpy>=1.26,<3",

@@ -1,3 +1,8 @@
+mosaic_2d:                    # geometry used only with --mosaic-2d
+  model: auto
+postprocess:                  # applied on explicit finished-image export, not registration
+  upright_mode: "off"
+  color_preset: natural
 spherical_360:                # used only with --spherical-360
   fov_deg: null               # estimate from matching unless calibrated
   width: null                 # null uses the renderer default (2048 pixels)

@@ -196,7 +196,7 @@ def _project(H, corners):
     return q[:, :2]/q[:, 2:]
 
 
-def _warp(image, H, size):
+def _warp(image, H, size, *, interpolation=cv2.INTER_LINEAR):
     """Warp into the final grid, with bounded local coordinates on huge images.
 
     OpenCV builds using signed-short remap coordinates cannot safely address a
@@ -207,7 +207,7 @@ def _warp(image, H, size):
     h, w = image.shape[:2]
     ow, oh = size
     if max(h, w, oh, ow) < 32767:
-        return cv2.warpPerspective(image, H, size)
+        return cv2.warpPerspective(image, H, size, flags=interpolation)
 
     inv = np.linalg.inv(H)
     out = np.zeros((oh, ow, *image.shape[2:]), dtype=image.dtype)
@@ -232,9 +232,14 @@ def _warp(image, H, size):
                 local = _translate(-sx, -sy) @ inv @ _translate(x, y)
                 out[y:bottom, x:right] = cv2.warpPerspective(
                     image[sy:sb, sx:sr], local, (right-x, bottom-y),
-                    flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                    flags=interpolation | cv2.WARP_INVERSE_MAP,
                 )
     return out
+
+
+def warp_upright_mask(mask, report, output_size):
+    """Carry a native selection to the rectified (and possibly cropped) export grid."""
+    return _warp(mask, np.asarray(report["homography"]), output_size, interpolation=cv2.INTER_NEAREST)
 
 
 def auto_upright_perspective(bgr, mode="auto_full", strength=1.0, auto_crop=True):

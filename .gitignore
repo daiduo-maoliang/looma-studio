@@ -45,6 +45,7 @@ models/
 *.dll
 *.pyd
 *.zip
+/deliverables/v2.3.0/*.zip
 *.whl
 *.log
 *.db
@@ -293,3 +294,10 @@ data/order23/*
 !/outputs/order23-postprocess-upright-20261128/postprocess_report.json
 !/outputs/order23-postprocess-upright-20261128/pytest_summary.json
 !/outputs/order23-postprocess-upright-20261128/eraser/
+
+# v2.3 release: keep the independent measurements, not temporary build products.
+!/outputs/v23-ultimate-release-20261128/
+/outputs/v23-ultimate-release-20261128/*
+!/outputs/v23-ultimate-release-20261128/*.json
+!/outputs/v23-ultimate-release-20261128/SHA256SUMS.txt
+!/outputs/v23-ultimate-release-20261128/pytest.log

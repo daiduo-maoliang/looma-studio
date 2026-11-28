@@ -266,6 +266,18 @@ def inject_gpano_xmp_jpeg(
     return fields
 
 
+def export_photo_sphere(bgr: np.ndarray, path: str | Path, **fields) -> dict:
+    """Encode a user-identified, full equirectangular image exactly once."""
+    if Path(path).suffix.lower() not in (".jpg", ".jpeg"):
+        raise ValueError("Photo Sphere 需要 .jpg 或 .jpeg 文件名。")
+    if bgr.shape[1] != 2 * bgr.shape[0]:
+        raise ValueError("完整球面需要 2:1 等距柱状图；普通拼接请选 PNG 或 JPEG。")
+    ok, encoded = cv2.imencode(".jpg", bgr)
+    if not ok:
+        raise ValueError("JPEG 编码失败。")
+    return inject_gpano_xmp_jpeg(encoded.tobytes(), path, extra_fields=fields)
+
+
 COLOR_PRESETS = ("natural", "cinematic_teal_orange", "classic_chrome",
                  "architectural_crisp", "monochrome_fine")
 

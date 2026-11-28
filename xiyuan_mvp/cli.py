@@ -13,14 +13,14 @@ from .pipeline import StitchPipeline
 from .run_io import save_failure, save_run, write_json
 
 
-def _run_mosaic(args: argparse.Namespace, output: Path) -> None:
+def _run_mosaic(args: argparse.Namespace, output: Path, config: dict) -> None:
     """Local planar mosaic mode. Never invoke the AI/panorama pipeline."""
     from .mosaic_2d import stitch_mosaic_2d
 
-    incompatible = ("config", "ai", "auto_router", "router_policy", "defect_overlay",
+    incompatible = ("ai", "auto_router", "router_policy", "defect_overlay",
                     "allow_cloud", "outpaint", "mask", "projection", "straighten", "seed",
                     "auto_lens_undistort", "extreme_matching", "spherical_360", "video",
-                    "export_viewer_html", "export_tiny_planet", "fov_deg", "pano_width",
+                    "export_viewer_html", "export_tiny_planet", "export_gpano_jpeg", "fov_deg", "pano_width",
                     "warp_mode", "motion_aware_seam", "clone_mask", "hdr_color_harmony",
                     "optimal_seam", *PERF_FLAGS)
     for name in incompatible:
@@ -34,7 +34,7 @@ def _run_mosaic(args: argparse.Namespace, output: Path) -> None:
         paths = sorted(p for p in paths[0].iterdir() if p.is_file() and p.suffix.lower() in extensions)
     if len(paths) < 2 or any(p.is_dir() for p in paths):
         raise ValueError("二维拼图需要至少两张有重叠的图片，或一个包含这些图片的目录。")
-    result = stitch_mosaic_2d([read_image(p) for p in paths], model=args.mosaic_model or "auto")
+    result = stitch_mosaic_2d([read_image(p) for p in paths], model=args.mosaic_model or config["mosaic_2d"]["model"])
     write_image(output / "mosaic.png", result.mosaic_bgr)
     write_image(output / "valid_mask.png", result.valid_mask)
     write_json(output / "mosaic.json", dict(tile_graph=result.tile_graph, metrics=result.metrics))
@@ -55,6 +55,9 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     names = [args.image_a, args.image_b, *args.more_images]
     viewer = Path(args.export_viewer_html) if args.export_viewer_html else None
     planet = Path(args.export_tiny_planet) if args.export_tiny_planet else None
+    sphere_jpeg = Path(args.export_gpano_jpeg) if args.export_gpano_jpeg else None
+    if sphere_jpeg and sphere_jpeg.suffix.lower() not in {".jpg", ".jpeg"}:
+        raise ValueError("--export-gpano-jpeg 需要 .jpg 或 .jpeg 文件。")
     if viewer and viewer.suffix.lower() not in {".htm", ".html"}:
         raise ValueError("--export-viewer-html 需要 .html 或 .htm 文件。")
     if planet and planet.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"}:
@@ -62,7 +65,7 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     equi = output / "equirectangular.png"
     mask = output / "coverage.png"
     report = output / "spherical.json"
-    targets = [p.resolve() for p in (equi, mask, report, planet, viewer) if p is not None]
+    targets = [p.resolve() for p in (equi, mask, report, planet, viewer, sphere_jpeg) if p is not None]
     if len(set(targets)) != len(targets) or any(p.exists() for p in targets):
         raise ValueError("球面导出文件已存在或路径互相冲突，请指定新的文件名。")
     options = {k: config["spherical_360"][k] for k in ("fov_deg", "width")
@@ -70,6 +73,10 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     result = stitch_spherical_360([read_image(p) for p in names], **options)
     write_image(equi, result.equirectangular)
     write_image(mask, (result.coverage_mask != 0).astype("uint8") * 255)
+    if sphere_jpeg is not None:
+        from .pano_postprocess import export_photo_sphere
+        export_photo_sphere(result.equirectangular, sphere_jpeg, SourcePhotosCount=len(names),
+                            StitchingSoftware=f"Xiyuan Panorama Studio {__version__}")
     if planet is not None:
         write_image(planet, result.tiny_planet)
     if viewer is not None:
@@ -79,6 +86,9 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["postprocess"]:
+        from .finish_cli import main as finish
+        return finish(argv[1:])
     if argv[:1] == ["serve"]:
         from .web_server import serve
         server = argparse.ArgumentParser(prog="xiyuan_mvp serve", description="启动本地拼缝画笔工作台")
@@ -98,8 +108,8 @@ def main(argv: list[str] | None = None) -> int:
             print("无法绑定地址或端口；请检查地址，或使用 --port 0。", file=sys.stderr)
             return 2
         return 0
-    parser = argparse.ArgumentParser(description="曦源 · 双图 / 多图宽幅 / 360° 球面 / 手机摇拍视频全景",
-                                     epilog="Web Studio: python -m xiyuan_mvp serve --help")
+    parser = argparse.ArgumentParser(description="曦源 · 双图 / 多图宽幅 / 360° 球面 / 手机摇拍视频全景 / 无序二维拼图",
+                                     epilog="另见：serve --help（画笔工作台）、postprocess --help（成片后期）")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("image_a", nargs="?")
     parser.add_argument("image_b", nargs="?")
@@ -155,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--spherical-360", action="store_true", help="全局旋转平差并导出等距柱状图与有效覆盖蒙版")
     group.add_argument("--export-viewer-html", metavar="FILE", help="同时导出单文件离线 WebGL/Canvas 浏览器")
     group.add_argument("--export-tiny-planet", metavar="FILE", help="同时导出小行星立体投影图")
+    group.add_argument("--export-gpano-jpeg", metavar="FILE", help="同时导出带 GPano XMP 的 Photo Sphere JPEG")
     group.add_argument("--fov-deg", type=float, help="已知的针孔相机水平视场角（度），默认从匹配估计")
     group.add_argument("--pano-width", type=int, help="球面全景输出宽度（像素）")
     args = parser.parse_intermixed_args(argv)
@@ -172,16 +183,16 @@ def main(argv: list[str] | None = None) -> int:
         print("输出目录已有文件，请指定一个新的目录，避免混淆实验。", file=sys.stderr)
         return 2
     try:
-        if args.mosaic_2d:
-            _run_mosaic(args, output)
-            print(f"二维拼图已写入：{output}")
-            return 0
         overrides = {
             "perf_engine": {k: getattr(args, k) for k in PERF_FLAGS if getattr(args, k) is not None},
             "spherical_360": {k: v for k, v in (("width", args.pano_width), ("fov_deg", args.fov_deg))
                               if v is not None},
         }
         config = load_config(args.config, overrides=overrides)
+        if args.mosaic_2d:
+            _run_mosaic(args, output, config)
+            print(f"二维拼图已写入：{output}")
+            return 0
         if (args.more_images or args.video or args.spherical_360) and (args.auto_lens_undistort or args.extreme_matching):
             raise ValueError("--auto-lens-undistort 与 --extreme-matching 仅用于双图配准。")
         for flag in ("auto_lens_undistort", "extreme_matching"):
@@ -191,9 +202,9 @@ def main(argv: list[str] | None = None) -> int:
             _spherical(args, output, config)
             print(f"球面全景已写入：{output.resolve()}")
             return 0
-        if (args.export_viewer_html or args.export_tiny_planet or args.fov_deg is not None
+        if (args.export_viewer_html or args.export_tiny_planet or args.export_gpano_jpeg or args.fov_deg is not None
                 or args.pano_width is not None):
-            raise ValueError("球面查看器、小行星、视场角与球面宽度选项需要 --spherical-360。")
+            raise ValueError("球面查看器、小行星、GPano JPEG、视场角与球面宽度选项需要 --spherical-360。")
         if (args.video or args.more_images) and (args.warp_mode or args.motion_aware_seam is not None or args.clone_mask):
             raise ValueError("--warp-mode、--motion-aware-seam、--clone-mask 仅用于双图。")
         if args.hdr_color_harmony is not None:

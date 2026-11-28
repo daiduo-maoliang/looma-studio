@@ -22,7 +22,7 @@ from .studio_widgets import BatchPage, QuadCompare
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
-_SPHERE_FILTER = "Photo Sphere JPEG — 仅限已投影的完整 2:1 等距柱状全景 (*.jpg *.jpeg)"
+_SPHERE_FILTER = "Photo Sphere GPano JPEG — 仅限已投影的完整 2:1 等距柱状全景 (*.jpg *.jpeg)"
 
 try:
     from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
@@ -526,6 +526,16 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode.setToolTip("APAP 或双平面模式在有可靠局部证据时校正视差，否则使用全局单应性。")
         self.warp_mode.currentIndexChanged.connect(self._warp_changed)
         geometry.addWidget(self.warp_mode)
+        self.auto_lens_undistort = QCheckBox("自动广角矫正")
+        self.extreme_matching = QCheckBox("极端夜景 / 大视角匹配")
+        for option, key, hint in (
+            (self.auto_lens_undistort, "auto_lens_undistort", "依据重叠区域估计径向畸变，证据不足时保留原图。"),
+            (self.extreme_matching, "extreme_matching", "为弱光、重雾或倾斜视角启用渐进式匹配。"),
+        ):
+            option.setObjectName(key)
+            option.setToolTip(hint)
+            option.toggled.connect(self._warp_changed)
+            geometry.addWidget(option)
         self.motion_aware = QCheckBox("运动感知避障切缝")
         self.motion_aware.setObjectName("pairMotionAwareSeam")
         self.motion_aware.setToolTip("使切缝绕开移动人物，不自动删除任何人。")
@@ -730,6 +740,25 @@ class MainWindow(StudioActions, QMainWindow):
         export_heading = QLabel("04  ·  导出与分享")
         export_heading.setObjectName("sectionHeading")
         controls.addWidget(export_heading)
+        finishing = QFormLayout()
+        self.upright_mode, self.color_preset = QComboBox(), QComboBox()
+        for label, key in (("关闭", "off"), ("自动扶正", "auto_full"),
+                           ("仅水平", "level_only"), ("仅竖直", "vertical_only")):
+            self.upright_mode.addItem(label, key)
+        for label, key in (("自然", "natural"), ("青橙电影", "cinematic_teal_orange"),
+                           ("经典胶片", "classic_chrome"), ("建筑清晰", "architectural_crisp"),
+                           ("细腻黑白", "monochrome_fine")):
+            self.color_preset.addItem(label, key)
+        for widget, label in ((self.upright_mode, "建筑扶正"), (self.color_preset, "胶片色彩")):
+            finishing.addRow(label, widget)
+            widget.setAccessibleName(label)
+            widget.setToolTip("只作用于导出的成片副本，不修改底图、诊断图或蒙版。")
+            widget.currentIndexChanged.connect(lambda _: self._commit())
+        controls.addLayout(finishing)
+        self.external_export_button = QPushButton("导入独立成片并导出…")
+        self.external_export_button.setToolTip("导入二维拼图或完整等距柱状图；不替换当前编辑文档。")
+        self.external_export_button.clicked.connect(self._export_external)
+        controls.addWidget(self.external_export_button)
         self.save_button = QPushButton("导出当前查看的图片")
         self.save_button.setObjectName("secondaryAction")
         self.save_button.clicked.connect(self._save)
@@ -972,6 +1001,16 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode.blockSignals(True)
         self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
         self.warp_mode.blockSignals(False)
+        for key in ("auto_lens_undistort", "extreme_matching"):
+            option = getattr(self, key)
+            blocked = option.blockSignals(True)
+            option.setChecked(self.config["registration"].get(key, False))
+            option.blockSignals(blocked)
+        for key, default in (("upright_mode", "off"), ("color_preset", "natural")):
+            option = getattr(self, key)
+            blocked = option.blockSignals(True)
+            option.setCurrentIndex(option.findData(self.config.get("postprocess", {}).get(key, default)))
+            option.blockSignals(blocked)
         self.motion_aware.blockSignals(True)
         self.motion_aware.setChecked(self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False))
         self.motion_aware.blockSignals(False)
@@ -1176,6 +1215,10 @@ class MainWindow(StudioActions, QMainWindow):
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
         self.config["registration"]["warp_mode"] = self.warp_mode.currentData()
+        for key in ("auto_lens_undistort", "extreme_matching"):
+            self.config["registration"][key] = self._editor_mode == "pair" and getattr(self, key).isChecked()
+        self.config.setdefault("postprocess", {}).update(
+            upright_mode=self.upright_mode.currentData(), color_preset=self.color_preset.currentData())
         self.config.setdefault("dynamic_ghost", {})["motion_aware_seam"] = self.motion_aware.isChecked()
         self.config["registration"]["cross_check"] = self.cross_check.isChecked()
         self.config["refinement"]["enabled"] = self.refinement.isChecked()
@@ -1198,6 +1241,8 @@ class MainWindow(StudioActions, QMainWindow):
             from .video_studio import VideoPanoramaDialog
             self._sync_config()
             self.video_dialog = VideoPanoramaDialog(self, ImageView)
+            # Pair-only flags belong to the photo document, not to the dialog's private config.
+            self.video_dialog.config["registration"].update(auto_lens_undistort=False, extreme_matching=False)
             self.video_dialog.finished.connect(self._video_dialog_finished)
         if self.work_mode.currentData() != "video":
             self._pick_mode("video")
@@ -1310,6 +1355,8 @@ class MainWindow(StudioActions, QMainWindow):
         self.hdr_color_harmony.setEnabled(not busy)
         self.geometry_group.setVisible(not multi)
         self.motion_aware.setEnabled(not busy)
+        self.auto_lens_undistort.setEnabled(not busy and not multi)
+        self.extreme_matching.setEnabled(not busy and not multi)
         self.clone_button.setEnabled(not busy and self.result is not None)
         self.run_button.setText("生成全景" if multi else "开始配准")
         self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
@@ -1325,6 +1372,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.cancel_button.setEnabled(busy)
         self.save_button.setEnabled(not busy and self.result is not None)
         self.quick_export_button.setEnabled(not busy and self.result is not None)
+        self.upright_mode.setEnabled(not busy)
+        self.color_preset.setEnabled(not busy)
+        self.external_export_button.setEnabled(not busy)
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
         self.fusion_mode.setEnabled(not busy and not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
@@ -1586,16 +1636,28 @@ class MainWindow(StudioActions, QMainWindow):
         self.status_label.setText("接缝编辑 · 橡皮擦除模式" if erase else "接缝编辑 · 画笔添加模式")
 
     def _save(self):
-        if self.quad_toggle.isChecked():
+        if self.quad_toggle.isChecked() or self.tabs.currentWidget() is self.final_view:
             self._save_result()
         else:
             self._export_image(self.tabs.currentWidget()._image)
 
     def _save_result(self):
         if self.result is not None:
-            self._export_image(self.result.final_image)
+            self._export_finished(self.result.final_image)
 
-    def _export_image(self, image):
+    def _export_external(self):
+        path, _ = QFileDialog.getOpenFileName(self, "选择独立成片", "", "图片 (*.png *.jpg *.jpeg *.tif *.tiff *.webp)")
+        if path:
+            try:
+                self._export_finished(read_image(path), source=Path(path))
+            except Exception as exc:
+                self._on_error(str(exc))
+
+    def _export_finished(self, image, *, source=None):
+        self._export_image(image, upright_mode=self.upright_mode.currentData(),
+                           color_preset=self.color_preset.currentData(), source=source)
+
+    def _export_image(self, image, *, upright_mode="off", color_preset="natural", source=None):
         if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
@@ -1605,18 +1667,23 @@ class MainWindow(StudioActions, QMainWindow):
             try:
                 if not Path(path).suffix:
                     path += ".jpg" if kind in ("JPEG (*.jpg)", _SPHERE_FILTER) else ".png"
+                if source is not None and Path(path).resolve() == source.resolve():
+                    raise ValueError("请为导出副本选择另一个文件；不会改写独立成片原件。")
+                if upright_mode != "off":
+                    if kind == _SPHERE_FILTER:
+                        raise ValueError("Photo Sphere 必须保留球面投影，请关闭平面建筑扶正。")
+                    from .upright_geometry import auto_upright_perspective
+                    image, report = auto_upright_perspective(image, mode=upright_mode)
+                    if not report["applied"]:
+                        self.log.appendPlainText("未改变几何：" + report["reason"])
+                if color_preset != "natural":
+                    from .pano_postprocess import apply_color_preset
+                    image = apply_color_preset(image, color_preset)
                 if kind == _SPHERE_FILTER:
                     # Only the explicit sphere export is an assertion of projection;
                     # a wide stitched canvas (even a 2:1 one) isn't necessarily 360°.
-                    from .pano_postprocess import inject_gpano_xmp_jpeg
-                    if Path(path).suffix.lower() not in {".jpg", ".jpeg"}:
-                        raise ValueError("Photo Sphere 需要 .jpg 或 .jpeg 文件名。")
-                    if image.shape[1] != 2 * image.shape[0]:
-                        raise ValueError("完整球面需要 2:1 等距柱状图；普通拼接请选 PNG 或 JPEG。")
-                    ok, encoded = cv2.imencode(".jpg", image)
-                    if not ok:
-                        raise ValueError("JPEG 编码失败。")
-                    inject_gpano_xmp_jpeg(encoded.tobytes(), path)
+                    from .pano_postprocess import export_photo_sphere
+                    export_photo_sphere(image, path)
                 else:
                     write_image(path, image)
                 self.log.appendPlainText(f"已导出：{path}")

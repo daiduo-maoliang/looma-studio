@@ -24,8 +24,15 @@ def _check_workspaces(app, window):
     window.warp_mode.setCurrentIndex(window.warp_mode.findData("layered_parallax"))
     window.motion_aware.setChecked(True)
     window.hdr_color_harmony.setChecked(True)
+    window.auto_lens_undistort.setChecked(True)
+    window.extreme_matching.setChecked(True)
+    window.upright_mode.setCurrentIndex(window.upright_mode.findData("vertical_only"))
+    window.color_preset.setCurrentIndex(window.color_preset.findData("classic_chrome"))
     window._sync_config()
     if (window.config["registration"]["warp_mode"] != "layered_parallax"
+            or not all(window.config["registration"][k] for k in ("auto_lens_undistort", "extreme_matching"))
+            or window.config["postprocess"]["color_preset"] != "classic_chrome"
+            or window.config["postprocess"]["upright_mode"] != "vertical_only"
             or not window.config["dynamic_ghost"]["motion_aware_seam"]
             or not window.config["hdr_color_harmony"]
             or window.fusion_mode.isEnabled() or not window.clone_button.isVisible()):
@@ -35,6 +42,11 @@ def _check_workspaces(app, window):
     app.processEvents()
     if not window.sequence_group.isVisible() or not window.hdr_color_harmony.isVisible():
         raise RuntimeError("Multi panorama workspace is not active")
+    window._sync_config()
+    if (window.geometry_group.isVisible() or any(window.config["registration"][k]
+            for k in ("auto_lens_undistort", "extreme_matching"))):
+        raise RuntimeError("Pair-only registration switches leaked into the multi workspace")
+    window.color_preset.setCurrentIndex(window.color_preset.findData("natural"))
     window._pick_mode("batch")
     if window.workspace.currentWidget() is not window.batch_page:
         raise RuntimeError("Batch workspace is not active")
@@ -42,13 +54,17 @@ def _check_workspaces(app, window):
     window._pick_mode("video")
     app.processEvents()
     video = window.video_dialog
-    if video is None or not video.isVisible() or not video.hdr_color_harmony.isChecked():
+    if (video is None or not video.isVisible() or not video.hdr_color_harmony.isChecked()
+            or any(video.config["registration"][k] for k in ("auto_lens_undistort", "extreme_matching"))):
         raise RuntimeError("Video panorama workspace did not inherit HDR from the photo editor")
     video.hdr_color_harmony.setChecked(False)
     video.close()
     app.processEvents()
     if (window.video_dialog is not None or window.work_mode.currentData() != "pair"
             or not window.hdr_color_harmony.isChecked() or not window.motion_aware.isChecked()
+            or not window.auto_lens_undistort.isChecked() or not window.extreme_matching.isChecked()
+            or window.color_preset.currentData() != "classic_chrome"
+            or window.upright_mode.currentData() != "vertical_only"
             or window.warp_mode.currentData() != "layered_parallax"):
         raise RuntimeError("Video mode changed the photo document or failed to return to it")
     return modes
@@ -123,6 +139,10 @@ def run_self_check(app, window, output):
     report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
                   qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
                   workspaces=modes, quad_views=len(window.quad_view.views), virtual_modules=virtual,
+                  pair_registration={key: window.config["registration"][key]
+                                     for key in ("auto_lens_undistort", "extreme_matching")},
+                  finish_controls={key: window.config["postprocess"][key]
+                                   for key in ("upright_mode", "color_preset")},
                   input_pngs=2, registration=m["warp_mode_applied"], inliers=m["inliers"],
                   seam_pixels=seam_pixels, fusion=m["clear_fusion_method"], bands=m["clear_bands"],
                   outpainting=borders, panorama_png=png.name, image_shape=list(result.final_image.shape))

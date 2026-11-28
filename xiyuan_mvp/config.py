@@ -44,6 +44,15 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    from .pano_postprocess import COLOR_PRESETS
+    mosaic = config.get("mosaic_2d", {})
+    if not isinstance(mosaic, dict) or mosaic.get("model", "auto") not in (
+            "auto", "similarity", "affine", "homography"):
+        raise ValueError("Invalid mosaic_2d.model")
+    post = config.get("postprocess", {})
+    if not isinstance(post, dict) or post.get("upright_mode", "off") not in (
+            "off", "vertical_only", "level_only", "auto_full") or post.get("color_preset", "natural") not in COLOR_PRESETS:
+        raise ValueError("Invalid postprocess.upright_mode or postprocess.color_preset")
     sphere = config.get("spherical_360", {})
     if not isinstance(sphere, dict):
         raise ValueError("spherical_360 must be a mapping")
