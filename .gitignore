@@ -187,3 +187,13 @@ blind_eval_results*.json
 !/outputs/order11-v2-release/SHA256SUMS.txt
 !/outputs/order11-v2-release/studio-self-check.png
 !/outputs/order11-v2-release/pytest.log
+
+# Order 22: commit evaluation evidence, not transient experiment/test files.
+/.order22-tmp/
+!/outputs/order22-mosaic-2d-20261128/
+/outputs/order22-mosaic-2d-20261128/*
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_metrics.csv
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_report.json
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_overview.png
+!/outputs/order22-mosaic-2d-20261128/pytest.json
+!/outputs/order22-mosaic-2d-20261128/mosaics/

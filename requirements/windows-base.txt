@@ -1,5 +1,6 @@
 # Verified with CPython 3.12 on Windows. CUDA and model weights are separate.
 numpy==2.5.3
+scipy==1.18.1
 opencv-python==5.0.0.93
 Pillow==12.3.0
 PyYAML==6.0.3
