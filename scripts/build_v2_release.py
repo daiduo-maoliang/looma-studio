@@ -16,6 +16,7 @@ import marshal
 import os
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -28,12 +29,12 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = ROOT / ".venv/Scripts/python.exe"
-VERSION = "2.0.0"
+VERSION = runpy.run_path(str(ROOT / "xiyuan_mvp/__init__.py"))["__version__"]
 NAME = "XiyuanStudio"
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
-WORK = ROOT / ".work/order11-freezer"
+WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs/order11-v2-release"
+EVIDENCE = ROOT / "outputs" / f"v{VERSION}-release"
 # Never collect optional model runtimes or developer/experiment stacks.
 EXCLUDED = (
     "torch", "torchvision", "kornia", "diffusers", "transformers", "peft", "scipy", "skimage",
@@ -129,7 +130,8 @@ def check_provenance():
     required = {"scripts/desktop_entry.py", "xiyuan_mvp/default.yaml"}
     required.update(f"xiyuan_mvp/{m}.py" for m in (
         "gui", "studio_actions", "studio_widgets", "history_stack", "batch_queue",
-        "studio_self_check", "local_gpu_runtime"))
+        "studio_self_check", "local_gpu_runtime", "video_studio", "video_panorama", "_video_keyframes",
+        "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion"))
     if not required <= app_sources:
         raise ValueError("Freezer provenance is incomplete")
     return {"checked_input_entries": count, "application_sources": sorted(app_sources)}
@@ -322,12 +324,13 @@ def freeze():
                                            system / "System32", system]))
     env["PYTHONNOUSERSITE"] = "1"
     version_file = WORK / "version.txt"
+    version_tuple = (*map(int, VERSION.split(".")), 0)
     version_file.write_text(
-        "VSVersionInfo(ffi=FixedFileInfo(filevers=(2,0,0,0),prodvers=(2,0,0,0),"
+        f"VSVersionInfo(ffi=FixedFileInfo(filevers={version_tuple},prodvers={version_tuple},"
         "mask=63,flags=0,OS=262148,fileType=1,subtype=0,date=(0,0)),"
         "kids=[StringFileInfo([StringTable('040904b0',[StringStruct('ProductName','Xiyuan Studio'),"
-        "StringStruct('FileDescription','Xiyuan Panorama Studio'),StringStruct('FileVersion','2.0.0'),"
-        "StringStruct('ProductVersion','2.0.0'),StringStruct('OriginalFilename','XiyuanStudio.exe')])]),"
+        f"StringStruct('FileDescription','Xiyuan Panorama Studio'),StringStruct('FileVersion','{VERSION}'),"
+        f"StringStruct('ProductVersion','{VERSION}'),StringStruct('OriginalFilename','XiyuanStudio.exe')])]),"
         "VarFileInfo([VarStruct('Translation',[1033,1200])])])", encoding="utf-8")
     args = [str(PYTHON), "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--noupx",
             "--name", NAME, "--paths", str(ROOT), "--contents-directory", "_internal",

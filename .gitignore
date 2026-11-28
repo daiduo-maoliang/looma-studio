@@ -218,3 +218,18 @@ blind_eval_results*.json
 !/outputs/order14-video-pano-20261128/results/*/video_run.json
 !/outputs/order14-video-pano-20261128/studio_video_preview.png
 !/outputs/order14-video-pano-20261128/pytest.log
+
+# Order 15: reproducible HDR evaluation and final comparison plates.
+!/outputs/order15-hdr-exposure-20261128/
+/outputs/order15-hdr-exposure-20261128/*
+!/outputs/order15-hdr-exposure-20261128/eval_hdr_exposure.py
+!/outputs/order15-hdr-exposure-20261128/summary.csv
+!/outputs/order15-hdr-exposure-20261128/summary.json
+!/outputs/order15-hdr-exposure-20261128/hdr_exposure_6_overview.png
+!/outputs/order15-hdr-exposure-20261128/charts/
+!/outputs/order15-hdr-exposure-20261128/pytest.log
+
+# Publish only the sanitized v2.1 integration receipt, not ephemeral test outputs.
+!/outputs/v21-integration-check-20261128/
+/outputs/v21-integration-check-20261128/*
+!/outputs/v21-integration-check-20261128/integration_summary.json

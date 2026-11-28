@@ -51,9 +51,12 @@ def inspect_defects(result, router):
 
 
 def apap_reference(result, config, notify, cancelled):
+    """Keep the comparison pane a reproducible APAP + optimal seam baseline."""
     from .pipeline import StitchPipeline
     config["registration"].update(warp_mode="apap", method="sift", cross_check=False)
     config["clear_fusion"].update(enabled=True, mode="optimal_multiband")
+    config["hdr_color_harmony"] = False
+    config.setdefault("dynamic_ghost", {})["motion_aware_seam"] = False
     config["auto_router"].update(enabled=False, preview_overlay=False)
     config["outpainting"].update(mode="off")
     reference = StitchPipeline(config).run(result.registration.image_a, result.registration.image_b,

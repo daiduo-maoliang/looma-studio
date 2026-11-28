@@ -183,3 +183,21 @@ def optimal_seam(
     seam &= valid_b
     return owns_a, owns_b, seam
 
+
+def registered_ownership(registration, *, motion_mask=None):
+    """Shared by HDR and ordinary multiband: owner, geometric cut, donor veto.
+
+    A better exposure is not a better observation on a moving foreground
+    object or inside a sheared cell of the second camera.
+    """
+    views = (registration.canvas_a, registration.canvas_b, registration.mask_a, registration.mask_b)
+    protected = motion_mask
+    if registration.metrics.get("warp_mode_applied") == "layered_parallax" and registration.apap_model is not None:
+        from .layered_parallax import _layered_cut
+        owner, _, seam, veto = _layered_cut(*views, registration.apap_model, motion_mask=motion_mask)
+        if veto is not None:
+            protected = veto if protected is None else np.logical_or(veto, protected)
+    else:
+        owner, _, seam = optimal_seam(*views, motion_mask=motion_mask, bridge_motion=motion_mask is not None)
+    return owner, seam, protected
+

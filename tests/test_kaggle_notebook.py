@@ -45,6 +45,16 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         "assert r.metrics['clear_motion_aware']; "
         "import numpy as np; m=np.zeros(r.final_image.shape[:2],np.uint8); m[45:60,70:85]=1; "
         "r=p.erase_clone(r,m); assert not r.metrics['dynamic_clone']['protected_changed_pixels']; "
+        # Check module origins too: a matching developer installation must not
+        # silently make an incomplete source manifest appear self-contained.
+        "from importlib import import_module; from pathlib import Path; "
+        "assert all(Path(import_module('xiyuan_mvp.'+mod).__file__).resolve().is_relative_to(Path.cwd()) "
+        "for mod in ('video_panorama','_video_keyframes','multi_stitch','multi_geometry','multi_input',"
+        "'multi_photometry','auto_seam_router','hdr_exposure_fusion')); "
+        "c['hdr_color_harmony']=True; c['auto_router']['preview_overlay']=True; "
+        "r=StitchPipeline(c).run('data/demo_a.png','data/demo_b.png'); "
+        "assert r.metrics['clear_fusion_method']=='hdr_exposure_fusion' and r.metrics['clear_motion_aware']; "
+        "assert r.metrics['auto_router_source_mode']=='registered_pair'; "
         "print('STANDALONE_OK')"
     )
     # Isolated mode ignores PYTHONUTF8. Use the same explicit encoding on

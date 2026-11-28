@@ -1,4 +1,10 @@
 registration:
+  warp_mode: homography
+  layered_parallax:
+    ransac_threshold: 3.0  # native A pixels; independent of the feature thumbnail
+    min_secondary: 12      # independent, clustered correspondences
+    grid_rows: 32
+    grid_cols: 32
   max_feature_size: 1600
   ratio_test: 0.75
   ransac_threshold: 4.0
@@ -7,6 +13,18 @@ registration:
   min_inlier_ratio: 0.25
   min_overlap_ratio: 0.10
 
+dynamic_ghost:
+  motion_aware_seam: false     # Detect overlap motion; never automatically erase a person.
+  engine: fast_local           # fast_local | local_sdxl | cloud_gpt26 (explicit clone mask)
+  checkpoint_dir: null         # optional cache for interrupted clone edits
+
+# Use seam-guided exposure and white balance fusion (photo pairs, sequences and video).
+hdr_color_harmony: false
+video_panorama:
+  target_overlap: 0.57         # fraction of an adjacent keyframe retained, in [0.35, 0.80]
+  reject_blur: true
+  straighten: true
+  outpaint_mode: fast_local    # video default; photo outpainting stays off
 mask:
   seam_width: 64
   feather_radius: 24

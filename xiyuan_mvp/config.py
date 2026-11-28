@@ -38,6 +38,9 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    hdr = config.get("hdr_color_harmony", False)
+    if type(hdr) is not bool:
+        raise ValueError("hdr_color_harmony 必须是布尔值。")
     router = config.get("auto_router", {})
     if not isinstance(router, dict) or router.get("policy", "hybrid_auto") not in ("hybrid_auto", "local_only"):
         raise ValueError("auto_router.policy 必须是 hybrid_auto 或 local_only。")
@@ -56,6 +59,17 @@ def validate_config(config: dict) -> None:
         raise ValueError("无效的多图全景投影或裁剪模式。")
     if type(multi.get("straighten", False)) is not bool:
         raise ValueError("multi_stitch.straighten 必须是布尔值。")
+    video = config.get("video_panorama", {})
+    if not isinstance(video, dict):
+        raise ValueError("video_panorama must be a mapping")
+    overlap = video.get("target_overlap", .57)
+    if type(overlap) not in (int, float) or not .35 <= overlap <= .80:
+        raise ValueError("video_panorama.target_overlap must be in [0.35, 0.80]")
+    for key in ("reject_blur", "straighten"):
+        if type(video.get(key, True)) is not bool:
+            raise ValueError(f"video_panorama.{key} must be a boolean")
+    if video.get("outpaint_mode", "fast_local") not in ("off", "fast_local", "local_sdxl", "cloud_gpt26"):
+        raise ValueError("invalid video_panorama.outpaint_mode")
     border = config.get("outpainting", {})
     if not isinstance(border, dict) or border.get("mode", "off") not in (
             "off", "fast_local", "local_sdxl", "cloud_gpt26"):
@@ -139,7 +153,7 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if (clear.get("mode") == "optimal_multiband" or router.get("enabled")
+    if (clear.get("mode") == "optimal_multiband" or hdr or router.get("enabled")
             or dynamic.get("motion_aware_seam") or registration.get("warp_mode") == "layered_parallax"):
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:

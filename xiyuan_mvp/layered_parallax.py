@@ -258,6 +258,11 @@ def _guard(vertices, displacement):
 
 
 def layered_optimal_seam(canvas_a, canvas_b, mask_a, mask_b, model, *, motion_mask=None):
+    """Return the two owners and their seam, using only admissible samples."""
+    return _layered_cut(canvas_a, canvas_b, mask_a, mask_b, model, motion_mask=motion_mask)[:3]
+
+
+def _layered_cut(canvas_a, canvas_b, mask_a, mask_b, model, *, motion_mask=None):
     """Keep stretched B samples out of the cut, without changing camera support.
 
     Substantial shear can flatten an upright cup even when every Jacobian is
@@ -268,12 +273,12 @@ def layered_optimal_seam(canvas_a, canvas_b, mask_a, mask_b, model, *, motion_ma
     opts = {} if motion_mask is None else dict(motion_mask=motion_mask, bridge_motion=True)
     d = model.displacement
     if d is None:
-        return optimal_seam(canvas_a, canvas_b, mask_a, mask_b, **opts)
+        return (*optimal_seam(canvas_a, canvas_b, mask_a, mask_b, **opts), None)
     w, h = model.canvas_size
     rows, cols = np.array(d.shape[:2])-1
     strain = _gradient_norms(d, ((w-1)/cols, (h-1)/rows)).astype(np.float32)
     if strain.max() <= .65:
-        return optimal_seam(canvas_a, canvas_b, mask_a, mask_b, **opts)
+        return (*optimal_seam(canvas_a, canvas_b, mask_a, mask_b, **opts), None)
     risk = cv2.dilate(strain, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
     veto = (cv2.resize(risk,(w,h),interpolation=cv2.INTER_LINEAR) > .65) & (mask_a != 0)
     admissible = mask_b.copy()
@@ -285,7 +290,7 @@ def layered_optimal_seam(canvas_a, canvas_b, mask_a, mask_b, model, *, motion_ma
     k = cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3))
     seam = ((owner & cv2.dilate(owns_b.view(np.uint8), k).view(bool)) |
             (owns_b & cv2.dilate(owner.view(np.uint8), k).view(bool)))
-    return owner, owns_b, seam & (mask_a != 0) & (mask_b != 0)
+    return owner, owns_b, seam & (mask_a != 0) & (mask_b != 0), veto
 
 
 def _rigid_fringe(warped, valid, source, source_mask, covered, plane_maps, model, weight):

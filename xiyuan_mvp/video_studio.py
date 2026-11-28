@@ -1,6 +1,7 @@
 """Offline video-panorama workspace. Decode, selection, stitching and disk IO run off the UI thread."""
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +26,8 @@ class VideoPanoramaDialog(QDialog):
         self.frame_count = 0
         self._closing = False
         self.output_root = parent.output_root
+        self.config = deepcopy(parent.config)
+        defaults = self.config["video_panorama"]
         layout = QVBoxLayout(self)
         inputs = QHBoxLayout()
         self.pick = QPushButton("导入摇拍视频…")
@@ -40,13 +43,18 @@ class VideoPanoramaDialog(QDialog):
         self.overlap = QSpinBox()
         self.overlap.setRange(35, 80)
         self.overlap.setSuffix("%")
-        self.overlap.setValue(57)
+        self.overlap.setValue(round(100 * defaults["target_overlap"]))
         self.overlap.setAccessibleName("目标重叠率")
         self.reject_blur = QCheckBox("剔除运动模糊帧")
         self.remove_borders = QCheckBox("本地极速去黑边")
-        self.reject_blur.setChecked(True)
-        self.remove_borders.setChecked(True)
-        for widget in (self.overlap, self.reject_blur, self.remove_borders):
+        self.hdr_color_harmony = QCheckBox("HDR 曝光与色温融合")
+        self.hdr_color_harmony.setObjectName("videoHdrColorHarmony")
+        self.hdr_color_harmony.setToolTip("对所有关键帧统一曝光与色温，并在重叠区选择保留细节的曝光。")
+        self.hdr_color_harmony.setChecked(self.config["hdr_color_harmony"])
+        self.reject_blur.setChecked(defaults["reject_blur"])
+        # This offline workspace never opts into a cloud/model border editor.
+        self.remove_borders.setChecked(defaults["outpaint_mode"] == "fast_local")
+        for widget in (self.overlap, self.reject_blur, self.remove_borders, self.hdr_color_harmony):
             options.addWidget(widget)
         options.addStretch()
         self.start_button = QPushButton("生成全景")
@@ -106,7 +114,8 @@ class VideoPanoramaDialog(QDialog):
             self.status.setText("就绪 · 点击「生成全景」开始抽帧")
 
     def _set_busy(self, busy):
-        for widget in (self.pick, self.overlap, self.reject_blur, self.remove_borders, self.start_button):
+        for widget in (self.pick, self.overlap, self.reject_blur, self.remove_borders,
+                       self.hdr_color_harmony, self.start_button):
             widget.setEnabled(not busy)
         self.cancel_button.setEnabled(busy)
 
@@ -117,7 +126,8 @@ class VideoPanoramaDialog(QDialog):
         source = self.video_path
         output = self.output_root / ("video-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
         options = dict(target_overlap=self.overlap.value() / 100, reject_blur=self.reject_blur.isChecked(),
-                       outpaint_mode="fast_local" if self.remove_borders.isChecked() else "off")
+                       outpaint_mode="fast_local" if self.remove_borders.isChecked() else "off",
+                       config={**self.config, "hdr_color_harmony": self.hdr_color_harmony.isChecked()})
 
         def operation(notify, cancelled):
             from .video_panorama import stitch_video_panorama

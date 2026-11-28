@@ -33,7 +33,7 @@ def test_gpu_job_roundtrip_preserves_manual_mask_and_geometry(tmp_path, monkeypa
     save_run(tmp_path/'prepared',prepared,config)
     painted=prepared.mask.binary_mask.copy()
     painted[:painted.shape[0]//2]=0
-    write_image(tmp_path/'mask.png', painted)  # Windows Unicode worktree / temp paths.
+    write_image(tmp_path/'mask.png', painted)  # OpenCV filename I/O drops Unicode paths on Windows.
     job=tmp_path/'job.zip'
     with zipfile.ZipFile(job,'w') as archive:
         for p in (tmp_path/'prepared').iterdir():archive.write(p,'prepared/'+p.name)

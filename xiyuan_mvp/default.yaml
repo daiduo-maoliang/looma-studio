@@ -30,6 +30,14 @@ dynamic_ghost:
   motion_aware_seam: false     # Detect overlap motion; never automatically erase a person.
   engine: fast_local           # fast_local | local_sdxl | cloud_gpt26 (explicit clone mask)
   checkpoint_dir: null         # optional cache for interrupted clone edits
+
+# Use seam-guided exposure and white balance fusion (photo pairs, sequences and video).
+hdr_color_harmony: false
+video_panorama:
+  target_overlap: 0.57         # fraction of an adjacent keyframe retained, in [0.35, 0.80]
+  reject_blur: true
+  straighten: true
+  outpaint_mode: fast_local    # video default; photo outpainting stays off
 multi_stitch:
   # 3–8 unordered frames. These bounds apply before allocating a canvas.
   projection: auto             # auto | planar | cylindrical

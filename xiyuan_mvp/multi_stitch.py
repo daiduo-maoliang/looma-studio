@@ -80,10 +80,16 @@ def _coverage(patches, size):
     return count
 
 
-def _compose(patches, geometry, luts, levels, report, checkpoint):
+def _compose(patches, geometry, luts, levels, report, checkpoint, *, hdr=False):
     """Keep source labels through every cut, including three-way junctions."""
     w,h = geometry.size
     composite = np.zeros((h,w,3),np.uint8)
+    # Keep *unadjusted* sensor codes for the current fine-detail donor.
+    # Scoring the blended panorama instead would mistake corrected whites
+    # for unclipped texture on the next join, e.g. at three-frame overlaps.
+    if hdr:
+        from .hdr_exposure_fusion import fuse_exposure_mertens_overlap
+        donor = np.zeros_like(composite)
     labels = np.zeros((h,w),np.uint8)
     occupied = np.zeros_like(labels)
     stable = geometry.traversal
@@ -101,6 +107,8 @@ def _compose(patches, geometry, luts, levels, report, checkpoint):
         base_roi = np.s_[p.y:p.bottom,p.x:p.right]
         if not nth:
             cv2.copyTo(fixed, p.mask, composite[base_roi])
+            if hdr:
+                cv2.copyTo(p.image, p.mask, donor[base_roi])
             labels[base_roi][p.mask!=0] = index+1
             occupied[base_roi] = p.mask
             continue
@@ -117,7 +125,22 @@ def _compose(patches, geometry, luts, levels, report, checkpoint):
         new[here], mb[here] = fixed, p.mask
         del fixed
         owns_a, owns_b, _ = optimal_seam(prev,new,ma,mb,bridge_motion=True)
-        prev[:] = multiband_blend(prev,new,ma,mb,owns_a,levels)
+        if hdr:
+            # All frames already share the N-camera exposure/colour solve;
+            # repeated two-camera white balancing would introduce drift.
+            # Only complementary exposures may override the geometric cut.
+            raw_new = np.zeros_like(new)
+            raw_new[here] = p.image
+            blended, photo_a = fuse_exposure_mertens_overlap(
+                prev, new, ma, mb, owns_a, levels=levels,
+                exposure_sources=(donor[roi], raw_new), return_owner=True,
+            )
+            prev[:] = blended
+            take_b = (mb != 0) & ((ma == 0) | ~photo_a)
+            cv2.copyTo(raw_new, take_b.view(np.uint8), donor[roi])
+            del raw_new, blended, photo_a, take_b
+        else:
+            prev[:] = multiband_blend(prev,new,ma,mb,owns_a,levels)
         labels[roi][owns_b] = index+1
         cv2.bitwise_or(ma,mb,dst=ma)
         report(f"避障切缝与多频段融合 {nth}/{len(patches)-1}", 46+int(36*nth/(len(patches)-1)))
@@ -264,13 +287,20 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
     report("生成原始曝光的多图羽化对照",40)
     baseline = feather_reference(stable_patches,crop,checkpoint)
     levels = cfg.get("clear_fusion",{}).get("multiband_levels",5)
-    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint)
+    hdr = cfg.get("hdr_color_harmony", False)
+    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint,hdr=hdr)
     final = np.ascontiguousarray(composite[view])
     line = _label_edges(labels[view],region)
     del labels,composite
+    if hdr:
+        from .hdr_exposure_fusion import apply_local_tone_harmony
+        checkpoint()
+        report("统一全景曝光细节与局部色调", 85)
+        final = apply_local_tone_harmony(final, valid)
     checkpoint()
     report("生成联合接缝与可编辑区域",88)
-    mask = repair_mask_from_line(line,region,cfg["mask"],"multi_optimal_multiband")
+    method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
+    mask = repair_mask_from_line(line,region,cfg["mask"],f"multi_{method}")
     if measure_quality:
         metrics.update(gradient_residual(patches,crop,region,baseline,final))
     i,j = geometry.traversal[:2]
@@ -298,8 +328,10 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
                    sequence_canvas_size=list(geometry.size), sequence_total_seconds=elapsed,
                    registration_seconds=reg_seconds, total_seconds=elapsed, ai_seconds=0.,
                    warp_mode_requested=cfg["registration"].get("warp_mode","homography"),
-                   warp_mode_applied=geometry.projection, clear_fusion_method="optimal_multiband",
+                   warp_mode_applied=geometry.projection, clear_fusion_method=method,
                    clear_fusion_enabled=True,use_ai=False, seam_method=mask.method)
+    if hdr:
+        metrics.update(hdr_color_harmony=True, clear_bands=levels)
     reg = RegistrationResult(sources[i],sources[j],ca,cb,ma,mb,cv2.bitwise_and(ma,mb),
                              h_ba,canvas,geometry.match_image,metrics.copy())
     checkpoint()

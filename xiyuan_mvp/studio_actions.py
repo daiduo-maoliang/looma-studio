@@ -95,6 +95,15 @@ class StudioActions:
 
     def _change_mode(self):
         mode = self.work_mode.currentData()
+        if mode == "video":
+            # A separate window owns the video worker: never snapshot over the
+            # current photo document or switch it to the multi-frame pipeline.
+            if self.video_dialog is None:
+                self.open_video_panorama(prompt=False)
+            return
+        self._photo_or_batch_workspace = mode
+        if self.video_dialog is not None:
+            self.video_dialog.close()
         self.workspace.setCurrentWidget(self.batch_page if mode == "batch" else self.editor_workspace)
         self.workflow_hint.setText({"pair": "01  /  双图精修", "multi": "02  /  宽幅全景",
                                     "batch": "03  /  批量生产"}[mode])
@@ -182,9 +191,11 @@ class StudioActions:
         quad.cell(0, r.traditional_image, "FEATHER", pixmap=pixmap(self.traditional_view))
         quad.cell(1, r.poisson_image, "POISSON", pixmap=pixmap(self.poisson_view),
                   empty="多图引擎不生成泊松基线" if multi else "记录未包含泊松图")
-        target = r.metrics.get("clear_fusion_method") == "optimal_multiband"
+        target = (r.metrics.get("clear_fusion_method") == "optimal_multiband"
+                  and not r.metrics.get("clear_motion_aware") and not r.metrics.get("hdr_color_harmony"))
         if multi or (target and r.metrics.get("warp_mode_requested") == "apap"):
-            tag = ("多图 · 全局避障" if multi else
+            tag = ("多图 · HDR 融合" if multi and r.metrics.get("hdr_color_harmony") else
+                   "多图 · 全局避障" if multi else
                    "APAP" if r.metrics.get("warp_mode_applied") == "apap" else "APAP · 全局回退")
             quad.cell(2, r.repair_base_image, tag, pixmap=pixmap(self.initial_view))
         elif entry := self._derived_cache.get("apap"):
@@ -197,10 +208,18 @@ class StudioActions:
                 cfg = deepcopy(self.config)
                 self._preview_task("apap", r, lambda emit, stop: apap_reference(r, cfg, emit, stop))
         stages = []
+        if r.metrics.get("warp_mode_applied") == "layered_parallax":
+            stages.append("双平面")
+        if r.metrics.get("hdr_color_harmony"):
+            stages.append("HDR")
+        if r.metrics.get("clear_motion_aware"):
+            stages.append("运动避障")
         if r.metrics.get("use_ai"):
             stages.append("AI 修缝" if not r.metrics.get("diffusion_skipped") else "修缝已评估")
         if r.metrics.get("outpainting"):
             stages.append("去黑边")
+        if r.metrics.get("dynamic_clone"):
+            stages.append("消除分身")
         quad.cell(3, r.final_image, " + ".join(stages) or "底图 · 尚未修缝 / 补边",
                   pixmap=pixmap(self.final_view) if r.has_processed_output else None)
 

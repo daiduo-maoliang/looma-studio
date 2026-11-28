@@ -1,4 +1,6 @@
 """Offline release acceptance: exercise real file I/O, panorama math and Qt."""
+import argparse
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -13,7 +15,49 @@ from .image_io import read_image, write_image
 from .pipeline import StitchPipeline
 
 
+def _check_workspaces(app, window):
+    """Exercise real selector signals, document restoration and the modal video editor."""
+    modes = [window.work_mode.itemData(i) for i in range(window.work_mode.count())]
+    if modes != ["pair", "multi", "batch", "video"] or len(window.quad_view.views) != 4:
+        raise RuntimeError("Studio is missing a v2.1 workspace or quad comparison view")
+
+    window.warp_mode.setCurrentIndex(window.warp_mode.findData("layered_parallax"))
+    window.motion_aware.setChecked(True)
+    window.hdr_color_harmony.setChecked(True)
+    window._sync_config()
+    if (window.config["registration"]["warp_mode"] != "layered_parallax"
+            or not window.config["dynamic_ghost"]["motion_aware_seam"]
+            or not window.config["hdr_color_harmony"]
+            or window.fusion_mode.isEnabled() or not window.clone_button.isVisible()):
+        raise RuntimeError("Pair geometry, HDR or motion-aware seam controls are not connected")
+
+    window._pick_mode("multi")
+    app.processEvents()
+    if not window.sequence_group.isVisible() or not window.hdr_color_harmony.isVisible():
+        raise RuntimeError("Multi panorama workspace is not active")
+    window._pick_mode("batch")
+    if window.workspace.currentWidget() is not window.batch_page:
+        raise RuntimeError("Batch workspace is not active")
+    window._pick_mode("pair")
+    window._pick_mode("video")
+    app.processEvents()
+    video = window.video_dialog
+    if video is None or not video.isVisible() or not video.hdr_color_harmony.isChecked():
+        raise RuntimeError("Video panorama workspace did not inherit HDR from the photo editor")
+    video.hdr_color_harmony.setChecked(False)
+    video.close()
+    app.processEvents()
+    if (window.video_dialog is not None or window.work_mode.currentData() != "pair"
+            or not window.hdr_color_harmony.isChecked() or not window.motion_aware.isChecked()
+            or window.warp_mode.currentData() != "layered_parallax"):
+        raise RuntimeError("Video mode changed the photo document or failed to return to it")
+    return modes
+
+
 def run_self_check(app, window, output):
+    # This is the CPU/offline acceptance path; do not let a vendor ICD or
+    # its user-profile shader cache determine whether the Studio launches.
+    cv2.ocl.setUseOpenCL(False)
     dest = Path(output)
     dest.parent.mkdir(parents=True, exist_ok=True)
     config = load_config()
@@ -32,7 +76,7 @@ def run_self_check(app, window, output):
     y, x = np.indices((228, 490), dtype=np.float32)
     second = cv2.remap(scene, x + 237 + 2.6 * np.sin(y / 31),
                        y + 21 + 1.5 * np.sin(x / 37), cv2.INTER_LINEAR)
-    with TemporaryDirectory(prefix="xiyuan-pair-") as tmp:
+    with TemporaryDirectory(prefix="xiyuan-pair-", dir=dest.parent) as tmp:
         a, b = Path(tmp) / "left.png", Path(tmp) / "right.png"
         write_image(a, scene[:228, :490])
         write_image(b, second)
@@ -51,9 +95,7 @@ def run_self_check(app, window, output):
     app.processEvents()
     if not window.isVisible() or window.result is not result:
         raise RuntimeError("Studio failed to display the stitched panorama")
-    modes = [window.work_mode.itemData(i) for i in range(window.work_mode.count())]
-    if modes != ["pair", "multi", "batch"] or len(window.quad_view.views) != 4:
-        raise RuntimeError("Portable studio does not contain the v2 workspaces and quad view")
+    modes = _check_workspaces(app, window)
     png = dest.with_suffix(".png")
     write_image(png, result.final_image)
     if not np.array_equal(read_image(png), result.final_image):
@@ -86,3 +128,31 @@ def run_self_check(app, window, output):
                   outpainting=borders, panorama_png=png.name, image_shape=list(result.final_image.shape))
     dest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     window.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", default="studio-self-check.json", help="Destination for the JSON report")
+    args = parser.parse_args(argv)
+
+    def deny_network(event, _args):
+        if event in {"socket.connect", "socket.getaddrinfo", "socket.sendto"}:
+            raise RuntimeError("Network is disabled during the studio self-check")
+
+    sys.addaudithook(deny_network)
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PySide6.QtWidgets import QApplication
+    from .gui import XiyuanStudio
+
+    app = QApplication.instance() or QApplication([])
+    app.setStyle("Fusion")
+    window = XiyuanStudio()
+    try:
+        run_self_check(app, window, args.output)
+    finally:
+        window.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

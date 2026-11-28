@@ -165,21 +165,13 @@ def detail_compose(registration,a,b,masks,scale=5,alpha=None):
 
 def fuse_optimal(registration, config, *, motion_mask=None):
     """Return the image, native binary cut line and JSON-safe metrics."""
-    from .optimal_seam import optimal_seam
+    from .optimal_seam import registered_ownership
     from .multiband import multiband_blend
 
     start = time.perf_counter()
     a, b = registration.canvas_a, registration.canvas_b
     ma, mb = registration.mask_a, registration.mask_b
-    options = {"motion_mask": motion_mask} if motion_mask is not None else {}
-    if registration.metrics.get("warp_mode_applied") == "layered_parallax" and registration.apap_model is not None:
-        from .layered_parallax import layered_optimal_seam
-        owner, owner_b, seam = layered_optimal_seam(a, b, ma, mb, registration.apap_model, **options)
-    else:
-        if motion_mask is not None:
-            options["bridge_motion"] = True
-        owner, owner_b, seam = optimal_seam(a, b, ma, mb, **options)
-    del owner_b
+    owner, seam, _ = registered_ownership(registration, motion_mask=motion_mask)
     cut_seconds = time.perf_counter() - start
     levels = config.get("multiband_levels", 5)
     result = multiband_blend(a, b, ma, mb, owner, levels=levels)

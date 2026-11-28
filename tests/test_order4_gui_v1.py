@@ -44,7 +44,7 @@ def choose(combo, data):
 
 
 def test_flagship_selectors_and_legacy_defaults(window):
-    assert __version__ == "2.0.0" and __version__ in window.windowTitle()
+    assert __version__ == "2.1.0" and __version__ in window.windowTitle()
     assert window.tabs.count() == 7
     assert load_config()["clear_fusion"]["mode"] == "adaptive_detail"
     assert window.fusion_mode.currentData() == "optimal_multiband"

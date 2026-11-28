@@ -117,9 +117,9 @@ def _selection_chart(d):
 
 
 def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
-                          target_overlap: float = .57, reject_blur: bool = True,
-                          outpaint_mode: str = "fast_local", config: dict | None = None,
-                          straighten: bool = True, cloud_confirmed: bool = False,
+                          target_overlap: float | None = None, reject_blur: bool | None = None,
+                          outpaint_mode: str | None = None, config: dict | None = None,
+                          straighten: bool | None = None, cloud_confirmed: bool = False,
                           progress: Callable[[str, int], None] | None = None,
                           cancelled: Callable[[], bool] | None = None,
                           on_keyframe: Callable[[int, np.ndarray], None] | None = None
@@ -130,9 +130,16 @@ def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
     'local_sdxl' and explicitly confirmed 'cloud_gpt26' delegate to the existing
     border editors. Source images are never inferred from or reduced to thumbnails.
     The callable on_keyframe receives (zero-based decode index, native BGR frame).
+    Unspecified options use config.video_panorama. With hdr_color_harmony,
+    exposure-aware multiband fusion uses the original warped keyframe codes.
     """
     start = perf_counter()
     cfg = load_config(overrides=config)
+    defaults = cfg["video_panorama"]
+    target_overlap = defaults["target_overlap"] if target_overlap is None else target_overlap
+    reject_blur = defaults["reject_blur"] if reject_blur is None else reject_blur
+    straighten = defaults["straighten"] if straighten is None else straighten
+    outpaint_mode = defaults["outpaint_mode"] if outpaint_mode is None else outpaint_mode
     cfg["multi_stitch"]["straighten"] = straighten
     if outpaint_mode not in ("off", "fast_local", "local_sdxl", "cloud_gpt26"):
         raise ValueError(f"未知去黑边模式：{outpaint_mode}")
@@ -170,7 +177,8 @@ def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
     receipt = {
         "schema_version": 1, "video": str(Path(video_path)), "panorama_size": [w, h],
         "options": {"target_overlap": target_overlap, "reject_blur": reject_blur,
-                    "straighten": straighten, "outpaint_mode": outpaint_mode},
+                    "straighten": straighten, "outpaint_mode": outpaint_mode,
+                    "hdr_color_harmony": cfg["hdr_color_harmony"]},
         "selection": selected.diagnostics, "stitch": stitched.metrics,
         "extraction_seconds": extraction_seconds, "artifacts": names,
     }

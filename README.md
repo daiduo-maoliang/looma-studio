@@ -1,12 +1,14 @@
-# 曦源全景工作室 · v2.0.0
+# 曦源全景工作室 · v2.1.0（源码集成版）
 
-解压 `deliverables/v2.0.0/XiyuanStudio-v2.0.0-win64.zip` 后双击 `XiyuanStudio/XiyuanStudio.exe`；请保留同级 `_internal` 目录。免安装包不含模型权重，配准、避障切缝、多频段融合与极速去黑边均可离线运行。
+v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。双图可叠加 `--warp-mode layered_parallax --motion-aware-seam --optimal-seam`：先完成分层配准，再让切缝避开运动区域，最后融合曝光；检测到运动不会自动移除物体。要消除分身，需在桌面端导入蒙版或用 `--clone-mask` 显式提供同一画布上的黑白蒙版。HDR、分层配准和运动感知均默认关闭。
+
+本次未发布新的免安装包。已有 **v2.0.0** 二进制位于 `deliverables/v2.0.0/XiyuanStudio-v2.0.0-win64.zip`，解压后双击 `XiyuanStudio/XiyuanStudio.exe` 并保留同级 `_internal` 目录。体验新增能力请从源码运行 `python -m xiyuan_mvp.gui`。
 
 - **单对精修**：导入 A/B 后配准。用滑块或同步四宫格对照羽化、泊松、避障底图和成品。热力图与切缝线只改变预览，不写入导出的 PNG；画笔、融合切换、修缝和去黑边可用 Ctrl+Z / Ctrl+Y 回退或重做。
 - **多图宽幅全景**：导入同一场景 3–8 张有重叠的图片，不必预先排序。需要保留完整视野时可启用波浪拉直和极速去黑边。
 - **文件夹批量队列**：每个子文件夹放一个场景，选择输入、输出目录后启动。坏图会单独报错；双击输出中的 `batch_report.html` 查看各场景成品，或用 `batch_summary.csv` 统计结果。
 
-从源码构建：`.venv/Scripts/python.exe scripts/build_v2_release.py`。发布包独立验收记录位于 `outputs/order11-v2-release/release_verification.json`；命令行支持 `--version` 与 `--self-check`。CLI 与历史运行记录保留原默认行为。
+从源码构建：`.venv/Scripts/python.exe scripts/build_v2_release.py`。**历史 v2.0.0** 发布包的验收记录位于 `outputs/order11-v2-release/release_verification.json`；桌面命令行支持 `--version` 与 `--self-check`。CLI 与历史运行记录保留原默认行为。
 
 **可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
@@ -24,7 +26,7 @@
 在工具栏点「视频抽帧全景」，导入一次连续横扫的 MP4、MOV 或 AVI。默认按约 57% 的相邻覆盖率选取清晰帧、拉直并在本地补边；工作台会逐张显示选中的帧，再显示可缩放的全景。也可以运行：
 
 ```powershell
-.venv/Scripts/python.exe -m xiyuan_mvp.cli --video sweep.mp4 --target-overlap 0.57 --outpaint fast_local --output-dir outputs/my-sweep
+.venv/Scripts/python.exe -m xiyuan_mvp.cli --video sweep.mp4 --target-overlap 0.57 --hdr-color-harmony --outpaint fast_local --output-dir outputs/my-sweep
 ```
 
 输出目录中，`panorama.png` 是原像素尺度成品；`keyframes_strip.png` 标注从 0 起的帧号，`keyframe_selection_chart.png` 展示锐度、位移与重叠率，`video_run.json` 保存逐帧读数、剔除记录及融合参数。选择 `--outpaint off` 则仅导出有实拍像素的内接矩形。无需模型或网络。

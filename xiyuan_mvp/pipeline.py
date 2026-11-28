@@ -159,17 +159,34 @@ class StitchPipeline:
                 registration, self.config["registration"], valid_mask_a)
         refinement_metrics={}
         mask_registration=registration
-        seam_line = prepared.seam_mask if prepared is not None else None
-        # Auto repairs are always measured against a content-aware ownership cut,
-        # even when switching from a previously prepared feather/Poisson result.
-        pair = prepared is None or prepared.metrics.get("sequence_count", 2) <= 2
-        motion = pair and self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False)
-        needs_cut = pair and (auto or motion or requested == "layered_parallax") and (
-            prepared is None or seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband"
-            or motion != prepared.metrics.get("clear_motion_aware", False))
-        if needs_cut:
-            from .clear_fusion import fuse_optimal
-            self._notify(progress, "计算避障切缝底图", 60)
+        is_pair = prepared is None or prepared.metrics.get("sequence_count", 2) <= 2
+        hdr = self.config.get("hdr_color_harmony", False)
+        motion = is_pair and self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False)
+        clear = self.config["clear_fusion"]
+        previous = prepared.metrics if prepared is not None else {}
+        same_hdr = hdr == previous.get("hdr_color_harmony", False)
+        if not is_pair and not same_hdr:
+            # The registration preview of a sequence contains only one MST edge;
+            # rebuilding a panorama from it would silently lose the other frames.
+            raise StitchError("多图 HDR 模式已更改，请使用原始照片重新生成全景。")
+        reuse_base = prepared is not None and same_hdr and motion == previous.get("clear_motion_aware", False)
+        # Compute a single geometric cut, even when all options are enabled.
+        # Turning a forcing option OFF must also invalidate a cached forced cut.
+        force_cut = hdr or motion or auto or requested == "layered_parallax"
+        want_cut = is_pair and (force_cut or (clear.get("enabled") and clear.get("mode") == "optimal_multiband"))
+        method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
+        if is_pair and previous.get("clear_fusion_method") in ("optimal_multiband", "hdr_exposure_fusion") and not want_cut:
+            reuse_base = False
+        if want_cut and reuse_base:
+            reuse_base = (prepared.seam_mask is not None and previous.get("clear_fusion_method") == method
+                          and previous.get("clear_bands", 5) == clear.get("multiband_levels", 5))
+        seam_line = prepared.seam_mask if reuse_base else None
+        if want_cut and not reuse_base:
+            if hdr:
+                from .hdr_exposure_fusion import fuse_hdr_pair as build_base
+            else:
+                from .clear_fusion import fuse_optimal as build_base
+            self._notify(progress, "避障切缝 · 白平衡与 HDR 曝光融合" if hdr else "计算避障切缝与多频段底图", 60)
             kwargs = {}
             motion_metrics = {}
             if motion:
@@ -181,29 +198,24 @@ class StitchPipeline:
                 motion_metrics = {"motion_aware": True, "motion_pixels": int(np.count_nonzero(obstacles)),
                                   "motion_boxes": [list(c.bbox) for c in candidates],
                                   "motion_touches_single_side": [bool(c.touches_single_side) for c in candidates]}
-            repair_base, seam_line, clear_metrics = fuse_optimal(registration, self.config["clear_fusion"], **kwargs)
+            repair_base, seam_line, clear_metrics = build_base(registration, clear, **kwargs)
             clear_metrics.update(motion_metrics)
             refinement_metrics = {"clear_" + k: v for k, v in clear_metrics.items()}
             refinement_metrics["clear_fusion_enabled"] = True
-        elif prepared is not None:
+        elif reuse_base:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
-        elif self.config.get('clear_fusion',{}).get('enabled',False):
-            from .clear_fusion import fuse, fuse_optimal
-            clear_config = self.config['clear_fusion']
-            if clear_config.get("mode") == "optimal_multiband":
-                self._notify(progress, '计算避障切缝并融合多频段', 60)
-                repair_base, seam_line, clear_metrics = fuse_optimal(registration, clear_config)
-            else:
-                self._notify(progress,'比较原图清晰度并融合纹理',60)
-                repair_base,clear_metrics=fuse(registration,clear_config)
+        elif clear.get("enabled"):
+            from .clear_fusion import fuse
+            self._notify(progress,'比较原图清晰度并融合纹理',60)
+            repair_base,clear_metrics=fuse(registration,clear)
             refinement_metrics={**{'clear_'+k:v for k,v in clear_metrics.items()},'clear_fusion_enabled':True}
         elif self.config.get("refinement",{}).get("enabled",False):
             repair_base,mask_registration,refinement_metrics=prepare_structural_base(registration,self.config["refinement"])
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
-        if prepared is not None and not needs_cut:
+        if reuse_base and (not previous.get("auto_router_enabled") or auto):
             mask_result = prepared.mask
         elif seam_line is not None:
             mask_result = repair_mask_from_line(seam_line, allowed, self.config["mask"], "optimal_multiband")
@@ -216,8 +228,7 @@ class StitchPipeline:
             from .auto_seam_router import detect_seam_defects, route_seam_repair
             self._notify(progress, "扫描局部接缝缺陷", 65)
             t = time.perf_counter()
-            multi = prepared is not None and prepared.metrics.get("sequence_count", 2) > 2
-            if not multi:
+            if is_pair:
                 source_a, source_b, pair_valid = registration.canvas_a, registration.canvas_b, registration.overlap_mask
                 base_valid = cv2.bitwise_or(registration.mask_a, registration.mask_b)
                 source_mode = "registered_pair"
@@ -417,7 +428,7 @@ class StitchPipeline:
         # Old saved runs reconstructed registration.metrics from the entire
         # report. Never attribute a prior inspection or verdict to this run.
         base_metrics = {k: v for k, v in registration.metrics.items()
-                        if not k.startswith(("auto_router_", "clear_motion_"))
+                        if not k.startswith(("auto_router_", "clear_"))
                         and k not in ("outpainting", "dynamic_clone", "clone_seconds")}
         if auto:
             for key in ("model_id", "repair_engine", "repair_skip_reason", "cloud_repair",
@@ -425,7 +436,7 @@ class StitchPipeline:
                 base_metrics.pop(key, None)
         metrics = {
             **base_metrics, **timings, **ai_metrics, **refinement_metrics, **routing_metrics,
-            "use_ai": use_ai, "ai_seconds": ai_seconds,
+            "use_ai": use_ai, "ai_seconds": ai_seconds, "hdr_color_harmony": hdr,
             "total_seconds": time.perf_counter() - started,
             "reused_registration": prepared is not None,
             "seam_method": mask_result.method,

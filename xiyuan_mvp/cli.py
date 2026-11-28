@@ -23,6 +23,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reject-blur", "--deblur", action=argparse.BooleanOptionalAction,
                         default=None, help="按局部锐度剔除视频中的运动模糊帧（默认开启）")
     parser.add_argument("--config")
+    parser.add_argument("--hdr-color-harmony", action=argparse.BooleanOptionalAction, default=None,
+                        help="为双图、多图或视频启用 HDR 曝光和色温融合")
+    parser.add_argument("--optimal-seam", action="store_true", help="使用避障切缝与多频段融合")
+    parser.add_argument("--motion-aware-seam", action=argparse.BooleanOptionalAction, default=None,
+                        help="双图切缝避让运动物体（不自动抹除）")
+    parser.add_argument("--warp-mode", choices=("homography", "apap", "layered_parallax"),
+                        help="双图配准：全局、局部网格或双平面分层")
+    parser.add_argument("--clone-mask", help="仅双图：显式指定要消除分身的全景画布掩膜")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--auto-router", action="store_true",
                         help="全自动智能路由（推荐）：使用避障底图，仅对检出的缺陷调度修复")
@@ -31,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--defect-overlay", action="store_true",
                         help="扫描接缝并输出 defect_overlay.png；单独使用不调用 AI")
     parser.add_argument("--allow-cloud", action="store_true",
-                        help="仅本次智能路由或云端去黑边允许发送局部裁窗至付费云服务")
+                        help="仅本次智能路由、云端去黑边或显式分身消除允许发送局部裁窗至付费云服务")
     parser.add_argument("--outpaint", choices=("off", "fast_local", "local_sdxl", "cloud_gpt26"),
                         help="全景一键去黑边；cloud_gpt26 还需 --allow-cloud，不需要启用接缝 --ai")
     parser.add_argument("--straighten", action=argparse.BooleanOptionalAction, default=None,
@@ -54,6 +62,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_config(args.config)
+        if (args.video or args.more_images) and (args.warp_mode or args.motion_aware_seam is not None or args.clone_mask):
+            raise ValueError("--warp-mode、--motion-aware-seam、--clone-mask 仅用于双图。")
+        if args.hdr_color_harmony is not None:
+            config["hdr_color_harmony"] = args.hdr_color_harmony
+        if args.motion_aware_seam is not None:
+            config["dynamic_ghost"]["motion_aware_seam"] = args.motion_aware_seam
+        if args.warp_mode:
+            config["registration"]["warp_mode"] = args.warp_mode
+        if args.optimal_seam:
+            config["clear_fusion"].update(enabled=True, mode="optimal_multiband")
         progress = lambda message, percent: print(f"[{percent:3d}%] {message}", flush=True)
         if args.video:
             from .video_panorama import stitch_video_panorama
@@ -64,13 +82,13 @@ def main(argv: list[str] | None = None) -> int:
                 config["multi_stitch"]["projection"] = args.projection
             if args.seed is not None:
                 config["inpainting"]["seed"] = args.seed
-            mode = args.outpaint or "fast_local"
+            mode = args.outpaint or config["video_panorama"]["outpaint_mode"]
             if args.allow_cloud and mode != "cloud_gpt26":
                 raise ValueError("视频去黑边仅在 --outpaint cloud_gpt26 时接受 --allow-cloud。")
             stitch_video_panorama(
                 args.video, output, config=config, progress=progress,
-                target_overlap=.57 if args.target_overlap is None else args.target_overlap,
-                reject_blur=args.reject_blur is not False, straighten=args.straighten is not False,
+                target_overlap=args.target_overlap,
+                reject_blur=args.reject_blur, straighten=args.straighten,
                 outpaint_mode=mode, cloud_confirmed=args.allow_cloud,
             )
             print(f"视频全景已写入：{output.resolve() / 'panorama.png'}")
@@ -91,8 +109,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("--straighten 仅用于 3–8 张照片的多图全景。")
             config["multi_stitch"]["straighten"] = args.straighten
         if (args.allow_cloud and config["outpainting"]["mode"] != "cloud_gpt26" and
+                not (args.clone_mask and config["dynamic_ghost"]["engine"] == "cloud_gpt26") and
                 not (router["enabled"] and router["policy"] == "hybrid_auto")):
-            raise ValueError("--allow-cloud 仅用于 hybrid_auto 智能路由或云端去黑边。")
+            raise ValueError("--allow-cloud 仅用于 hybrid_auto 智能路由、云端去黑边或云端分身消除。")
         run_options = dict(use_ai=args.ai or args.auto_router, cloud_confirmed=args.allow_cloud)
         if args.projection:
             if not args.more_images:
@@ -108,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
             result = pipe.run_many(images, custom_mask=mask, progress=progress, **run_options)
             extra["sequence_inputs"] = images
         else:
+            if args.clone_mask:
+                run_options["clone_mask"] = read_image(args.clone_mask)[:, :, 0]
             result = pipe.run(args.image_a, args.image_b, custom_mask=mask, progress=progress, **run_options)
         save_run(output, result, config, extra=extra)
         print(f"结果已写入：{output.resolve()}")
