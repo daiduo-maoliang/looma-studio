@@ -1,0 +1,162 @@
+{
+  "chromium": "140.0.7339.225",
+  "checks": [
+    {
+      "renderer": "WebGL",
+      "samples": {
+        "perspective": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": false,
+          "cruise": false
+        },
+        "meridian": {
+          "rgba": [
+            40,
+            60,
+            180,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  180° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": false,
+          "cruise": false
+        },
+        "planet": {
+          "rgba": [
+            35,
+            195,
+            85,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 1,
+          "info": false,
+          "cruise": false
+        },
+        "flat": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 2,
+          "info": false,
+          "cruise": false
+        },
+        "changed": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  5° / 0°  ·  FOV 58°",
+          "mode": 2,
+          "info": true,
+          "cruise": true
+        },
+        "reset": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "WebGL  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": true,
+          "cruise": false
+        }
+      },
+      "external_request_count": 0
+    },
+    {
+      "renderer": "Canvas 2D",
+      "samples": {
+        "perspective": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": false,
+          "cruise": false
+        },
+        "meridian": {
+          "rgba": [
+            40,
+            60,
+            180,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  180° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": false,
+          "cruise": false
+        },
+        "planet": {
+          "rgba": [
+            35,
+            195,
+            85,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 1,
+          "info": false,
+          "cruise": false
+        },
+        "flat": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 2,
+          "info": false,
+          "cruise": false
+        },
+        "changed": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  5° / 0°  ·  FOV 58°",
+          "mode": 2,
+          "info": true,
+          "cruise": true
+        },
+        "reset": {
+          "rgba": [
+            210,
+            70,
+            45,
+            255
+          ],
+          "hud": "Canvas 2D  ·  480 × 240  ·  0° / 0°  ·  FOV 70°",
+          "mode": 0,
+          "info": true,
+          "cruise": false
+        }
+      },
+      "external_request_count": 0
+    }
+  ],
+  "texture": "procedural center/nadir/meridian chart, not benchmark imagery"
+}

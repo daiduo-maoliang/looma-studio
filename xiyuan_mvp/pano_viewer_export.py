@@ -1,0 +1,53 @@
+"""Export a panorama as an offline, standalone WebGL/Canvas viewer."""
+from __future__ import annotations
+
+import base64
+import html
+from importlib.resources import files
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+from typing import Any, Mapping
+
+import cv2
+import numpy as np
+from PIL import Image
+
+
+def export_spherical_viewer_html(
+    equirect_bgr: np.ndarray,
+    output_html: str | Path,
+    title: str = "曦源 · 球面全景",
+    metadata: Mapping[str, Any] | None = None,
+) -> Path:
+    """Embed BGR pixels as a quality-96, 4:4:4 JPEG (no source EXIF or paths).
+
+    The caller supplies a full-sphere equirectangular grid; missing coverage
+    must already be marked in the image. Only explicitly supplied JSON metadata
+    is embedded; it is treated as untrusted *text*, not executable markup.
+    """
+    if (not isinstance(equirect_bgr, np.ndarray) or equirect_bgr.ndim != 3
+            or equirect_bgr.shape[2] != 3 or equirect_bgr.dtype != np.uint8
+            or min(equirect_bgr.shape[:2]) < 2):
+        raise ValueError("Viewer requires a nonempty uint8 H×W×3 BGR panorama")
+    # Keep full chroma resolution for fine architectural or vegetation detail.
+    # Pillow exposes subsampling on all supported project versions.
+    encoded = BytesIO()
+    Image.fromarray(cv2.cvtColor(equirect_bgr, cv2.COLOR_BGR2RGB)).save(
+        encoded, format="JPEG", quality=96, subsampling=0)
+    template = files("xiyuan_mvp").joinpath("spherical_viewer.html").read_text(encoding="utf-8")
+    values = {
+        "TITLE": html.escape(str(title)),
+        "IMAGE": "data:image/jpeg;base64," + base64.b64encode(encoded.getbuffer()).decode("ascii"),
+        "METADATA": html.escape(json.dumps(dict(metadata or {}), ensure_ascii=False,
+                                           indent=2, allow_nan=False)),
+    }
+    # One substitution pass: marker-looking or script-looking strings in metadata
+    # are never reinterpreted. Raw data URI bytes are only inserted into img.src.
+    document = re.sub(r"@@(TITLE|IMAGE|METADATA)@@", lambda m: values[m[1]], template)
+    path = Path(output_html)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Stable file digest across Windows, POSIX and Git's LF checkout.
+    path.write_text(document, encoding="utf-8", newline="\n")
+    return path

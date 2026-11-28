@@ -4,6 +4,7 @@
 
 - **单对精修**：导入 A/B 后配准。用滑块或同步四宫格对照羽化、泊松、避障底图和成品。热力图与切缝线只改变预览，不写入导出的 PNG；画笔、融合切换、修缝和去黑边可用 Ctrl+Z / Ctrl+Y 回退或重做。
 - **多图宽幅全景**：导入同一场景 3–8 张有重叠的图片，不必预先排序。需要保留完整视野时可启用波浪拉直和极速去黑边。
+- **CLI 球面全景**：沿同一光心环拍一周，将按拍摄顺序编号的照片放入 `ring/`。可[拼接为 2:1 球面并导出单文件离线查看器](docs/spherical-360.md)，不改变原有桌面或 CLI 流程。
 - **文件夹批量队列**：每个子文件夹放一个场景，选择输入、输出目录后启动。坏图会单独报错；双击输出中的 `batch_report.html` 查看各场景成品，或用 `batch_summary.csv` 统计结果。
 
 从源码构建：`.venv/Scripts/python.exe scripts/build_v2_release.py`。发布包独立验收记录位于 `outputs/order11-v2-release/release_verification.json`；命令行支持 `--version` 与 `--self-check`。CLI 与历史运行记录保留原默认行为。
