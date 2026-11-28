@@ -15,6 +15,7 @@ from importlib.metadata import distribution
 import importlib.util
 import io
 import json
+import locale
 import marshal
 import os
 import platform
@@ -275,6 +276,16 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def decode_stdout(raw):
+    """Redirected streams from a Windows GUI executable may use the system ACP."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # mbcs follows GetACP() even if the invoking build process uses UTF-8 mode.
+        # Do not ignore/replace malformed bytes in the acceptance receipt.
+        return raw.decode("mbcs" if sys.platform == "win32" else locale.getpreferredencoding(False))
+
+
 def pack(archive):
     bundle = DELIVERY / NAME
     # A stale or manually copied file in dist must not enter the public ZIP.
@@ -394,7 +405,7 @@ def verify_independent(archive):
                 reason = crash.read_text(encoding="utf-8").splitlines()[-1] if crash.is_file() else "no diagnostic"
                 raise RuntimeError(f"{flags} returned {proc.returncode}: {reason}")
             return dict(command=f"{NAME}.exe {' '.join(flags)}", exit_code=proc.returncode,
-                        seconds=round(time.perf_counter() - start, 3), stdout=proc.stdout.decode("utf-8").strip())
+                        seconds=round(time.perf_counter() - start, 3), stdout=decode_stdout(proc.stdout).strip())
         version = run("--version")
         if version["stdout"] != VERSION:
             raise RuntimeError("Wrong or missing version output")
