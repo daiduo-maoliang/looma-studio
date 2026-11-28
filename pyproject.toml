@@ -9,6 +9,7 @@ description = "Xiyuan Studio: offline panorama editing, synchronized comparison 
 requires-python = ">=3.10,<3.13"
 dependencies = [
   "numpy>=1.26,<3",
+  "scipy>=1.11",
   "opencv-python>=4.8",
   "Pillow>=10",
   "PyYAML>=6",
@@ -39,7 +40,7 @@ xiyuan-benchmark = "xiyuan_mvp.benchmark:main"
 include = ["xiyuan_mvp*", "gpt_fusion_mvp"]
 
 [tool.setuptools.package-data]
-xiyuan_mvp = ["default.yaml"]
+xiyuan_mvp = ["default.yaml", "spherical_viewer.html"]
 
 [tool.setuptools.dynamic]
 version = {attr = "xiyuan_mvp.__version__"}

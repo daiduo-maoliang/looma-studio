@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>@@TITLE@@</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:dark;font:15px/1.45 system-ui,"Microsoft YaHei",sans-serif;color:#eff9f7}
+body{margin:0;background:#111d22;overflow:hidden}
+canvas.stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.stage:active{cursor:grabbing}
+.panel{background:rgba(13,27,32,.91);border:1px solid #687b80;border-radius:14px;box-shadow:0 3px 18px #0004}
+header{position:fixed;left:1rem;top:1rem;padding:.7rem 1rem;max-width:min(80vw,34rem);pointer-events:none}
+.brand{font:bold 10px/1.5 system-ui;color:#91e5cb;letter-spacing:.21em}
+h1{margin:.1rem 0;line-height:1.25;font-size:1.12rem;overflow-wrap:anywhere}
+#hud{font:12px/1.45 system-ui;color:#cadcda;font-variant-numeric:tabular-nums}
+nav{position:fixed;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ padding:.38rem;display:flex;align-items:center;justify-content:center;gap:.16rem;max-width:96vw;flex-wrap:wrap;width:max-content}
+button{background:transparent;border:0;color:#ebf6f4;font:inherit;padding:.48rem .72rem;cursor:pointer;border-radius:9px}
+button[aria-pressed=true]{background:#9ceace;color:#102923}button:hover{box-shadow:inset 0 0 0 1px #9ceace}
+button:focus-visible,canvas:focus-visible{outline:2px solid #ffd875;outline-offset:-2px}
+.sep{width:1px;height:1.4rem;background:#526b70;margin:0 .18rem}
+aside{position:fixed;right:1rem;top:1rem;padding:.85rem 1rem;width:min(24rem,92vw);max-height:55vh;overflow:auto}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#d8e9e6;margin:.6rem 0 0}
+#hint{color:#c8d8d7;font-size:12px}#error{position:fixed;inset:42% 10% auto;text-align:center;padding:1rem}
+@media(max-width:650px){button{padding:.42rem .5rem;font-size:.85rem}nav{gap:0}header{top:.55rem;left:.55rem}
+ aside{top:6.5rem;left:.55rem;max-height:43vh}.sep{margin:0 .05rem}}
+</style>
+<canvas class="stage" id="gpu" tabindex="0" aria-label="全景图；拖动或使用方向键环视"></canvas>
+<canvas class="stage" id="cpu" tabindex="0" aria-label="全景图（兼容模式）；拖动或使用方向键环视" hidden></canvas>
+<img id="source" alt="" hidden src="@@IMAGE@@">
+<header class="panel"><div class="brand">XIYUAN &nbsp;/&nbsp; SPHERE LAB</div><h1>@@TITLE@@</h1>
+<div id="hud">正在解码全景图…</div></header>
+<aside id="info" class="panel" hidden><div class="brand">CAPTURE NOTES</div>
+<div id="hint">拖动或方向键环视，滚轮、双指或 ± 缩放。双击复位。黑色未覆盖区域不会补画。</div><pre>@@METADATA@@</pre></aside>
+<nav class="panel" aria-label="全景查看器控制">
+<button data-mode="0" aria-pressed="true">透视</button><button data-mode="1" aria-pressed="false">小行星</button>
+<button data-mode="2" aria-pressed="false">展开图</button><span class="sep"></span>
+<button id="cruise" aria-pressed="false">巡航</button><button id="reset">复位</button>
+<button id="meta" aria-controls="info" aria-expanded="false">信息</button></nav>
+<div id="error" class="panel" role="alert" hidden></div>
+<noscript>需要启用 JavaScript 才能交互查看内嵌的全景图。</noscript>
+<script id="fragment" type="x-shader/x-fragment">
+precision highp float;
+uniform sampler2D tex;
+uniform vec2 screen, photo, angles;
+uniform float zoom, flatZoom;
+uniform int mode;
+const float PI=3.14159265359;
+void main(){
+  vec2 p=2.0*gl_FragCoord.xy/screen-1.0;
+  p.x*=screen.x/screen.y;
+  vec2 uv;
+  if(mode==2){
+    float aspect=photo.x/photo.y;
+    float s=min(1.0,screen.x/(screen.y*aspect))*flatZoom;
+    uv=vec2(.5+.5*p.x/s/aspect+angles.x/(2.0*PI),.5-.5*p.y/s-angles.y/PI);
+    if(uv.y<0.0 || uv.y>1.0 || abs(p.x)>s*aspect){gl_FragColor=vec4(.067,.114,.133,1.0);return;}
+  }else{
+    vec3 d;
+    if(mode==0){d=normalize(vec3(p*zoom,1.0));}
+    else{vec2 q=p/(.64*flatZoom);float r=dot(q,q);d=vec3(2.0*q.x,r-1.0,2.0*q.y)/(1.0+r);}
+    float c=cos(angles.y),s=sin(angles.y);
+    d.yz=vec2(c*d.y+s*d.z,c*d.z-s*d.y);
+    float lon=(abs(d.x)+abs(d.z)<1e-7 ? 0.0 : atan(d.x,d.z))+angles.x;
+    uv=vec2(.5+lon/(2.0*PI),.5-asin(clamp(d.y,-1.0,1.0))/PI);
+  }
+  // The two halo columns interpolate across the meridian even on WebGL1 NPOT textures.
+  uv.x=(1.0+fract(uv.x)*photo.x)/(photo.x+2.0);
+  gl_FragColor=texture2D(tex,uv);
+}
+</script>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id), img=$('source'), gpu=$('gpu'), cpu=$('cpu');
+  const PI=Math.PI, RAD=PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  let yaw=0, pitch=0, fov=70, mode=0, cruise=false, last=0, pending=false, draw=null, surface=gpu;
+  let sourceW=0, sourceH=0;
+  function fail(){draw=null;$('error').textContent='无法显示内嵌图片，请使用支持 Canvas 的现代浏览器。';$('error').hidden=false;}
+  function texture(widthLimit,heightLimit) {
+    const scale=Math.min(1,(widthLimit-2)/img.naturalWidth,heightLimit/img.naturalHeight);
+    const w=Math.max(1,Math.floor(img.naturalWidth*scale)), h=Math.max(1,Math.floor(img.naturalHeight*scale));
+    const t=document.createElement('canvas'); t.width=w+2; t.height=h;
+    const ctx=t.getContext('2d'); ctx.drawImage(img,1,0,w,h);
+    ctx.drawImage(t,w,0,1,h,0,0,1,h);ctx.drawImage(t,1,0,1,h,w+1,0,1,h);
+    return t;
+  }
+  function makeGL(){
+    const gl=gpu.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false});
+    if(!gl)throw Error('no WebGL');
+    function shader(type,src){
+      const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('shader');return s;
+    }
+    const prog=gl.createProgram();
+    gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec2 p; void main(){gl_Position=vec4(p,0.0,1.0);}'));
+    gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,$('fragment').textContent));gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error('program');
+    gl.useProgram(prog);
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const pos=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+    const loc=n=>gl.getUniformLocation(prog,n), a=loc('angles'), m=loc('mode'), z=loc('zoom'),
+          fz=loc('flatZoom'), ss=loc('screen');
+    const limit=gl.getParameter(gl.MAX_TEXTURE_SIZE), t=texture(limit,limit), tex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
+    for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('texture');
+    gl.uniform2f(loc('photo'),t.width-2,t.height);gl.uniform1i(loc('tex'),0);
+    return (w,h,zoom,flatZoom)=>{
+      gl.viewport(0,0,w,h);gl.uniform2f(ss,w,h);gl.uniform2f(a,yaw,pitch);gl.uniform1i(m,mode);
+      gl.uniform1f(z,zoom);gl.uniform1f(fz,flatZoom);gl.drawArrays(gl.TRIANGLES,0,3);
+    };
+  }
+  function make2D(){
+    // Same inverse spherical maps as the fragment shader. Bound resolution so
+    // a machine without a working GPU can still drag and cruise.
+    const ctx=cpu.getContext('2d',{alpha:false}), t=texture(4096,2048), sw=t.width-2, sh=t.height;
+    const src=t.getContext('2d').getImageData(0,0,t.width,sh).data;let frame=null;
+    return (w,h,z,fz)=>{
+      if(!frame||frame.width!==w||frame.height!==h)frame=ctx.createImageData(w,h);
+      const dst=frame.data,c=Math.cos(pitch),s=Math.sin(pitch),asp=sw/sh,sz=Math.min(1,w/h/asp)*fz;
+      for(let iy=0,k=0;iy<h;++iy){
+        const y=1-(iy+.5)*2/h;
+        for(let ix=0;ix<w;++ix,k+=4){
+          const x=(2*(ix+.5)-w)/h;let u,v;
+          if(mode===2){
+            u=.5+x/(2*sz*asp)+yaw/(2*PI);v=.5-y/(2*sz)-pitch/PI;
+            if(v<0||v>1||Math.abs(x)>sz*asp){dst[k]=17;dst[k+1]=29;dst[k+2]=34;dst[k+3]=255;continue;}
+          }else{
+            let dx=x*z,dy=y*z,dz=1;
+            if(mode===1){dx=x/(.64*fz);dy=y/(.64*fz);const r=dx*dx+dy*dy;dz=2*dy;dy=r-1;dx*=2;}
+            u=.5+(Math.atan2(dx,c*dz-s*dy)+yaw)/(2*PI);
+            v=.5-Math.asin(clamp((c*dy+s*dz)/Math.hypot(dx,dy,dz),-1,1))/PI;
+          }
+          const tx=(u-Math.floor(u))*sw+.5,ty=clamp(v*sh-.5,0,sh-1),
+                row=Math.floor(ty),lo=(row*t.width+Math.floor(tx))*4,
+                hi=lo+(row<sh-1?t.width*4:0),fx=tx-Math.floor(tx),fy=ty-row;
+          for(let j=0;j<3;++j)dst[k+j]=(1-fy)*((1-fx)*src[lo+j]+fx*src[lo+4+j])+
+                                        fy*((1-fx)*src[hi+j]+fx*src[hi+4+j]);
+          dst[k+3]=255;
+        }
+      }
+      ctx.putImageData(frame,0,0);
+    };
+  }
+  function redraw(){
+    if(!draw||pending)return;pending=true;requestAnimationFrame(now=>{
+      pending=false;
+      if(cruise&&last)yaw+=Math.min((now-last)/1000,.1)*5*RAD;
+      last=cruise?now:0;yaw=((yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;pitch=clamp(pitch,-PI/2,PI/2);
+      const r=surface.getBoundingClientRect(),ratio=surface===cpu?
+        Math.min(1,680/Math.max(1,r.width),480/Math.max(1,r.height)):Math.min(2,devicePixelRatio||1);
+      const w=Math.max(1,Math.round(r.width*ratio)),h=Math.max(1,Math.round(r.height*ratio));
+      if(surface.width!==w)surface.width=w;if(surface.height!==h)surface.height=h;
+      draw(w,h,Math.tan(fov*RAD/2),Math.tan(35*RAD)/Math.tan(fov*RAD/2));
+      $('hud').textContent=(surface===gpu?'WebGL':'Canvas 2D')+'  ·  '+sourceW+' × '+sourceH+
+        '  ·  '+Math.round(yaw/RAD)+'° / '+Math.round(pitch/RAD)+'°  ·  FOV '+Math.round(fov)+'°';
+      if(cruise)redraw();
+    });
+  }
+  function fallback(){try{draw=make2D();surface=cpu;cpu.hidden=false;gpu.hidden=true;redraw();}catch(e){fail();}}
+  function open(){sourceW=img.naturalWidth;sourceH=img.naturalHeight;
+    if(!sourceW){fail();return;}try{draw=makeGL();redraw();}catch(e){fallback();}}
+  gpu.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();});
+  const points=new Map();
+  const span=()=>{const [a,b]=points.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
+  function zoomBy(factor){fov=clamp(fov*factor,25,115);redraw();}
+  for(const canvas of [gpu,cpu]){
+    canvas.onpointerdown=e=>{canvas.focus();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});};
+    canvas.onpointermove=e=>{
+      const prev=points.get(e.pointerId);if(!prev)return;
+      const old=span();points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(points.size===1){const scale=fov*RAD/Math.max(1,canvas.clientHeight);
+        yaw-=(e.clientX-prev.x)*scale;pitch+=(e.clientY-prev.y)*scale;redraw();}
+      else{const fresh=span();if(old>2&&fresh>2)zoomBy(old/fresh);}
+    };
+    canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>points.delete(e.pointerId);
+    canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1),-500,500)*.001));},{passive:false});
+    canvas.ondblclick=()=>reset();
+    canvas.onkeydown=e=>{
+      if(e.key==='ArrowLeft')yaw-=5*RAD;else if(e.key==='ArrowRight')yaw+=5*RAD;
+      else if(e.key==='ArrowUp')pitch+=5*RAD;else if(e.key==='ArrowDown')pitch-=5*RAD;
+      else if(e.key==='+'||e.key==='=')zoomBy(.9);else if(e.key==='-')zoomBy(1/.9);else return;
+      e.preventDefault();redraw();
+    };
+  }
+  function setMode(n){mode=n;document.querySelectorAll('[data-mode]').forEach(b=>
+    b.setAttribute('aria-pressed',Number(b.dataset.mode)===mode));redraw();}
+  function setCruise(value){cruise=value;last=0;$('cruise').setAttribute('aria-pressed',value);redraw();}
+  function reset(){yaw=pitch=0;fov=70;setCruise(false);setMode(0);}
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(Number(b.dataset.mode)));
+  $('cruise').onclick=()=>setCruise(!cruise);$('reset').onclick=reset;
+  $('meta').onclick=()=>{const info=$('info');info.hidden=!info.hidden;$('meta').setAttribute('aria-expanded',!info.hidden);};
+  addEventListener('resize',redraw);
+  if(img.complete)open();else{img.onload=open;img.onerror=fail;}
+})();
+</script>
+</html>

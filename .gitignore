@@ -233,3 +233,6 @@ blind_eval_results*.json
 !/outputs/v21-integration-check-20261128/
 /outputs/v21-integration-check-20261128/*
 !/outputs/v21-integration-check-20261128/integration_summary.json
+
+# Order 16: deterministic driver + public derived panoramas; no input photos or caches.
+!/outputs/order16-spherical-360-20261128/
