@@ -11,7 +11,7 @@ import numpy as np
 
 from .blending import blend_generated_patch, feather_blend, poisson_blend
 from .ai_guard import apply_ai_guard
-from .config import load_config, validate_config
+from .config import active_perf_flags, load_config, validate_config
 from .errors import CancelledError, InpaintingUnavailableError, StitchError
 from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
@@ -120,6 +120,10 @@ class StitchPipeline:
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
+        perf = self.config.get("perf_engine", {})
+        flags = active_perf_flags(perf)
+        if prepared is not None and prepared.metrics.get("perf_engine_flags", []) != flags:
+            raise StitchError("分块、切缝或细节增强设置已更改，请重新生成拼接底图。")
         requested = self.config["registration"].get("warp_mode", "homography")
         if (prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2
                 and requested != prepared.metrics.get("warp_mode_requested", "homography")):
@@ -146,6 +150,8 @@ class StitchPipeline:
             poisson = prepared.poisson_image
             timings = {k: v for k, v in prepared.metrics.items() if k in (
                 "registration_seconds", "feather_seconds", "poisson_seconds")}
+        if flags:
+            timings["perf_engine_flags"] = flags
         self._notify(progress, "生成接缝区域", 60)
         if comparison_homography_b_to_a is not None:
             timings["registration_divergence"] = check_registration_divergence(
@@ -172,7 +178,8 @@ class StitchPipeline:
         reuse_base = prepared is not None and same_hdr and motion == previous.get("clear_motion_aware", False)
         # Compute a single geometric cut, even when all options are enabled.
         # Turning a forcing option OFF must also invalidate a cached forced cut.
-        force_cut = hdr or motion or auto or requested == "layered_parallax"
+        force_cut = (hdr or motion or auto or requested == "layered_parallax"
+                     or perf.get("fast_hierarchical_seam") or perf.get("tiled_multiband"))
         want_cut = is_pair and (force_cut or (clear.get("enabled") and clear.get("mode") == "optimal_multiband"))
         method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
         if is_pair and previous.get("clear_fusion_method") in ("optimal_multiband", "hdr_exposure_fusion") and not want_cut:
@@ -187,7 +194,7 @@ class StitchPipeline:
             else:
                 from .clear_fusion import fuse_optimal as build_base
             self._notify(progress, "避障切缝 · 白平衡与 HDR 曝光融合" if hdr else "计算避障切缝与多频段底图", 60)
-            kwargs = {}
+            kwargs = {"perf": perf} if flags else {}
             motion_metrics = {}
             if motion:
                 from .dynamic_ghost_cleaner import detect_moving_objects, combine_motion_masks
@@ -214,6 +221,14 @@ class StitchPipeline:
             repair_base,mask_registration,refinement_metrics=prepare_structural_base(registration,self.config["refinement"])
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
+        if perf.get("detail_enhance_warped") and not reuse_base and seam_line is None:
+            # Without hard ownership we cannot tell which overlap samples came
+            # from A. Conservatively lock its whole support, enhancing only B\A.
+            from .seam_detail_enhancer import enhance_warped_overlap_detail
+            anchor = mask_registration.mask_a != 0
+            warped = (mask_registration.mask_b != 0) & ~anchor
+            repair_base, refinement_metrics["clear_detail"] = enhance_warped_overlap_detail(
+                repair_base, anchor, warped, mask_registration.overlap_mask, return_info=True)
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
         if reuse_base and (not previous.get("auto_router_enabled") or auto):
             mask_result = prepared.mask

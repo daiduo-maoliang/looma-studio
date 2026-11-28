@@ -15,6 +15,7 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 
 ## 答辩与验收
 
+- [8K 拼接与变形区细节补偿（Order 17）](docs/order17-perf-superres.md)：源码配置开关、按阶段测量工作集的 CPU 基准、清晰度及锚区零漂移审计。三个开关默认关闭。
 - [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`；可在同一裁窗拖动滑块，查看接缝纹理、实拍台沿与 APAP 配准结果。
 - [匿名盲评](deliverables/final-blind-eval/index.html)：给评审只发页面和 `images/`；主持人用 [统计脚本](scripts/summarize_blind_eval.py) 配合私留的 `answer_key.json` 揭盲。
 - [两分钟录屏清单](docs/软件演示录屏脚本.md)：从导入、对比、导出到播放实测结果。

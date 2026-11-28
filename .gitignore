@@ -236,3 +236,12 @@ blind_eval_results*.json
 
 # Order 16: deterministic driver + public derived panoramas; no input photos or caches.
 !/outputs/order16-spherical-360-20261128/
+
+# Release only Order 17 measurements and charts, not the source photos or scratch arrays.
+!/outputs/order17-perf-superres-20261128/
+/outputs/order17-perf-superres-20261128/*
+!/outputs/order17-perf-superres-20261128/perf_superres_report.json
+!/outputs/order17-perf-superres-20261128/perf_superres_metrics.csv
+!/outputs/order17-perf-superres-20261128/perf_8k_scaling.png
+!/outputs/order17-perf-superres-20261128/detail_enhancement_overview.png
+!/outputs/order17-perf-superres-20261128/pytest.txt

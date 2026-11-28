@@ -9,6 +9,12 @@ import yaml
 
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "default.yaml"
+PERF_FLAGS = ("fast_hierarchical_seam", "tiled_multiband", "detail_enhance_warped")
+
+
+def active_perf_flags(options: dict) -> list[str]:
+    """Serializable fingerprint for checking reuse of a prepared fusion base."""
+    return sorted(key for key in PERF_FLAGS if options.get(key, False))
 
 
 def _merge(base: dict, overrides: dict) -> dict:
@@ -41,6 +47,15 @@ def validate_config(config: dict) -> None:
     hdr = config.get("hdr_color_harmony", False)
     if type(hdr) is not bool:
         raise ValueError("hdr_color_harmony 必须是布尔值。")
+    perf = config.get("perf_engine", {})
+    if not isinstance(perf, dict):
+        raise ValueError("perf_engine must be a mapping")
+    for key in PERF_FLAGS:
+        if type(perf.get(key, False)) is not bool:
+            raise ValueError(f"perf_engine.{key} must be a boolean")
+    force_optimal = perf.get("fast_hierarchical_seam") or perf.get("tiled_multiband")
+    if force_optimal and config.get("refinement", {}).get("enabled"):
+        raise ValueError("perf_engine seam/blend options require optimal fusion, not refinement")
     router = config.get("auto_router", {})
     if not isinstance(router, dict) or router.get("policy", "hybrid_auto") not in ("hybrid_auto", "local_only"):
         raise ValueError("auto_router.policy 必须是 hybrid_auto 或 local_only。")
@@ -153,7 +168,7 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if (clear.get("mode") == "optimal_multiband" or hdr or router.get("enabled")
+    if (clear.get("mode") == "optimal_multiband" or hdr or force_optimal or router.get("enabled")
             or dynamic.get("motion_aware_seam") or registration.get("warp_mode") == "layered_parallax"):
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:

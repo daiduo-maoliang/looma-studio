@@ -184,7 +184,7 @@ def optimal_seam(
     return owns_a, owns_b, seam
 
 
-def registered_ownership(registration, *, motion_mask=None):
+def registered_ownership(registration, *, motion_mask=None, fast=False, audit=None):
     """Shared by HDR and ordinary multiband: owner, geometric cut, donor veto.
 
     A better exposure is not a better observation on a moving foreground
@@ -192,7 +192,18 @@ def registered_ownership(registration, *, motion_mask=None):
     """
     views = (registration.canvas_a, registration.canvas_b, registration.mask_a, registration.mask_b)
     protected = motion_mask
-    if registration.metrics.get("warp_mode_applied") == "layered_parallax" and registration.apap_model is not None:
+    layered = registration.metrics.get("warp_mode_applied") == "layered_parallax" and registration.apap_model is not None
+    # DP has no layered-cell or moving-silhouette cost. Keep the constrained
+    # cut (including bridge_motion) whenever those protections were requested.
+    if fast and not layered and motion_mask is None:
+        from .perf_engine import fast_hierarchical_optimal_seam
+        owner, _, seam = fast_hierarchical_optimal_seam(*views)
+        if audit is not None:
+            audit["seam_backend"] = "fast_hierarchical"
+        return owner, seam, None
+    if audit is not None:
+        audit["seam_backend"] = "protected_graphcut" if layered or motion_mask is not None else "graphcut"
+    if layered:
         from .layered_parallax import _layered_cut
         owner, _, seam, veto = _layered_cut(*views, registration.apap_model, motion_mask=motion_mask)
         if veto is not None:

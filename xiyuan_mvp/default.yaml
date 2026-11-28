@@ -1,3 +1,9 @@
+# Enabling either kernel selects optimal ownership + Laplacian blending.
+perf_engine:
+  fast_hierarchical_seam: false
+  tiled_multiband: false
+  detail_enhance_warped: false
+
 registration:
   method: sift
   # homography | apap | layered_parallax (two depth planes + ownership seam)

@@ -11,13 +11,12 @@ from time import perf_counter
 import cv2
 import numpy as np
 
-from .config import load_config
+from .config import active_perf_flags, load_config
 from .errors import CancelledError, StitchError
 from .multi_geometry import _translate_columns, _wave_plan, build_geometry, straighten_panorama
 from .multi_input import read_sources
 from .multi_photometry import Patch, exposure_gains, feather_reference, gradient_residual, smooth_color_fields
-from .multiband import multiband_blend
-from .optimal_seam import optimal_seam
+from .clear_fusion import blend_registered_pair
 from .seam_mask import repair_mask_from_line
 from .types import RegistrationResult, StitchResult
 
@@ -80,7 +79,7 @@ def _coverage(patches, size):
     return count
 
 
-def _compose(patches, geometry, luts, levels, report, checkpoint, *, hdr=False):
+def _compose(patches, geometry, luts, levels, report, checkpoint, perf, *, hdr=False):
     """Keep source labels through every cut, including three-way junctions."""
     w,h = geometry.size
     composite = np.zeros((h,w,3),np.uint8)
@@ -124,8 +123,13 @@ def _compose(patches, geometry, luts, levels, report, checkpoint, *, hdr=False):
         mb = np.zeros(ma.shape,np.uint8)
         new[here], mb[here] = fixed, p.mask
         del fixed
-        owns_a, owns_b, _ = optimal_seam(prev,new,ma,mb,bridge_motion=True)
         if hdr:
+            if perf.get("fast_hierarchical_seam"):
+                from .perf_engine import fast_hierarchical_optimal_seam
+                owns_a, owns_b, _ = fast_hierarchical_optimal_seam(prev, new, ma, mb)
+            else:
+                from .optimal_seam import optimal_seam
+                owns_a, owns_b, _ = optimal_seam(prev, new, ma, mb, bridge_motion=True)
             # All frames already share the N-camera exposure/colour solve;
             # repeated two-camera white balancing would introduce drift.
             # Only complementary exposures may override the geometric cut.
@@ -134,13 +138,21 @@ def _compose(patches, geometry, luts, levels, report, checkpoint, *, hdr=False):
             blended, photo_a = fuse_exposure_mertens_overlap(
                 prev, new, ma, mb, owns_a, levels=levels,
                 exposure_sources=(donor[roi], raw_new), return_owner=True,
+                tiled=perf.get("tiled_multiband", False),
             )
-            prev[:] = blended
             take_b = (mb != 0) & ((ma == 0) | ~photo_a)
+            if perf.get("detail_enhance_warped"):
+                from .seam_detail_enhancer import enhance_warped_overlap_detail
+                blended = enhance_warped_overlap_detail(
+                    blended, (ma != 0) & ~take_b, take_b, (ma != 0) & (mb != 0))
+            prev[:] = blended
             cv2.copyTo(raw_new, take_b.view(np.uint8), donor[roi])
             del raw_new, blended, photo_a, take_b
         else:
-            prev[:] = multiband_blend(prev,new,ma,mb,owns_a,levels)
+            merged, _, owns_b, _audit = blend_registered_pair(
+                prev, new, ma, mb, levels, perf, bridge_motion=True)
+            prev[:] = merged
+            del merged
         labels[roi][owns_b] = index+1
         cv2.bitwise_or(ma,mb,dst=ma)
         report(f"避障切缝与多频段融合 {nth}/{len(patches)-1}", 46+int(36*nth/(len(patches)-1)))
@@ -288,7 +300,11 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
     baseline = feather_reference(stable_patches,crop,checkpoint)
     levels = cfg.get("clear_fusion",{}).get("multiband_levels",5)
     hdr = cfg.get("hdr_color_harmony", False)
-    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint,hdr=hdr)
+    perf = cfg.get("perf_engine", {})
+    flags = active_perf_flags(perf)
+    if flags:
+        metrics["perf_engine_flags"] = flags
+    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint,perf,hdr=hdr)
     final = np.ascontiguousarray(composite[view])
     line = _label_edges(labels[view],region)
     del labels,composite

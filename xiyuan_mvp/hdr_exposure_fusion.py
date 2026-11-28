@@ -317,7 +317,8 @@ def _seam_vote(weight):
 
 
 def fuse_exposure_mertens_overlap(warped_a, warped_b, mask_a, mask_b, seam_weight_a,
-                                  *, exposure_sources=None, levels=5, return_owner=False, protected_mask=None):
+                                  *, exposure_sources=None, levels=5, return_owner=False, protected_mask=None,
+                                  tiled=False):
     """Exposure fusion with a geometric ownership prior and no fine-band mix.
 
     Supply aligned views as the first two arguments and their *unmodified*
@@ -369,7 +370,10 @@ def fuse_exposure_mertens_overlap(warped_a, warped_b, mask_a, mask_b, seam_weigh
         owner[dest] = np.where(adopt, prefer_a, owner[dest])
         recovery[dest] = np.rint(255 * _ramp((certainty-.30)/.63)).astype(np.uint8)
 
-    out = multiband_blend(a, b, mask_a, mask_b, owner, levels=levels)
+    blend = multiband_blend
+    if tiled:
+        from .perf_engine import tiled_multiband_blend as blend
+    out = blend(a, b, mask_a, mask_b, owner, levels=levels)
     for _, _, dest in _tiles(*shared.shape, 0):
         valid = shared[dest]
         if not valid.any():
@@ -433,19 +437,32 @@ def apply_local_tone_harmony(pano_bgr, valid_mask, strength=.35):
     return out
 
 
-def fuse_hdr_pair(registration, config, *, motion_mask=None):
+def fuse_hdr_pair(registration, config, *, motion_mask=None, perf=None):
     """Fuse after geometry, preserving the layered/moving-object ownership cut."""
     start = perf_counter()
     a, b = registration.canvas_a, registration.canvas_b
     ma, mb = registration.mask_a, registration.mask_b
-    owner, seam, protected = registered_ownership(registration, motion_mask=motion_mask)
+    perf = perf or {}
+    audit = {}
+    owner, seam, protected = registered_ownership(registration, motion_mask=motion_mask,
+        fast=perf.get("fast_hierarchical_seam", False), audit=audit if any(perf.values()) else None)
     cut_seconds = perf_counter()-start
     aa, bb = align_white_balance_lab(a, b, (ma > 0) & (mb > 0))
     levels = config.get("multiband_levels", 5)
-    image = fuse_exposure_mertens_overlap(aa, bb, ma, mb, owner, exposure_sources=(a,b),
-                                          levels=levels, protected_mask=protected)
+    tiled = perf.get("tiled_multiband", False)
+    image, photo_a = fuse_exposure_mertens_overlap(aa, bb, ma, mb, owner, exposure_sources=(a,b),
+                          levels=levels, protected_mask=protected, tiled=tiled, return_owner=True)
     image = apply_local_tone_harmony(image, (ma > 0) | (mb > 0))
+    if any(perf.values()):
+        audit["blend_backend"] = "tiled_multiband" if tiled else "multiband"
+    if perf.get("detail_enhance_warped"):
+        from .seam_detail_enhancer import enhance_warped_overlap_detail
+        # Exposure recovery can change the fine-band donor within overlap.
+        # Lock the actual A-owned pixels, not the pre-HDR geometric vote.
+        owner_a = (ma != 0) & ((mb == 0) | photo_a)
+        image, audit["detail"] = enhance_warped_overlap_detail(
+            image, owner_a, (mb != 0) & ~owner_a, (ma != 0) & (mb != 0), return_info=True)
     return image, 255*seam.view(np.uint8), {
         "fusion_method": "hdr_exposure_fusion", "algorithm_revision": "hdr-overlap-v1",
-        "bands": levels, "seam_seconds": cut_seconds, "fusion_seconds": perf_counter()-start,
+        "bands": levels, "seam_seconds": cut_seconds, "fusion_seconds": perf_counter()-start, **audit,
     }

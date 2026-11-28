@@ -163,22 +163,50 @@ def detail_compose(registration,a,b,masks,scale=5,alpha=None):
     return np.clip(np.rint(lo+texture),0,255).astype(np.uint8)
 
 
-def fuse_optimal(registration, config, *, motion_mask=None):
-    """Return the image, native binary cut line and JSON-safe metrics."""
-    from .optimal_seam import registered_ownership
+def blend_registered_pair(a: np.ndarray, b: np.ndarray, ma: np.ndarray, mb: np.ndarray,
+                          levels: int, perf: dict, *, bridge_motion: bool = False,
+                          registration=None, motion_mask=None
+                          ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+    """Fuse registered views; keep ownership until detail protection is applied."""
+    from .optimal_seam import optimal_seam
     from .multiband import multiband_blend
 
     start = time.perf_counter()
-    a, b = registration.canvas_a, registration.canvas_b
-    ma, mb = registration.mask_a, registration.mask_b
-    owner, seam, _ = registered_ownership(registration, motion_mask=motion_mask)
+    audit = {}
+    if registration is not None:
+        from .optimal_seam import registered_ownership
+        owner, seam, _ = registered_ownership(registration, motion_mask=motion_mask,
+                                             fast=perf.get("fast_hierarchical_seam", False),
+                                             audit=audit if any(perf.values()) else None)
+        owner_b = (mb != 0) & ~owner
+    elif perf.get("fast_hierarchical_seam"):
+        from .perf_engine import fast_hierarchical_optimal_seam
+        owner, owner_b, seam = fast_hierarchical_optimal_seam(a, b, ma, mb)
+    else:
+        owner, owner_b, seam = optimal_seam(a, b, ma, mb, bridge_motion=bridge_motion)
     cut_seconds = time.perf_counter() - start
-    levels = config.get("multiband_levels", 5)
+    if perf.get("tiled_multiband"):
+        from .perf_engine import tiled_multiband_blend as multiband_blend
     result = multiband_blend(a, b, ma, mb, owner, levels=levels)
-    return result, seam.view(np.uint8) * 255, {
-        "fusion_method": "optimal_multiband", "algorithm_revision": "optimal-multiband-v1",
-        "seam_seconds": cut_seconds, "bands": levels, "fusion_seconds": time.perf_counter() - start,
+    if any(perf.values()):
+        audit["blend_backend"] = "tiled_multiband" if perf.get("tiled_multiband") else "multiband"
+    if perf.get("detail_enhance_warped"):
+        from .seam_detail_enhancer import enhance_warped_overlap_detail
+        result, audit["detail"] = enhance_warped_overlap_detail(
+            result, owner, owner_b, (ma != 0) & (mb != 0), return_info=True)
+    return result, seam, owner_b, {
+        "fusion_method": "optimal_multiband",
+        "algorithm_revision": "order17" if any(perf.values()) else "optimal-multiband-v1",
+        "seam_seconds": cut_seconds, "bands": levels, "fusion_seconds": time.perf_counter() - start, **audit,
     }
+
+
+def fuse_optimal(registration, config, *, perf=None, motion_mask=None):
+    """Return the image, native binary cut line and JSON-safe metrics."""
+    out, seam, _, metrics = blend_registered_pair(
+        registration.canvas_a, registration.canvas_b, registration.mask_a, registration.mask_b,
+        config.get("multiband_levels", 5), perf or {}, registration=registration, motion_mask=motion_mask)
+    return out, seam.view(np.uint8) * 255, metrics
 
 
 def fuse(registration,config=None,*,masks=None):
