@@ -457,8 +457,8 @@ def build_geometry(images: Sequence[np.ndarray], *, projection='auto', max_canva
     cylindrical coordinates. Unstable fits are regularized *before* computing a
     canvas, which is separately bounded in area and longest dimension.
     """
-    if not 3 <= len(images) <= 8:
-        raise ValueError('Expected 3–8 images')
+    if not 2 <= len(images) <= 8:
+        raise ValueError('Expected 2–8 images')
     if projection not in ('auto','planar','cylindrical'):
         raise ValueError('Unknown panorama projection: '+str(projection))
     if not (1 <= max_canvas_pixels <= 100_000_000 and 1 <= max_canvas_side <= 24000):

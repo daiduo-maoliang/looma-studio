@@ -12,12 +12,16 @@ from .run_io import save_failure, save_run
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="曦源 · 双图拼接 / 3–8 张照片自动建图全景")
+    parser = argparse.ArgumentParser(description="曦源 · 双图 / 多图拼接 / 手机摇拍视频全景")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("image_a")
-    parser.add_argument("image_b")
+    parser.add_argument("image_a", nargs="?")
+    parser.add_argument("image_b", nargs="?")
     parser.add_argument("more_images", nargs="*", help="其他重叠照片，3–8 张将自动配对排序")
     parser.add_argument("--output-dir", default="outputs/latest")
+    parser.add_argument("--video", metavar="FILE", help="从 MP4 / AVI / MOV 自动选帧并生成全景")
+    parser.add_argument("--target-overlap", type=float, help="视频目标重叠率（0.35–0.80，默认 0.57）")
+    parser.add_argument("--reject-blur", "--deblur", action=argparse.BooleanOptionalAction,
+                        default=None, help="按局部锐度剔除视频中的运动模糊帧（默认开启）")
     parser.add_argument("--config")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--auto-router", action="store_true",
@@ -31,12 +35,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--outpaint", choices=("off", "fast_local", "local_sdxl", "cloud_gpt26"),
                         help="全景一键去黑边；cloud_gpt26 还需 --allow-cloud，不需要启用接缝 --ai")
     parser.add_argument("--straighten", action=argparse.BooleanOptionalAction, default=None,
-                        help="对 3–8 张宽幅全景估计并校正倾斜和拱弯")
+                        help="对多图或视频全景估计并校正倾斜和拱弯（视频默认开启）")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--mask", help="同一配准画布下的灰度 Mask")
     parser.add_argument("--projection", choices=("auto", "planar", "cylindrical"),
                         help="多图投影：自动、中心帧平面或柱面")
     args = parser.parse_intermixed_args(argv)
+    if args.video and args.image_a is not None:
+        parser.error("--video 不能与照片输入同时使用")
+    if not args.video and not (args.image_a and args.image_b):
+        parser.error("请提供两张或多张照片，或者使用 --video FILE")
+    if not args.video and (args.target_overlap is not None or args.reject_blur is not None):
+        parser.error("--target-overlap 和 --[no-]reject-blur 仅用于视频")
     config = {}
     output = Path(args.output_dir)
     if output.exists() and any(output.iterdir()):
@@ -44,6 +54,27 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_config(args.config)
+        progress = lambda message, percent: print(f"[{percent:3d}%] {message}", flush=True)
+        if args.video:
+            from .video_panorama import stitch_video_panorama
+
+            if args.ai or args.auto_router or args.router_policy or args.defect_overlay or args.mask:
+                raise ValueError("视频模式不接受照片接缝编辑或智能路由参数。")
+            if args.projection:
+                config["multi_stitch"]["projection"] = args.projection
+            if args.seed is not None:
+                config["inpainting"]["seed"] = args.seed
+            mode = args.outpaint or "fast_local"
+            if args.allow_cloud and mode != "cloud_gpt26":
+                raise ValueError("视频去黑边仅在 --outpaint cloud_gpt26 时接受 --allow-cloud。")
+            stitch_video_panorama(
+                args.video, output, config=config, progress=progress,
+                target_overlap=.57 if args.target_overlap is None else args.target_overlap,
+                reject_blur=args.reject_blur is not False, straighten=args.straighten is not False,
+                outpaint_mode=mode, cloud_confirmed=args.allow_cloud,
+            )
+            print(f"视频全景已写入：{output.resolve() / 'panorama.png'}")
+            return 0
         router = config["auto_router"]
         if args.auto_router:
             router["enabled"] = True
@@ -71,7 +102,6 @@ def main(argv: list[str] | None = None) -> int:
             config["inpainting"]["seed"] = args.seed
         mask = read_image(args.mask)[:, :, 0] if args.mask else None
         pipe = StitchPipeline(config)
-        progress = lambda message, percent: print(f"[{percent:3d}%] {message}", flush=True)
         extra = {"image_a": args.image_a, "image_b": args.image_b}
         if args.more_images:
             images = [args.image_a, args.image_b, *args.more_images]

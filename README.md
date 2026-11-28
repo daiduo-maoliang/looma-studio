@@ -19,6 +19,18 @@
 
 验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
 
+## 手机摇拍视频转全景（Order 14，源码版）
+
+在工具栏点「视频抽帧全景」，导入一次连续横扫的 MP4、MOV 或 AVI。默认按约 57% 的相邻覆盖率选取清晰帧、拉直并在本地补边；工作台会逐张显示选中的帧，再显示可缩放的全景。也可以运行：
+
+```powershell
+.venv/Scripts/python.exe -m xiyuan_mvp.cli --video sweep.mp4 --target-overlap 0.57 --outpaint fast_local --output-dir outputs/my-sweep
+```
+
+输出目录中，`panorama.png` 是原像素尺度成品；`keyframes_strip.png` 标注从 0 起的帧号，`keyframe_selection_chart.png` 展示锐度、位移与重叠率，`video_run.json` 保存逐帧读数、剔除记录及融合参数。选择 `--outpaint off` 则仅导出有实拍像素的内接矩形。无需模型或网络。
+
+视频使用同一多图引擎的画布预算，每段拼接 2–8 张关键帧。无法保持重叠、纹理不足或超出原尺寸预算时会报错，而不会跳过中段或把缩略图当作高清结果。[四组实景模拟摇拍对照](outputs/order14-video-pano-20261128/video_pano_4_overview.png)及[测量口径与逐组结果](outputs/order14-video-pano-20261128/summary.json)。
+
 ## 保留全景边缘，不做矩形裁剪（Order 10）
 
 在工作台先选「一键去黑边」模式，再生成全景。默认关闭，沿用原裁剪；`fast_local` 可在 CPU 上预览，`local_sdxl` 使用已备好的本地 SDXL 权重，`cloud_gpt26` 按正方形窗口发送原图上下文和透明补边蒙版。CLI 示例：

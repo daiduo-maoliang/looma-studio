@@ -381,6 +381,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.image_b_path = None
         self.result = None
         self.worker = None
+        self.video_dialog = None
         self.output_root = Path(output_root or "outputs/gui")
         self.last_output = None
         self._closing = False
@@ -408,6 +409,7 @@ class MainWindow(StudioActions, QMainWindow):
             ("导入多图序列", self._choose_sequence),
             ("打开运行记录", self._open_run), ("导入配置", self._import_config),
             ("导出配置", self._export_config),
+            ("视频抽帧全景", lambda: self.open_video_panorama()),
         ):
             action = QAction(label, self)
             action.triggered.connect(handler)
@@ -1148,6 +1150,29 @@ class MainWindow(StudioActions, QMainWindow):
         validate_config(self.config)
         self.pipeline.config = self.config
 
+    def open_video_panorama(self, path=None):
+        """Open the isolated video workspace without replacing either photo document."""
+        if self._is_busy():
+            return None
+        if self.video_dialog is None:
+            from .video_studio import VideoPanoramaDialog
+            self.video_dialog = VideoPanoramaDialog(self, ImageView)
+            self.video_dialog.finished.connect(self._video_dialog_finished)
+        dialog = self.video_dialog
+        if path is not None:
+            dialog.set_video(path)
+        dialog.show()
+        dialog.raise_()
+        if path is None and dialog.video_path is None:
+            dialog.choose_video()
+        return dialog
+
+    def _video_dialog_finished(self):
+        dialog, self.video_dialog = self.video_dialog, None
+        dialog.deleteLater()
+        if self._closing:
+            self.close()
+
     def _choose_image(self, slot):
         path, _ = QFileDialog.getOpenFileName(self, "选择图片", "", "图片 (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
         if path:
@@ -1633,7 +1658,11 @@ class MainWindow(StudioActions, QMainWindow):
             self._on_error(str(exc))
 
     def closeEvent(self, event):
-        if self._is_busy():
+        if self.video_dialog is not None and self.video_dialog.worker is not None:
+            self._closing = True
+            self.video_dialog.close()
+            event.ignore()
+        elif self._is_busy():
             self._closing = True
             self._cancel()
             event.ignore()
