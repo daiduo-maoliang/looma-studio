@@ -1,0 +1,266 @@
+{
+  "status": "complete",
+  "gpu_run": {
+    "hard_outputs": 24,
+    "outpaint_outputs": 3,
+    "seam_inference_calls": 48,
+    "outpaint_inference_calls": 6,
+    "peak_vram_mib": 5499.5048828125,
+    "protected_changed_pixels": 0,
+    "freeze_sha256": "d0ae66219ce70438b31979c54b2b002428ac946885459c297adeda3bb603394d",
+    "status": "complete",
+    "device": "Tesla T4",
+    "gpu_uuid": "52d6f0ec-6922-7b75-1064-aca98031886c",
+    "model_pin": [
+      "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+      "115134f363124c53c7d878647567d04daf26e41e"
+    ],
+    "manifest_sha256": "a308d58bfde14ef1b8c2d3dcc4b5767cdac152d9ff472030215df7380fc9aa29",
+    "torch": "2.11.0+cu130",
+    "software": {
+      "torchvision": "0.26.0+cu130",
+      "lpips": "0.1.4",
+      "diffusers": "0.35.1",
+      "transformers": "4.56.2",
+      "accelerate": "1.10.1"
+    },
+    "inference_calls": 54,
+    "seam_timing_scope": "model preloaded, synchronized repair + native composite; no discarded warmup",
+    "outpaint_timing_scope": "uncached full local_sdxl call including load, all tiles, native composite and unload",
+    "protocol": "Order8 native GPU spatial AlexNet v0.1 and full-grid Gaussian SSIM, reduced on frozen support.",
+    "rows": 24,
+    "lpips_model": {
+      "alexnet_sha256": "7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02",
+      "calibration_sha256": "df73285e35b22355a2df87cdb6b70b343713b667eddbda73e1977e0c860835c0",
+      "version": "0.1.4"
+    },
+    "eval_peak_vram_mib": 156.1259765625,
+    "csv_sha256": {
+      "new_hard_seam.csv": "f5c807c7b96242aa3069479b5374cddb885ae0b0250526a3e9026851d7907a3f",
+      "new_outpaint.csv": "b1f7cfbf1193e41271eaa9580b7316d5e86db738fef707b43d0d6ddb687b2ad0"
+    }
+  },
+  "hard_cases": {
+    "A": [
+      "brick_wall_003",
+      "brick_wall_005",
+      "dark_wooden_planks",
+      "fine_grained_wood"
+    ],
+    "C": [
+      "grass_hard",
+      "gravel_hard",
+      "coffee_hard",
+      "brick03_lit_hard"
+    ]
+  },
+  "means": {
+    "poisson": {
+      "lpips": 0.5439430698752403,
+      "ssim": 0.3649059634301601,
+      "psnr": 17.588715008806577,
+      "mae": 30.906419080719868,
+      "generation_elapsed_s": 0.034940687502967194,
+      "n": 8,
+      "peak_mib_max": null,
+      "peak_mib_mean": null
+    },
+    "feather": {
+      "lpips": 0.5133627876639366,
+      "ssim": 0.38035483384580404,
+      "psnr": 18.71512216717828,
+      "mae": 26.23716677277086,
+      "generation_elapsed_s": 0.022077962501498405,
+      "n": 8,
+      "peak_mib_max": null,
+      "peak_mib_mean": null
+    },
+    "sd15": {
+      "lpips": 0.528103444725275,
+      "ssim": 0.37878048011747145,
+      "psnr": 18.148365781049154,
+      "mae": 27.990669699226064,
+      "generation_elapsed_s": 6.53131651812501,
+      "n": 8,
+      "peak_mib_max": 2538.5439453125,
+      "peak_mib_mean": 2538.5439453125
+    },
+    "optimal_seam": {
+      "lpips": 0.5109077729284763,
+      "ssim": 0.3722271810404875,
+      "psnr": 18.322990712077313,
+      "mae": 27.48925813643315,
+      "generation_elapsed_s": 0.17422048749722308,
+      "n": 8,
+      "peak_mib_max": null,
+      "peak_mib_mean": null
+    },
+    "sdxl25": {
+      "lpips": 0.5096455626189709,
+      "ssim": 0.36451297130934024,
+      "psnr": 18.18220691817162,
+      "mae": 28.76138773478379,
+      "generation_elapsed_s": 28.96623186487497,
+      "n": 8,
+      "peak_mib_max": 5499.2548828125,
+      "peak_mib_mean": 5499.2548828125
+    },
+    "sdxl_diff_soft": {
+      "lpips": 0.504521083086729,
+      "ssim": 0.3342586756149122,
+      "psnr": 17.59133645442136,
+      "mae": 30.781942658043377,
+      "generation_elapsed_s": 37.708144498749995,
+      "n": 8,
+      "peak_mib_max": 5499.5048828125,
+      "peak_mib_mean": 5499.5048828125
+    },
+    "sdxl_twopass_refine": {
+      "lpips": 0.4986077807843685,
+      "ssim": 0.3407081906025166,
+      "psnr": 17.454265814040227,
+      "mae": 31.097057469027337,
+      "generation_elapsed_s": 50.02123759049999,
+      "n": 8,
+      "peak_mib_max": 5499.5048828125,
+      "peak_mib_mean": 5499.5048828125
+    },
+    "sdxl_multiseed_select": {
+      "lpips": 0.5058617703616619,
+      "ssim": 0.35401919469560844,
+      "psnr": 17.879390574431675,
+      "mae": 29.069352655380147,
+      "generation_elapsed_s": 113.25323852750002,
+      "n": 8,
+      "peak_mib_max": 5499.5048828125,
+      "peak_mib_mean": 5499.5048828125
+    },
+    "gpt26": {
+      "lpips": 0.39806437119841576,
+      "ssim": 0.3525486934980724,
+      "psnr": 19.10651670843924,
+      "mae": 24.6911222660097,
+      "generation_elapsed_s": 116.25514552501409,
+      "n": 8,
+      "peak_mib_max": null,
+      "peak_mib_mean": null
+    }
+  },
+  "best_new_preset": "sdxl_twopass_refine",
+  "beats_sdxl25": true,
+  "mean_lpips_reduction_vs_sdxl25": 0.011037781834602356,
+  "recommended_offline_preset": "sdxl_twopass_refine",
+  "outpaints": [
+    {
+      "scene": "intersection_apap",
+      "width": 1800,
+      "height": 1041,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 12.575202442585955,
+      "elapsed_seconds": 67.4153486749999,
+      "peak_vram_mib": 5499.2548828125,
+      "tile_count": 2,
+      "void_pixels": 724017,
+      "void_near_black_rgb_max_le16_px": 603567,
+      "void_near_black_pct": 83.36365030102884,
+      "source_boundary_jump": 174.89167662285942,
+      "order10_fast_boundary_jump": 11.931700517722023,
+      "order10_cloud_boundary_jump": 9.746050710208417,
+      "order10_fast_seconds": 0.2212,
+      "order10_cloud_seconds": 128.6881,
+      "order10_cloud_timing_basis": "uncached_render",
+      "image_path": "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/outpaints/intersection_apap.png",
+      "png_sha256": "dbfc48001b0b4f967aa573023fd0608bf6728d2ae03917fdbda0c360f96eb302",
+      "source_sha256": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+      "mask_sha256": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6",
+      "visual_review_zh": "路缘未延伸，右下仍是大片近黑。"
+    },
+    {
+      "scene": "building",
+      "width": 1800,
+      "height": 1003,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 17.887265135699373,
+      "elapsed_seconds": 68.89468357199985,
+      "peak_vram_mib": 5499.2548828125,
+      "tile_count": 2,
+      "void_pixels": 481806,
+      "void_near_black_rgb_max_le16_px": 379852,
+      "void_near_black_pct": 78.83920084017218,
+      "source_boundary_jump": 178.31060078868012,
+      "order10_fast_boundary_jump": 14.048654604500117,
+      "order10_cloud_boundary_jump": 10.821967061006728,
+      "order10_fast_seconds": 0.2437,
+      "order10_cloud_seconds": 87.4139,
+      "order10_cloud_timing_basis": "uncached_render",
+      "image_path": "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/outpaints/building.png",
+      "png_sha256": "c6b36bce9cbff41bc44500f760713733916de744f5ba11993516a00e9aa94395",
+      "source_sha256": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+      "mask_sha256": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4",
+      "visual_review_zh": "左下近黑并有孤立亮点，右上屋顶未接续。"
+    },
+    {
+      "scene": "santamaria",
+      "width": 1800,
+      "height": 1488,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 10.980445246690733,
+      "elapsed_seconds": 68.42289312200023,
+      "peak_vram_mib": 5499.2548828125,
+      "tile_count": 2,
+      "void_pixels": 499872,
+      "void_near_black_rgb_max_le16_px": 207476,
+      "void_near_black_pct": 41.50582549132578,
+      "source_boundary_jump": 127.44935820296831,
+      "order10_fast_boundary_jump": 9.99628961091055,
+      "order10_cloud_boundary_jump": 8.409947853991175,
+      "order10_fast_seconds": 0.2762,
+      "order10_cloud_seconds": 99.9284,
+      "order10_cloud_timing_basis": "checkpoint_acquisition_plus_final_replay",
+      "image_path": "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/outpaints/santamaria.png",
+      "png_sha256": "c97ded9f0a91f31b4312f2ed2da64bdd250ae09ee0b20146defbe7ad7eb27b88",
+      "source_sha256": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+      "mask_sha256": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399",
+      "visual_review_zh": "广场铺地部分补出，右上塔楼模糊、天边仍暗。"
+    }
+  ],
+  "score_protocol": "Equal case weight. Masked native spatial AlexNet v0.1 LPIPS, 11x11 Gaussian SSIM, 8-bit RGB PSNR and MAE. GT is used only after inference and no-reference per-image selection.",
+  "timing_protocol": "Per-scene generation wall time, including all passes or seeds; not the evaluation time. CPU blend, warm GPU and remote request times have different scopes. Unobservable GPU memory is null, not zero.",
+  "peak_definition": "CUDA max_memory_allocated, binary MiB (excludes reserved and driver memory); per-method peak_mib_max is the maximum, not a mean.",
+  "old_sd15": {
+    "n": 4,
+    "group": "A",
+    "mean_lpips": 0.6063440889120102,
+    "source": "outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv"
+  },
+  "seam_pipeline_calls": 48,
+  "outpaint_tile_calls": 6,
+  "total_pipeline_calls": 54,
+  "newly_scored_seam_outputs": 24,
+  "photographic_outputs": 3,
+  "reference_used_for_per_case_selection": false,
+  "protected_changed_pixels": 0,
+  "highest_generation_peak_mib": 5499.5048828125,
+  "evidence_sha256": {
+    "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/run.json": "a30f769eb15e7d9f42c3c457efb454d35db26adeb01ea55fe7284e7ea0a2ecdf",
+    "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/new_hard_seam.csv": "f5c807c7b96242aa3069479b5374cddb885ae0b0250526a3e9026851d7907a3f",
+    "outputs/order12-offline-sdxl-pro-20261128/kaggle-out/results/new_outpaint.csv": "b1f7cfbf1193e41271eaa9580b7316d5e86db738fef707b43d0d6ddb687b2ad0",
+    "outputs/order10-outpaint-20261128/summary.json": "103dfdb9bb8f0ae6d0934fa2d42c83bab6058cde9db24d6953693d3d4b68218a",
+    "outputs/order8-mega-benchmark-20261128/mega_metrics_12truth.csv": "ba856de67933af61bce99bd1eb055dfa182c47923b98a3742f62cc6caf829c59",
+    "outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv": "a31932af816204f6618832c5099ee912185e94248eafab4d9d666157ff302f8e"
+  },
+  "artifacts_sha256": {
+    "hard_seam_8_sdxl_pro.csv": "a740393b858dab06994fbefe536317b48e7c8725b9d3cd5eac92cb18777ace33",
+    "offline_outpaint_3.csv": "e686274421a492aac220bf588c53b33e6abaa31225a0a766e53584adc698f3e2",
+    "charts/chart_sdxl_pro_progression.png": "d373fa0c4d6ca11e6a783353a3699f1193df272191bae8c9bb145a23edb5473e",
+    "figures/hard_seam_upgrade_overview.png": "d73c34a7b7f326f4de1806388420eb32b4301d4156bc7be7bb1488047e591fef",
+    "figures/offline_vs_cloud_outpaint_3.png": "c087ba7ed2a44ed16b5afa1027f97596d4e565e35644eaa92ce8ebd8fc1ce3b3",
+    "visual_review.json": "232755d1c7374288ad70d5f3142415a9c559aa6b5b5c3df6ee9ba2c2e876ce98"
+  }
+}

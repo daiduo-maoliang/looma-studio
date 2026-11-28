@@ -42,7 +42,10 @@ def _apply_outpainting(result, config, *, progress=None, cancelled=None):
     kwargs = {"checkpoint_dir": options.get("checkpoint_dir")}
     if mode == "local_sdxl":
         from .sdxl_inpainting import sdxl_options
-        kwargs["sdxl_options"] = sdxl_options(config["inpainting"])
+        # Order #12 presets apply to an existing seam, not missing border
+        # content. Retain the configured tile model/LCM settings.
+        ai = config["inpainting"]
+        kwargs["sdxl_options"] = sdxl_options({**ai, "sdxl": {**ai.get("sdxl", {}), "preset": "baseline"}})
     result.final_image, audit = outpaint_borders(result.final_image, result.valid_mask, mode,
                                                 progress=progress, cancelled=cancelled, **kwargs)
     result.metrics["outpainting"] = audit
@@ -248,8 +251,8 @@ class StitchPipeline:
             from .sdxl_inpainting import SquareDiffusionInpainter, sdxl_options
             profile = self.config["inpainting"]
             if auto:
-                # LOCAL_SDXL is always the offline 25-step, 8GB offload arm.
-                # A previous manual LCM or online profile must not leak into it.
+                # Default to the Order #9 offline 25-step arm; a named seam
+                # preset can override its denoising schedule (never LCM/online).
                 profile = deepcopy(self.config["inpainting"])
                 profile["local_files_only"] = True
                 profile["sdxl"] = {**profile.get("sdxl", {}), "cpu_offload": True,

@@ -1,0 +1,126 @@
+{
+  "protocol": "Non-blind visual QA of three full four-column plates (source, fast, SDXL, cloud) and two matched details per scene. Crop locations were fixed from the original panoramas before seeing results. No ground truth for void content.",
+  "near_black_definition": "Diagnostic only: max(R,G,B) <= 16 DN within the frozen Order10 void. Not the exact-RGB-zero acceptance metric.",
+  "scenes": [
+    {
+      "scene": "intersection_apap",
+      "offline_review_zh": "路缘未延伸，右下仍是大片近黑。",
+      "comparison_zh": "云端延续草带和人行道；极速本地把路缘折回成尖角。",
+      "viewed_boxes_native_xyxy": [
+        [
+          1000,
+          570,
+          1630,
+          1010
+        ],
+        [
+          1240,
+          10,
+          1790,
+          435
+        ]
+      ],
+      "void_pixels": 724017,
+      "evidence": {
+        "fast": {
+          "sha256": "7cdc478f20b1393b3cd3163009e171223502ce1ff578d2e45a5c4b8641a2ada7",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 16,
+          "void_near_black_pct": 0.002209892861631702
+        },
+        "offline": {
+          "sha256": "dbfc48001b0b4f967aa573023fd0608bf6728d2ae03917fdbda0c360f96eb302",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 603567,
+          "void_near_black_pct": 83.36365030102884
+        },
+        "cloud": {
+          "sha256": "190420364f2b3e9e8b3faf0ae6e363ab74325c00c26ba90b5b7a67ddad0cd3ce",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 0,
+          "void_near_black_pct": 0.0
+        }
+      }
+    },
+    {
+      "scene": "building",
+      "offline_review_zh": "左下近黑并有孤立亮点，右上屋顶未接续。",
+      "comparison_zh": "云端接上屋顶、树木与路面；极速本地左下出现倾斜楼体和重复车辆。",
+      "viewed_boxes_native_xyxy": [
+        [
+          0,
+          500,
+          650,
+          1003
+        ],
+        [
+          1210,
+          0,
+          1790,
+          450
+        ]
+      ],
+      "void_pixels": 481806,
+      "evidence": {
+        "fast": {
+          "sha256": "b1c7badd718385ff2f18caeee974226e90a188d06f130b6dc58a3b4b0a143504",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 117,
+          "void_near_black_pct": 0.02428363283147159
+        },
+        "offline": {
+          "sha256": "c6b36bce9cbff41bc44500f760713733916de744f5ba11993516a00e9aa94395",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 379852,
+          "void_near_black_pct": 78.83920084017218
+        },
+        "cloud": {
+          "sha256": "ceb47f568044f55a3b8b8c443cbbc865e573864f5cd87e0cf7319789758f2367",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 10657,
+          "void_near_black_pct": 2.2118861118375444
+        }
+      }
+    },
+    {
+      "scene": "santamaria",
+      "offline_review_zh": "广场铺地部分补出，右上塔楼模糊、天边仍暗。",
+      "comparison_zh": "云端接上塔楼和前景行人；极速本地右上出现悬空檐角。",
+      "viewed_boxes_native_xyxy": [
+        [
+          1200,
+          50,
+          1790,
+          540
+        ],
+        [
+          800,
+          1010,
+          1480,
+          1488
+        ]
+      ],
+      "void_pixels": 499872,
+      "evidence": {
+        "fast": {
+          "sha256": "53e7aa4ea7fa13075fb9afe1d6d5754eda992437137cdf159fd591ca558a8359",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 38944,
+          "void_near_black_pct": 7.7907944433775045
+        },
+        "offline": {
+          "sha256": "c97ded9f0a91f31b4312f2ed2da64bdd250ae09ee0b20146defbe7ad7eb27b88",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 207476,
+          "void_near_black_pct": 41.50582549132578
+        },
+        "cloud": {
+          "sha256": "9d3c680cebc21103c23a1703a99e30c46bd1002db7c5c3584c21a82456b9a494",
+          "void_exact_black_pixels": 0,
+          "void_near_black_pixels": 31276,
+          "void_near_black_pct": 6.256801741245759
+        }
+      }
+    }
+  ]
+}

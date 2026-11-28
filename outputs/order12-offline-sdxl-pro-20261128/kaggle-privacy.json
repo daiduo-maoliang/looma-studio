@@ -1,0 +1,36 @@
+{
+  "dataset": {
+    "slug": "hunuunnn/xiyuan-order12-fixtures-20261128",
+    "is_private": true,
+    "version": 1,
+    "remote_files": {
+      "order12-fixtures.bundle": 22665439
+    }
+  },
+  "stage": {
+    "slug": "hunuunnn/xiyuan-order12-runtime-20261128",
+    "version": 1,
+    "is_private": true,
+    "enable_gpu": false,
+    "enable_internet": true,
+    "submitted_cells_match": true,
+    "notebook_sha256": "44f3a476400d6a5fb5633ea3e7ee9c364df222783e784bec15c0f4452a582d30",
+    "dataset_sources": [],
+    "kernel_sources": []
+  },
+  "gpu": {
+    "slug": "hunuunnn/xiyuan-order12-sdxl-pro-20261128",
+    "version": 1,
+    "is_private": true,
+    "enable_gpu": true,
+    "enable_internet": false,
+    "submitted_cells_match": true,
+    "notebook_sha256": "c8761b52d5dac588e96d63237f390c362adc99f86f2921e87ad6fc37d4634723",
+    "dataset_sources": [
+      "hunuunnn/xiyuan-order12-fixtures-20261128"
+    ],
+    "kernel_sources": [
+      "hunuunnn/xiyuan-order12-runtime-20261128"
+    ]
+  }
+}

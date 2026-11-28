@@ -187,3 +187,19 @@ blind_eval_results*.json
 !/outputs/order11-v2-release/SHA256SUMS.txt
 !/outputs/order11-v2-release/studio-self-check.png
 !/outputs/order11-v2-release/pytest.log
+
+# Order 12: derived tables, plates and provenance only. Weights, Kaggle outputs
+# (including notebook logs), native fixtures and signed download URLs stay local.
+!/outputs/order12-offline-sdxl-pro-20261128/
+/outputs/order12-offline-sdxl-pro-20261128/*
+!/outputs/order12-offline-sdxl-pro-20261128/*.csv
+!/outputs/order12-offline-sdxl-pro-20261128/*-submission.json
+!/outputs/order12-offline-sdxl-pro-20261128/fixture-seal.json
+!/outputs/order12-offline-sdxl-pro-20261128/kaggle-privacy.json
+!/outputs/order12-offline-sdxl-pro-20261128/summary.json
+!/outputs/order12-offline-sdxl-pro-20261128/visual_review.json
+!/outputs/order12-offline-sdxl-pro-20261128/pytest.log
+!/outputs/order12-offline-sdxl-pro-20261128/charts/
+!/outputs/order12-offline-sdxl-pro-20261128/figures/
+
+outputs/order12-offline-sdxl-pro-20261128/kaggle-out/*.zip

@@ -1,0 +1,142 @@
+{
+  "cases": [
+    {
+      "id": "brick_wall_003",
+      "group": "A",
+      "eval_bbox": [
+        373,
+        0,
+        452,
+        576
+      ],
+      "score_pixels": 33782
+    },
+    {
+      "id": "brick_wall_005",
+      "group": "A",
+      "eval_bbox": [
+        373,
+        0,
+        460,
+        576
+      ],
+      "score_pixels": 34528
+    },
+    {
+      "id": "dark_wooden_planks",
+      "group": "A",
+      "eval_bbox": [
+        373,
+        0,
+        452,
+        576
+      ],
+      "score_pixels": 33439
+    },
+    {
+      "id": "fine_grained_wood",
+      "group": "A",
+      "eval_bbox": [
+        373,
+        0,
+        455,
+        576
+      ],
+      "score_pixels": 33465
+    },
+    {
+      "id": "grass_hard",
+      "group": "C",
+      "eval_bbox": [
+        372,
+        0,
+        455,
+        576
+      ],
+      "score_pixels": 33743
+    },
+    {
+      "id": "gravel_hard",
+      "group": "C",
+      "eval_bbox": [
+        370,
+        0,
+        460,
+        576
+      ],
+      "score_pixels": 34413
+    },
+    {
+      "id": "coffee_hard",
+      "group": "C",
+      "eval_bbox": [
+        365,
+        0,
+        444,
+        576
+      ],
+      "score_pixels": 33318
+    },
+    {
+      "id": "brick03_lit_hard",
+      "group": "C",
+      "eval_bbox": [
+        380,
+        0,
+        454,
+        576
+      ],
+      "score_pixels": 32868
+    }
+  ],
+  "sha256": {
+    "inputs/brick_wall_003/base.png": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+    "inputs/brick_wall_003/hard.png": "78385731655c09722c350c6e509880eebe59cc29af1e4d547538c4ad7b42a787",
+    "inputs/brick_wall_003/soft.png": "ac266e0a51d0eb644567d6369db35e7f2b6254a70d5c5f2fe5627adc7ff4e17c",
+    "eval/brick_wall_003/reference.png": "25137b18f17c936adc4b72da8456fff1380d7fd0e41f18dc14535b6cc86aa7be",
+    "eval/brick_wall_003/score_mask.png": "78385731655c09722c350c6e509880eebe59cc29af1e4d547538c4ad7b42a787",
+    "inputs/brick_wall_005/base.png": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+    "inputs/brick_wall_005/hard.png": "91c321db6cd4dc8112604141d130e3e4aa499e14da6b25f057b0a313f0d82c0c",
+    "inputs/brick_wall_005/soft.png": "c62404783cb4604ce2124fb09f52f0902d4a82919d59c3254c8064a9e1b7ff8e",
+    "eval/brick_wall_005/reference.png": "de4c74a56d1c02ff8670a7d83e66fb28b0099f1b2a2e6268ab574baeeace5c80",
+    "eval/brick_wall_005/score_mask.png": "91c321db6cd4dc8112604141d130e3e4aa499e14da6b25f057b0a313f0d82c0c",
+    "inputs/dark_wooden_planks/base.png": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+    "inputs/dark_wooden_planks/hard.png": "2c6aecd8d8f4fe7c5e7656bd89bc58a1a6368715c9c3e7a85df7422505e639cd",
+    "inputs/dark_wooden_planks/soft.png": "75f090121001d5324487bb516910d82c1a6f6d3f683161e2435d9b5b399227bc",
+    "eval/dark_wooden_planks/reference.png": "0051aae4393f1a1747ad3f30cb0e174ec1897b121f7679214ebab5b0d1fb0f2a",
+    "eval/dark_wooden_planks/score_mask.png": "2c6aecd8d8f4fe7c5e7656bd89bc58a1a6368715c9c3e7a85df7422505e639cd",
+    "inputs/fine_grained_wood/base.png": "022b6ac441a4f0612ad02e0daa7857b6a7c0c8218eff8577e7548df01677d48d",
+    "inputs/fine_grained_wood/hard.png": "55775058e05a7968e147a19de6df28c9f044af6406b473ae62aae84ae9062da6",
+    "inputs/fine_grained_wood/soft.png": "f6e4204cc30d7ed889c2e615a56037d0a0d6b7bad10148bd83dded503c0defce",
+    "eval/fine_grained_wood/reference.png": "66b596400f6fa3f4039bff142adb29440f1fe713e063786ed6d10c74346c1c7a",
+    "eval/fine_grained_wood/score_mask.png": "55775058e05a7968e147a19de6df28c9f044af6406b473ae62aae84ae9062da6",
+    "inputs/grass_hard/base.png": "6d9d3cb69cb51de41ce83bd07e1ebac184f9483e61ff3fc8c6a4e82f535635d8",
+    "inputs/grass_hard/hard.png": "61e1683fbb6ceea86e85840cac279365cc280e22fd4ab03298e77f543d3aa958",
+    "inputs/grass_hard/soft.png": "f21037a1ec7effe15b3bc6db4d675f00c5c68ec32d02075fff2d5981adc3c6ed",
+    "eval/grass_hard/reference.png": "b5d2bc8bbffd90d297e7ae2791b10aedbbd3412acafdff2647c369a7dc1f89ca",
+    "eval/grass_hard/score_mask.png": "61e1683fbb6ceea86e85840cac279365cc280e22fd4ab03298e77f543d3aa958",
+    "inputs/gravel_hard/base.png": "00b59f4ecc14c1b5a13d68561f3f5b4b7bb708a586e7d6aa800d3e2170cf1b00",
+    "inputs/gravel_hard/hard.png": "e06d9bbce352d6addfacf3d8b75fca706d755b4122e57a7a73c454d08fe17ea0",
+    "inputs/gravel_hard/soft.png": "4113238f5bcc5b8231873568be0062eda9f23e0f4bfba2b36240adb8d5e27b12",
+    "eval/gravel_hard/reference.png": "119209674268f1a0cce3e20e87153b3deea28dbd9d66415dc1f613ac632589ab",
+    "eval/gravel_hard/score_mask.png": "e06d9bbce352d6addfacf3d8b75fca706d755b4122e57a7a73c454d08fe17ea0",
+    "inputs/coffee_hard/base.png": "7cc9fa9d0769484a6e7e9a7b4e6d74ffc419a61ddaf9588e7f1cfdc5c80720ce",
+    "inputs/coffee_hard/hard.png": "b8336a7973f077b81087c80f8972294c586606f63304d8133e76d188bd2beee1",
+    "inputs/coffee_hard/soft.png": "f72c45f9f5f5e80bb85f22464ff313e3c7e5f884637a431cc7343c4206bd94c0",
+    "eval/coffee_hard/reference.png": "6475f86b8b6b55cee8bad636f94c0374e81e13c0a70231f925f0862ae3d3d1e9",
+    "eval/coffee_hard/score_mask.png": "b8336a7973f077b81087c80f8972294c586606f63304d8133e76d188bd2beee1",
+    "inputs/brick03_lit_hard/base.png": "1f0cc443d4467bc3f2b832a1816f3fa58b45b7570c168c2a15306932bf836036",
+    "inputs/brick03_lit_hard/hard.png": "8bc74f6e1bcd910e0ffe8805a4061891bc11b50eee5fe6dfc033a2b83e9024b1",
+    "inputs/brick03_lit_hard/soft.png": "8aa85acca904dfb32cb3b7565719c63f657dacee71989d0576ce7879996e5045",
+    "eval/brick03_lit_hard/reference.png": "e95e18651e654ece4d3aa7095a81d4f25fb5453eed64b95187740a6897d53159",
+    "eval/brick03_lit_hard/score_mask.png": "8bc74f6e1bcd910e0ffe8805a4061891bc11b50eee5fe6dfc033a2b83e9024b1",
+    "outpaint/intersection_apap/source.png": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+    "outpaint/intersection_apap/valid.png": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6",
+    "outpaint/building/source.png": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+    "outpaint/building/valid.png": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4",
+    "outpaint/santamaria/source.png": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+    "outpaint/santamaria/valid.png": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399"
+  },
+  "order8_seal": "93853f5ce7683d733a4b26b2c7c4efda8d886305132dec3ade9debf405165791",
+  "order10_summary": "103dfdb9bb8f0ae6d0934fa2d42c83bab6058cde9db24d6953693d3d4b68218a"
+}

@@ -1,0 +1,29 @@
+{
+  "kernel": "hunuunnn/xiyuan-order12-sdxl-pro-20261128",
+  "notebook_sha256": "c8761b52d5dac588e96d63237f390c362adc99f86f2921e87ad6fc37d4634723",
+  "manifest_sha256": "a308d58bfde14ef1b8c2d3dcc4b5767cdac152d9ff472030215df7380fc9aa29",
+  "runtime": "hunuunnn/xiyuan-order12-runtime-20261128",
+  "private": true,
+  "enable_internet": false,
+  "preflight": "pass",
+  "source_sha256": {
+    "scripts/order12/gpu_eval.py": "78278965a4b38be15a16ee6dad9cf302c7e950c38e7a80a2b436bb2de7199334",
+    "scripts/order12/kaggle_main.py": "972382bacf626e952ac79d520ab7be2fc25c84a49d47ca72e96331bde236a7e1",
+    "scripts/order12/stage_runtime.py": "ad7c806a665e73990c08b259f2e3beb379acdefe90f0c6f430888155a8775685",
+    "scripts/order8/gpu_eval.py": "2bf4569e8de2d206850d22af62cf6f482f6b2382f10a4fb1601302ed8c4a891b",
+    "scripts/order5b_gpu_eval.py": "09449fd1159a190f60dadeec5eb36600a769415c92cb4abf84def61769250329",
+    "xiyuan_mvp/__init__.py": "3b0941a15e1ec97afb1133e838cdaed760b086a7246193685c11bf5555f5abc9",
+    "xiyuan_mvp/errors.py": "33156ddfe822e96d6ff6eef8f8988fca449d5399859efbf445f27294e829a724",
+    "xiyuan_mvp/sdxl_inpainting.py": "880724877343fb92c420b8e0b9784ded34d8fcba05ed4cb409c07fdc3752389a",
+    "xiyuan_mvp/outpaint_borders.py": "9806b8cd26ea086dc9309aed5f5fa778922ed5f5eea8b06453bfcf3429066224",
+    "xiyuan_mvp/outpaint_alignment.py": "5bb95ab5cd9c677ccbfaa5190ccacaefb9978e606422d552b6ab1c8ba7c9efc0",
+    "xiyuan_mvp/optimal_seam.py": "31b2729ca21aca0305f7b77142015904f3c1d2f3204d100bd83cde6beaa52817",
+    "xiyuan_mvp/auto_seam_router.py": "a325ca4244b1cf8ff28ad6e225d5d65beff80d6f8b2b29b095217ff01d27a751",
+    "xiyuan_mvp/multiband.py": "ffcf9d479eee969f60beccf1223d0e2e160dd65483a2cd9e82df0dccfd015c6c",
+    "xiyuan_mvp/seam_attachment.py": "f9910d0d3bbf965089e49d513aa988171a853fb84f3b0828252b3ca778e38faa",
+    "xiyuan_mvp/seam_flatfield.py": "86dc4b40bdb954fc17ea4c3257f4336a2210a3752a8d6b9f661676d3980a9f42",
+    "xiyuan_mvp/cloud_seam_repair.py": "c328784432712a0cb2e07bf8afabe965de210b2acef8210bbe05245d671b64c9"
+  },
+  "version": 1,
+  "status": "COMPLETE"
+}

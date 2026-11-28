@@ -356,6 +356,7 @@ def _protect_novel_contours(composite, generated, source, valid):
 
 def _tiles(photo, valid, prefill, options):
     editor, namespace, local = options["editor"], options["mode"], None
+    local_stats = {}
     cancelled = options["cancelled"]
     if editor is not None:
         namespace += ":custom"
@@ -371,7 +372,9 @@ def _tiles(photo, valid, prefill, options):
         namespace += json.dumps(local.config, sort_keys=True, default=str)
         def editor(im, alpha, prompt):
             local.load()
-            return local._generate(im, 255-alpha, prompt, options["progress"], cancelled)[0]
+            generated, metrics = local._generate(im, 255-alpha, prompt, options["progress"], cancelled)
+            local_stats.update(metrics)
+            return generated
 
     h, w = valid.shape
     side, ov = options["tile_size"], options["overlap"]
@@ -395,6 +398,7 @@ def _tiles(photo, valid, prefill, options):
                 options["progress"](f"全景补边 {i+1}/{len(coords)}", 75 + 20*i//len(coords))
             start = perf_counter()
             image, alpha, (left, top, req_side, pl, pt) = _request_region(raw, valid, x, y, side)
+            local_stats.clear()
             gen, cached = _tile_edit(image, alpha, editor, prompt, namespace, options["checkpoint_dir"])
             _check_cancel(cancelled)
             gen, alignment = align_generated_tile(image, alpha, gen)
@@ -423,6 +427,8 @@ def _tiles(photo, valid, prefill, options):
             _join_tile(candidate, covered, native, x, y)
             records.append(dict(xywh=[x, y, vw, vh], cached=cached, anchor=anchor, alignment=alignment,
                                 seconds=round(perf_counter()-start, 4)))
+            if local_stats:
+                records[-1]["sdxl"] = dict(local_stats)
     finally:
         if local is not None:
             local.close()
@@ -455,6 +461,8 @@ def outpaint_borders(pano_bgr, valid_mask, mode="fast_local", *, editor=None, ch
         raise ValueError("No real photo context in valid_mask")
     if mode not in ("fast_local", "local_sdxl", "cloud_gpt26"):
         raise ValueError("Unknown outpainting mode")
+    if mode == "local_sdxl" and (sdxl_options or {}).get("preset", "baseline") != "baseline":
+        raise ValueError("Advanced seam presets require a seam repair mask, not an outpaint void")
     if type(tile_size) is not int or not 2 <= tile_size <= 4096 or type(overlap) is not int or not 0 <= overlap < tile_size:
         raise ValueError("Require tile_size in [2,4096] and 0 <= overlap < tile_size")
     _check_cancel(cancelled)

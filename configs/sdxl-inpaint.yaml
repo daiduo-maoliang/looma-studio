@@ -4,6 +4,8 @@ inpainting:
   engine: sdxl_inpaint
   local_files_only: true
   sdxl:
+    # Seam repair: baseline | sdxl_diff_soft | sdxl_twopass_refine | sdxl_multiseed_select
+    preset: baseline
     use_lcm: false  # set true before preparing weights to include the 8-step adapter
 clear_fusion:
   enabled: true

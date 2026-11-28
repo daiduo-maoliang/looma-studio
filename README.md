@@ -59,6 +59,24 @@
 
 之后在桌面选择「本地高精扩散 (SDXL Inpainting 1024px · 8GB Offload)」，无需云端凭据。要用 LCM，备料前将配置的 `inpainting.sdxl.use_lcm` 改为 `true` 下载对应 LoRA。标准臂为 25 步 / CFG 7.5，LCM 为 8 步 / CFG 1.8；去噪强度会影响实际迭代次数。两者均只读取底图与接缝掩膜，生成后按原生分辨率锁住保护区。
 
+### 切换离线修缝预设（Order 12）
+
+已有上面准备的默认缓存时，可直接使用 [双程精修配置](configs/sdxl-inpaint-pro.yaml)。在 [8 组冻结硬断缝实测](outputs/order12-offline-sdxl-pro-20261128/summary.json) 上，它将平均 LPIPS 从旧 SDXL-25 的 0.5096 降至 0.4986；平均耗时从 29.0 增至 50.0 秒，SSIM、PSNR 和 MAE 未同步改善。标准配置仍为 SDXL-25。自定义缓存路径的用户也可在自己的锁定配置中改 `inpainting.sdxl.preset` 并保持 `use_lcm: false`。在工作室导入配置并选择本地 SDXL，或离线运行（将照片路径替换为自己的两张重叠实拍）：
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+.venv/Scripts/python.exe -m xiyuan_mvp.cli .\left.jpg .\right.jpg --config configs/sdxl-inpaint-pro.yaml --ai --output-dir outputs/local-seam
+```
+
+| 预设 | 同一修缝窗口上的操作 |
+| --- | --- |
+| `baseline`（默认） | 旧 SDXL-25，保持原结果可复现。 |
+| `sdxl_diff_soft` | 高斯软掩膜、抗模糊负提示词、DPM++ 2M Karras 30 步、强度 0.99。 |
+| `sdxl_twopass_refine` | 高强度重建，再用第一程结果做 15 步、强度 0.35 的细化；不是 15 次实际去噪。 |
+| `sdxl_multiseed_select` | 用软掩膜分别生成 3 个固定种子；对每张完成贴回的候选，按 Order 9 缺陷、清晰度下降与掩膜边界跳变择优。 |
+
+三个进阶预设共用 SDXL 权重，使用 fp16、CPU offload 和 32 像素局部裁剪上下文。均不更改自动路由或 `--outpaint local_sdxl` 的默认算法。推理和种子选择只用输入底图、掩膜及可选场景提示；参考图和评分掩膜只在结果冻结后计算 LPIPS、SSIM、PSNR、MAE，不参与生成。诊断中 `inference_seconds` 为各程 GPU 推理耗时之和（不含选图/贴回），`peak_vram_mb` 为各程最高已分配显存 MiB，不是整卡占用。
+
 评测重建入口：`scripts/prepare_order5b_fixtures.py` → `scripts/build_order5b_kaggle.py` → 私有 T4 Notebook。下载结果后运行 `scripts/build_order5b_report.py`、`scripts/build_final_showcase.py --require-order5b` 和 `scripts/check_order4_pages.py`。本地脚本不重算 GPU 分数。
 
 ## 历史冻结版本（0.5.1）

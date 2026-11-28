@@ -1,0 +1,16 @@
+# Order #12: lowest mean LPIPS among the three offline SDXL presets (8 frozen seams).
+# Requires the same cached SDXL weights as configs/sdxl-inpaint.yaml.
+inpainting:
+  engine: sdxl_inpaint
+  local_files_only: true
+  seed: 2026
+  sdxl:
+    preset: sdxl_twopass_refine
+    use_lcm: false
+    guidance_scale: 7.5
+    cpu_offload: true
+    vae_slicing: true
+    vae_tiling: true
+clear_fusion:
+  enabled: true
+  mode: optimal_multiband

@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .cloud_seam_repair import SIZE, repair_seam
+from .cloud_seam_repair import SIZE, boundary_jump, repair_seam
 from .errors import CancelledError, InpaintingUnavailableError
 
 
@@ -30,6 +30,9 @@ PROMPT = ("A continuous original photograph, precisely aligned edges across the 
           "pattern spacing, perspective, fine surface detail, natural light, color and exposure")
 NEGATIVE = ("visible seam, double edges, smeared grain, blurry texture, invented objects, "
             "misaligned pattern, painting, oversharpening, color cast, text, watermark")
+PRO_PRESETS = ("sdxl_diff_soft", "sdxl_twopass_refine", "sdxl_multiseed_select")
+PRO_NEGATIVE = "blurry, smudged, soft focus, seam line, double exposure, ghosting, " + NEGATIVE
+SELECTION_SEEDS = (2026, 3407, 8101)
 
 
 def resolved_options(options):
@@ -39,6 +42,16 @@ def resolved_options(options):
     if family not in MODELS:
         raise ValueError("family must be sd15 or sdxl")
     lcm = opts.setdefault("use_lcm", False)
+    preset = opts.setdefault("preset", "baseline")
+    if preset not in ("baseline", *PRO_PRESETS):
+        raise ValueError(f"Unknown square diffusion preset: {preset}")
+    if preset in PRO_PRESETS:
+        if family != "sdxl" or lcm:
+            raise ValueError("Advanced presets require non-LCM SDXL")
+        # A named preset supersedes the 25-step defaults from the desktop YAML.
+        opts.update(steps=30, strength=.99, negative_prompt=PRO_NEGATIVE)
+        if opts.get("local_files_only", True) is not True or opts.get("cpu_offload", True) is not True:
+            raise ValueError("Advanced presets require local_files_only and cpu_offload")
     if lcm and family != "sdxl":
         raise ValueError("This square LCM preset requires SDXL")
     model, revision = MODELS[family]
@@ -95,6 +108,31 @@ def _vae_switch(pipe, name):
         getattr(pipe.vae, "enable_" + name)()
 
 
+def _score_candidate(photo, hard):
+    """Minimize Order #9 defect evidence plus crossing-edge discontinuity.
+
+    Score the *finished, locked* native image. Its exterior is the original
+    protected context; neither reference pixels nor a scoring ROI are inputs.
+    """
+    from .auto_seam_router import detect_seam_defects
+
+    report = detect_seam_defects(photo, seam_mask=hard, config={"seam_kind": "band"})
+    jump = boundary_jump(photo, hard != 0)
+    defect = float(report["defect_score"])
+    sharpness_drop = float(report["subscores"]["sharpness_drop"])
+    score = .70 * defect + .15 * sharpness_drop + .15 * jump / (12. + jump)
+    return dict(score=score, defect_score=defect, sharpness_drop=sharpness_drop,
+                boundary_jump_dn=jump)
+
+
+def _pass_summary(passes):
+    return dict(inference_calls=len(passes), passes=passes,
+                inference_seconds=sum(m["inference_seconds"] for m in passes),
+                peak_vram_mb=max(m["peak_vram_mb"] for m in passes),
+                peak_reserved_vram_mb=max(m["peak_reserved_vram_mb"] for m in passes),
+                completed_denoising_steps=sum(m["completed_denoising_steps"] for m in passes))
+
+
 class SquareDiffusionInpainter:
     def __init__(self, config):
         self.config = resolved_options(config)
@@ -124,8 +162,18 @@ class SquareDiffusionInpainter:
                                        weight_name="pytorch_lora_weights.safetensors", **shared)
                 pipe.fuse_lora()
                 pipe.unload_lora_weights()
-            scheduler = LCMScheduler if c["use_lcm"] else EulerDiscreteScheduler
-            pipe.scheduler = scheduler.from_config(pipe.scheduler.config)
+            if c["preset"] in PRO_PRESETS:
+                from diffusers import DPMSolverMultistepScheduler
+                pipe.scheduler = DPMSolverMultistepScheduler.from_config(
+                    pipe.scheduler.config, algorithm_type="dpmsolver++", solver_order=2,
+                    use_karras_sigmas=True)
+                if c["preset"] in ("sdxl_diff_soft", "sdxl_multiseed_select"):
+                    # The stock SDXL processor thresholds at 0.5. Preserve real
+                    # fractional conditioning in the UNet's ninth-channel input.
+                    pipe.mask_processor.register_to_config(do_binarize=False)
+            else:
+                scheduler = LCMScheduler if c["use_lcm"] else EulerDiscreteScheduler
+                pipe.scheduler = scheduler.from_config(pipe.scheduler.config)
             if c["vae_slicing"]:
                 _vae_switch(pipe, "slicing")
             if c["vae_tiling"]:
@@ -148,7 +196,28 @@ class SquareDiffusionInpainter:
             gc.collect()
             torch.cuda.empty_cache()
 
-    def _generate(self, image, hard, prompt, progress, cancelled):
+    def _generate(self, image, hard, prompt, progress, cancelled, *, seed=None):
+        """Generate a single candidate (one or two sequential pipeline calls)."""
+        c = self.config
+        seed = c["seed"] if seed is None else seed
+        is_soft = c["preset"] in ("sdxl_diff_soft", "sdxl_multiseed_select")
+        mask = hard
+        if is_soft:
+            # Blur only *inwards*. The camera's protected pixels are never
+            # offered to the editor, even around a thin or disconnected band.
+            mask = cv2.GaussianBlur(hard, (0, 0), 4.)
+            mask[hard == 0] = 0
+        result, first = self._generate_pass(image, mask, prompt, progress, cancelled, seed=seed,
+                                             steps=c["steps"], strength=c["strength"])
+        passes = [first]
+        if c["preset"] == "sdxl_twopass_refine":
+            result[hard == 0] = image[hard == 0]
+            result, second = self._generate_pass(result, hard, prompt + ". Fine photographic detail.",
+                                                  progress, cancelled, seed=int(seed) + 1, steps=15, strength=.35)
+            passes.append(second)
+        return result, {**first, **_pass_summary(passes)}
+
+    def _generate_pass(self, image, hard, prompt, progress, cancelled, *, seed, steps, strength):
         import torch
 
         c = self.config
@@ -159,7 +228,9 @@ class SquareDiffusionInpainter:
         if not np.any(hard):
             raise ValueError("Edit vanished at native diffusion resolution")
         done = 0
-        effective = int(c["steps"] * c["strength"])
+        effective = int(steps * strength)
+        if cancelled and cancelled():
+            raise CancelledError("已取消本地扩散修复。")
 
         def callback(_pipe, _index, _timestep, data):
             nonlocal done
@@ -172,10 +243,12 @@ class SquareDiffusionInpainter:
 
         kwargs = dict(image=Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)),
                       mask_image=Image.fromarray(hard), prompt=prompt, negative_prompt=c["negative_prompt"],
-                      generator=torch.Generator(device="cpu").manual_seed(int(c["seed"])),
-                      height=size, width=size, num_inference_steps=c["steps"],
-                      guidance_scale=c["guidance_scale"], strength=c["strength"],
+                      generator=torch.Generator(device="cpu").manual_seed(int(seed)),
+                      height=size, width=size, num_inference_steps=steps,
+                      guidance_scale=c["guidance_scale"], strength=strength,
                       callback_on_step_end=callback)
+        if c["preset"] in PRO_PRESETS:
+            kwargs["padding_mask_crop"] = 32
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
         start = perf_counter()
@@ -196,7 +269,8 @@ class SquareDiffusionInpainter:
                        peak_vram_mb=torch.cuda.max_memory_allocated() / 1024**2,
                        peak_reserved_vram_mb=torch.cuda.max_memory_reserved() / 1024**2,
                        scheduler=type(self.pipeline.scheduler).__name__, device="cuda",
-                       device_name=torch.cuda.get_device_name(), model_size=[size, size])
+                       device_name=torch.cuda.get_device_name(), model_size=[size, size],
+                       steps=steps, strength=strength, seed=int(seed))
         if any(getattr(output, "nsfw_content_detected", None) or []):
             raise InpaintingUnavailableError("模型内容检查未通过。")
         photo = cv2.cvtColor(np.asarray(output.images[0].convert("RGB")), cv2.COLOR_RGB2BGR)
@@ -216,6 +290,26 @@ class SquareDiffusionInpainter:
                 arrays.update(grid=request_grid[0], editable=request_grid[1])
             return run_external("repair", arrays, dict(sdxl_options=self.config, hint=hint, precropped=precropped),
                                 progress=progress, cancelled=cancelled)
+        if self.config["preset"] == "sdxl_multiseed_select":
+            best, best_diag, best_score = None, None, float("inf")
+            passes, scores = [], []
+            start = perf_counter()
+            for seed in SELECTION_SEEDS:
+                candidate, diag = self._repair_once(base, hard, soft, hint, request_grid, progress,
+                                                     cancelled, precropped, seed)
+                # Each candidate receives the identical compositor before ranking.
+                rating = _score_candidate(candidate, hard)
+                scores.append(dict(seed=seed, **rating))
+                passes.extend(diag["passes"])
+                if rating["score"] < best_score:  # stable first seed wins a tie
+                    best, best_diag, best_score = candidate, diag, rating["score"]
+            best_diag.update(_pass_summary(passes), candidate_scores=scores,
+                             selection_wall_seconds=perf_counter() - start)
+            return best, best_diag
+        return self._repair_once(base, hard, soft, hint, request_grid, progress, cancelled,
+                                 precropped, self.config["seed"])
+
+    def _repair_once(self, base, hard, soft, hint, request_grid, progress, cancelled, precropped, seed):
         metrics = {}
         def edit(image, alpha, _cloud_prompt):
             editable = 255 - alpha  # diffusers: white = redraw; project API: transparent = redraw
@@ -234,7 +328,8 @@ class SquareDiffusionInpainter:
             metrics["model_load_seconds"] = perf_counter() - t
             # Both CLIP encoders have finite context; put the short scene hint before general texture cues.
             prompt = (hint.strip() + ". " if hint.strip() else "") + self.config["prompt"]
-            photo, generation = self._generate(image, editable, prompt, progress, cancelled)
+            seed_opts = {"seed": seed} if self.config["preset"] == "sdxl_multiseed_select" else {}
+            photo, generation = self._generate(image, editable, prompt, progress, cancelled, **seed_opts)
             metrics.update(generation)
             return photo
 
@@ -246,7 +341,8 @@ class SquareDiffusionInpainter:
         diag["request_size"] = diag.pop("api_size")
         keys = ("family", "model_id", "revision", "variant", "seed", "steps", "strength", "guidance_scale",
                 "cpu_offload", "vae_slicing", "vae_tiling", "use_lcm")
-        diag.update({k: self.config[k] for k in keys}, **metrics)
+        diag.update({k: self.config[k] for k in keys})
+        diag.update(metrics, preset=self.config["preset"], selected_seed=int(seed))
         if self.config["use_lcm"]:
             diag.update(lcm_model_id=self.config["lcm_model_id"], lcm_revision=self.config["lcm_revision"])
         return final, diag
