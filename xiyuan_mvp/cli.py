@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("more_images", nargs="*", help="其他重叠照片，3–8 张将自动配对排序")
     parser.add_argument("--output-dir", default="outputs/latest")
     parser.add_argument("--config")
+    parser.add_argument("--auto-lens-undistort", action="store_true",
+                        help="双图：从重叠区域估计并验证共享径向畸变，再配准")
+    parser.add_argument("--extreme-matching", action="store_true",
+                        help="双图：使用渐进式 RootSIFT、光度增强和仿射视图匹配")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--auto-router", action="store_true",
                         help="全自动智能路由（推荐）：使用避障底图，仅对检出的缺陷调度修复")
@@ -44,6 +48,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_config(args.config)
+        if args.more_images and (args.auto_lens_undistort or args.extreme_matching):
+            raise ValueError("--auto-lens-undistort 与 --extreme-matching 仅用于双图配准。")
+        for flag in ("auto_lens_undistort", "extreme_matching"):
+            if getattr(args, flag):
+                config["registration"][flag] = True
         router = config["auto_router"]
         if args.auto_router:
             router["enabled"] = True

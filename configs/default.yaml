@@ -1,4 +1,6 @@
 registration:
+  auto_lens_undistort: false
+  extreme_matching: false
   max_feature_size: 1600
   ratio_test: 0.75
   ransac_threshold: 4.0

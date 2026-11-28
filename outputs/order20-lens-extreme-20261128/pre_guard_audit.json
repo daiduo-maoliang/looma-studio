@@ -1,0 +1,92 @@
+{
+  "scope": "Development diagnostic, not included in final benchmark aggregates. Captured from the preceding real run before adding a general reject-at-optimizer-bound gate. No native H or camera ground truth is assumed.",
+  "prior_code_sha256": {
+    "scripts/order20/data.py": "227c718fc3819e16fc6d54b29f00f11cebd0eaa0cd43781bb7b5235ba55e160d",
+    "scripts/order20/geometry.py": "3dd4d029a951ac88dff051e33b1fd82e0dbe63dbf764584c0de4b072ac2d011b",
+    "scripts/order20/metrics.py": "e07702e331c306b8ad2e6c31fd2b241c458068fbbd2e775c41dcd03547ea4724",
+    "scripts/order20/plates.py": "c8e5b4e060128ac7cf219dc10cb34aae6813fe2b3d5d974732a1ac84bf3a1235",
+    "scripts/run_order20_lens_extreme.py": "b5bab76a456384f2d16f970932acc95b0fad648a5565ed06898f2841fe80f8fc",
+    "xiyuan_mvp/_extreme_features.py": "44ad45dbb69d9b03c944a73d26d81bd98e88a3da2a841750f9f345d88e27fb81",
+    "xiyuan_mvp/extreme_matching.py": "612c5e89317b5950aed031c020a3e72991fe85c84d2844bad1f1f758cceb3794",
+    "xiyuan_mvp/lens_evidence.py": "84e21a972c3a3ccf1c7b1a49d91435fa829ffb4ca341c2db7847f37735d3f2e8",
+    "xiyuan_mvp/lens_geometry.py": "6156bba22240739f5cd6eedd91b57ba3085fc98c6a1bd35482dcd520723d9287",
+    "xiyuan_mvp/lens_undistort.py": "483ce57b2d3e1c56298ac57ec056c2d385e813e0ab1ae2c6e13c257a8e9620d8"
+  },
+  "native_pairs": [
+    {
+      "scene": "Rail tracks",
+      "injected_k1": -0.22,
+      "estimate": {
+        "k1": 0.39340499038305976,
+        "k2": -0.6499999999999999,
+        "k1_b": 0.39340499038305976,
+        "k2_b": -0.6499999999999999,
+        "accepted": true,
+        "reason": "pair_joint_k1k2",
+        "support": 51,
+        "before_rmse": 2.644662254795241,
+        "after_rmse": 1.7495055907588817
+      },
+      "baseline": {
+        "accepted": true,
+        "matches": 1406,
+        "inliers": 947,
+        "inlier_ratio": 0.6735419630156472,
+        "rmse_px": 1.8222922615307728,
+        "elapsed_ms": 713.0052000284195,
+        "H_b_to_a": [
+          [
+            1.1535060738190923,
+            0.11386863968862841,
+            437.4701762971893
+          ],
+          [
+            0.05114319738963672,
+            0.9931187065844646,
+            -88.91533008857411
+          ],
+          [
+            0.00018743720972011976,
+            -5.9163083629406374e-05,
+            0.9999999999999999
+          ]
+        ]
+      },
+      "auto": {
+        "accepted": true,
+        "matches": 1342,
+        "inliers": 1114,
+        "inlier_ratio": 0.8301043219076006,
+        "rmse_px": 2.084673339634508,
+        "elapsed_ms": 716.248299984727,
+        "H_b_to_a": [
+          [
+            1.348581903213691,
+            0.0897222216162484,
+            420.7202371733581
+          ],
+          [
+            0.1076354659180068,
+            1.0558965826120517,
+            -111.42299632269743
+          ],
+          [
+            0.0003855130164793974,
+            -6.393429410538654e-05,
+            1.0
+          ]
+        ]
+      },
+      "view_wh": [
+        [
+          1024,
+          768
+        ],
+        [
+          1024,
+          768
+        ]
+      ]
+    }
+  ]
+}

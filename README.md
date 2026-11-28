@@ -12,6 +12,8 @@
 
 ## 答辩与验收
 
+- [双图广角标定与极端匹配（Order 20）](docs/order20-lens-extreme.md)：可独立开启的 CPU 配准选项、坐标约定、误触发守卫与实拍基准复现方法。两个开关默认均为关闭。
+
 - [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`；可在同一裁窗拖动滑块，查看接缝纹理、实拍台沿与 APAP 配准结果。
 - [匿名盲评](deliverables/final-blind-eval/index.html)：给评审只发页面和 `images/`；主持人用 [统计脚本](scripts/summarize_blind_eval.py) 配合私留的 `answer_key.json` 揭盲。
 - [两分钟录屏清单](docs/软件演示录屏脚本.md)：从导入、对比、导出到播放实测结果。

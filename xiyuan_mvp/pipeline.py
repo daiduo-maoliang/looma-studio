@@ -77,6 +77,7 @@ class StitchPipeline:
             progress: ProgressCallback | None = None, prepared: StitchResult | None = None,
             cancelled: Callable[[], bool] | None = None,
             valid_mask_a: np.ndarray | None = None,
+            valid_mask_b: np.ndarray | None = None,
             comparison_homography_b_to_a: np.ndarray | None = None,
             cloud_confirmed: bool = False) -> StitchResult:
         started = time.perf_counter()
@@ -93,13 +94,20 @@ class StitchPipeline:
         if (prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2
                 and requested != prepared.metrics.get("warp_mode_requested", "homography")):
             raise StitchError("配准变形模式已更改，请重新配准后再使用接缝蒙版。")
+        if prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2:
+            saved = prepared.registration.metrics
+            flags = self.config["registration"]
+            if (bool(flags.get("auto_lens_undistort")) != ("radial_distortion" in saved)
+                    or bool(flags.get("extreme_matching")) != bool(saved.get("extreme_matching_requested"))):
+                raise StitchError("镜头或特征匹配模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is None:
             self._notify(progress, "读取图片", 5)
             first = ensure_bgr(read_image(image_a) if isinstance(image_a, (str, Path)) else image_a)
             second = ensure_bgr(read_image(image_b) if isinstance(image_b, (str, Path)) else image_b)
             self._notify(progress, "APAP 局部网格配准" if requested == "apap" else "自动配准", 20)
             t = time.perf_counter()
-            registration = register_images(first, second, self.config["registration"], valid_mask_a=valid_mask_a)
+            registration = register_images(first, second, self.config["registration"],
+                                           valid_mask_a=valid_mask_a, valid_mask_b=valid_mask_b)
             timings["registration_seconds"] = time.perf_counter() - t
             self._notify(progress, "生成羽化与泊松融合基线", 45)
             t = time.perf_counter()
@@ -124,7 +132,7 @@ class StitchPipeline:
         elif prepared is None and self.config["registration"].get("cross_check", False):
             self._notify(progress, "独立核验配准偏移", 60)
             timings["registration_divergence"] = cross_check_registration(
-                registration, self.config["registration"], valid_mask_a)
+                registration, self.config["registration"], valid_mask_a, valid_mask_b)
         refinement_metrics={}
         mask_registration=registration
         seam_line = prepared.seam_mask if prepared is not None else None

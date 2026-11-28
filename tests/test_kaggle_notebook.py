@@ -39,7 +39,8 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         "r=StitchPipeline().run('data/demo_a.png','data/demo_b.png'); "
         "assert r.metrics['inliers'] >= 8; print('STANDALONE_OK')"
     )
-    result = subprocess.run([sys.executable, '-I', '-c', code, str(tmp_path)],
-                            cwd=tmp_path, capture_output=True, text=True, timeout=30)
+    # -I ignores PYTHONIOENCODING; agree on an encoding even for non-ASCII worktrees.
+    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', code, str(tmp_path)],
+                            cwd=tmp_path, capture_output=True, encoding='utf-8', timeout=30)
     assert result.returncode == 0, result.stderr
     assert 'STANDALONE_OK' in result.stdout

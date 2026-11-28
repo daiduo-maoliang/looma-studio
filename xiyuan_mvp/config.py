@@ -70,6 +70,9 @@ def validate_config(config: dict) -> None:
         if type(val) is not int or not 1 <= val <= limit:
             raise ValueError(f"multi_stitch.{key} 必须是 1 到 {limit} 之间的整数。")
     registration = config["registration"]
+    for key in ("auto_lens_undistort", "extreme_matching"):
+        if type(registration.get(key, False)) is not bool:
+            raise ValueError(f"registration.{key} 必须是布尔值。")
     if registration.get("warp_mode", "homography") not in ("homography", "apap"):
         raise ValueError("registration.warp_mode 必须是 homography 或 apap。")
     apap = registration.get("apap", {})
