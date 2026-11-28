@@ -11,6 +11,21 @@ Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融�
 
 验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
 
+## 自动接缝检查与分级修复（Order 9）
+
+桌面端勾选「全自动智能路由（推荐）」后先配准，再点「运行修复」；「缺陷热力图叠加」显示扫描结果，不会改动成图。CLI 可分开做检查和修复：
+
+```powershell
+.venv/Scripts/python.exe -m xiyuan_mvp.cli a.png b.png --defect-overlay --output-dir outputs/scan
+.venv/Scripts/python.exe -m xiyuan_mvp.cli a.png b.png --auto-router --router-policy local_only --output-dir outputs/repair
+```
+
+自动模式以避障切缝为底图，只在检出的局部蒙版内修复；色块、边界突变或纹理劣化会触发回退。端云策略 `hybrid_auto` 仅在严重缺陷、凭据可用且**本次已授权**时发送局部裁窗（CLI：`--allow-cloud`），否则走本地分支。默认配置不启用自动修复。
+
+扫描器只在有双侧有效上下文的窗口计分，并把相邻异常窗口连成段。报告中的 `confirmed_fraction` 是经相邻窗口佐证的异常窗占比；`longest_run_px` 是最长异常段的空间跨度。前者不是修补面积，后者也不是画布尺寸。预览和生成共用同一分级规则。
+
+[20 组离线回放](outputs/order9-auto-router-20261128/summary.json)先从原始观测重建并逐像素核验底图，再独立扫描、冻结两种策略的决定，最后关联 Order 8 的 T4 评分。该结果衡量固定回归集上的方法选择，不是新局部蒙版或质检后成图的全参考分数。可对照[首轮冻结结果](outputs/order9-auto-router-20261128/round1/summary.json)。
+
 ## 本地 SDXL 局部精修（Order 5B）
 
 在装有 CUDA PyTorch 和项目 `[ai]` 依赖的备料机执行：

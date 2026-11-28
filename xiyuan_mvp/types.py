@@ -47,3 +47,10 @@ class StitchResult:
     repair_base_image: np.ndarray | None = None
     # Actual 0/255 ownership boundary, independent of the widened repair ROI.
     seam_mask: np.ndarray | None = None
+    # Optional no-reference diagnostics on the exact same native canvas.
+    defect_heatmap: np.ndarray | None = None      # float32, [0, 1]
+    defect_overlay: np.ndarray | None = None      # uint8 BGR
+    auto_repair_mask: np.ndarray | None = None    # detector ROI before user restriction
+    # N-camera panoramas: original registered pixels of the two contributors
+    # wherever the pair is unambiguous, plus their joint validity.
+    router_source_pair: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None

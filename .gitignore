@@ -164,3 +164,7 @@ blind_eval_results*.json
 /outputs/order8-mega-benchmark-20261128/fixtures/*
 !/outputs/order8-mega-benchmark-20261128/fixtures/README.md
 !/outputs/order8-mega-benchmark-20261128/fixtures/manifest.json
+
+# Order 9 contains derived detector maps, decision receipts and offline replay only.
+!/outputs/order9-auto-router-20261128/
+!/outputs/order9-auto-router-20261128/pytest.log

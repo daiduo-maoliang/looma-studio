@@ -11,7 +11,7 @@ import numpy as np
 from .blending import blend_generated_patch, feather_blend, poisson_blend
 from .ai_guard import apply_ai_guard
 from .config import load_config, validate_config
-from .errors import CancelledError, StitchError
+from .errors import CancelledError, InpaintingUnavailableError, StitchError
 from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
 from .registration import register_images, check_registration_divergence, cross_check_registration
@@ -42,7 +42,9 @@ class StitchPipeline:
             cloud_confirmed: bool = False) -> StitchResult:
         started = time.perf_counter()
         validate_config(self.config)
-        if use_ai and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
+        router = self.config.get("auto_router", {})
+        auto = router.get("enabled", False)
+        if use_ai and not auto and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
             raise StitchError("云端重绘需在桌面端单次确认；未发送图片。")
         if cancelled and cancelled():
             raise CancelledError("已取消。")
@@ -86,7 +88,18 @@ class StitchPipeline:
         refinement_metrics={}
         mask_registration=registration
         seam_line = prepared.seam_mask if prepared is not None else None
-        if prepared is not None:
+        # Auto repairs are always measured against a content-aware ownership cut,
+        # even when switching from a previously prepared feather/Poisson result.
+        needs_cut = auto and (prepared is None or
+                               (prepared.metrics.get("sequence_count", 2) <= 2 and
+                                (seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband")))
+        if needs_cut:
+            from .clear_fusion import fuse_optimal
+            self._notify(progress, "计算智能路由的避障切缝底图", 60)
+            repair_base, seam_line, clear_metrics = fuse_optimal(registration, self.config["clear_fusion"])
+            refinement_metrics = {"clear_" + k: v for k, v in clear_metrics.items()}
+            refinement_metrics["clear_fusion_enabled"] = True
+        elif prepared is not None:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
         elif self.config.get('clear_fusion',{}).get('enabled',False):
@@ -104,13 +117,68 @@ class StitchPipeline:
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
-        if prepared is not None:
+        if prepared is not None and not needs_cut:
             mask_result = prepared.mask
         elif seam_line is not None:
             mask_result = repair_mask_from_line(seam_line, allowed, self.config["mask"], "optimal_multiband")
         else:
             mask_result = generate_seam_mask(mask_registration, self.config["mask"])
-        if custom_mask is not None:
+        defect = None
+        routing_metrics = {}
+        engine = self.config['inpainting'].get('engine','diffusion')
+        if auto or router.get("preview_overlay", False):
+            from .auto_seam_router import detect_seam_defects, route_seam_repair
+            self._notify(progress, "扫描局部接缝缺陷", 65)
+            t = time.perf_counter()
+            multi = prepared is not None and prepared.metrics.get("sequence_count", 2) > 2
+            if not multi:
+                source_a, source_b, pair_valid = registration.canvas_a, registration.canvas_b, registration.overlap_mask
+                base_valid = cv2.bitwise_or(registration.mask_a, registration.mask_b)
+                source_mode = "registered_pair"
+            else:
+                # The exported multi canvas has no padding. Use all unambiguous
+                # pairs, not the arbitrary MST edge that the GUI previews.
+                pair = prepared.router_source_pair
+                source_a, source_b, pair_valid = pair if pair is not None else (None, None, None)
+                base_valid = np.full(repair_base.shape[:2], 255, dtype=np.uint8)
+                source_mode = "registered_pair_mosaic" if pair is not None else "legacy_panorama_without_pair_map"
+            defect = detect_seam_defects(repair_base, source_a, source_b,
+                                         seam_line if seam_line is not None else mask_result.binary_mask,
+                                         allowed, router, source_overlap_mask=pair_valid, base_valid_mask=base_valid)
+            timings["auto_router_scan_seconds"] = time.perf_counter() - t
+            policy = router.get("policy", "hybrid_auto")
+            # Diagnostics-only scans do not need credentials. During preview
+            # of an enabled auto run the preferred action drives the consent UI.
+            unavailable = not auto or (use_ai and not cloud_confirmed)
+            decision = route_seam_repair(defect, policy, cloud_available=False if unavailable else None)
+            hybrid_if_authorized = route_seam_repair(defect, "hybrid_auto", cloud_available=True)
+            routing_metrics = dict(auto_router_enabled=auto, auto_router_decision=decision,
+                                   auto_router_hybrid_if_authorized=hybrid_if_authorized,
+                                   auto_router_source_mode=source_mode, auto_router_persistence=defect["persistence"],
+                                   auto_router_policy=policy, auto_router_score=defect["defect_score"],
+                                   auto_router_subscores=defect["subscores"], auto_router_boxes=defect["boxes"])
+            if auto:
+                constrained = cv2.bitwise_and(defect["auto_repair_mask"], allowed)
+                if custom_mask is not None:
+                    if custom_mask.shape != constrained.shape:
+                        raise StitchError("Mask 尺寸与当前画布不同，请重新生成接缝区域。")
+                    constrained[custom_mask <= 127] = 0
+                if not cv2.countNonZero(constrained):
+                    decision = routing_metrics["auto_router_decision"] = "SKIP_KEEP_SEAM"
+                # Inward-only weights: no Gaussian tail may authorize a pixel
+                # outside the disconnected repair components.
+                feather = min(8, int(self.config["mask"]["feather_radius"]))
+                dist = cv2.distanceTransform(constrained, cv2.DIST_L2, 3)
+                soft = np.uint8(np.rint(np.minimum(1., dist / feather) * 255))
+                x, y, w, h = cv2.boundingRect(constrained)
+                mask_result = MaskResult(constrained, soft, (x, y, x+w, y+h), "auto_defect")
+                engine = {"SKIP_KEEP_SEAM": "skip", "LOCAL_SDXL": "sdxl_inpaint",
+                          "CLOUD_GPT26": "cloud"}[decision]
+                routing_metrics["auto_router_executed"] = bool(use_ai and engine != "skip")
+                if policy == "hybrid_auto" and decision == "LOCAL_SDXL" and hybrid_if_authorized == "CLOUD_GPT26":
+                    routing_metrics["auto_router_downgrade_reason"] = (
+                        "cloud_not_confirmed" if unavailable else "cloud_profile_unavailable")
+        if custom_mask is not None and not auto:
             if custom_mask.shape != traditional.shape[:2]:
                 raise StitchError("Mask 尺寸与当前画布不同，请重新生成接缝区域。")
             custom = np.where(custom_mask > 127, 255, 0).astype(np.uint8)
@@ -127,16 +195,26 @@ class StitchPipeline:
         ai_seconds = 0.0
         ai_metrics = {}
         ai_overall_started = time.perf_counter()
-        engine = self.config['inpainting'].get('engine','diffusion')
         have_repair = mask_result.bbox != (0, 0, 0, 0)
         if use_ai and not have_repair:
-            ai_metrics["repair_skip_reason"] = "no_ownership_boundary"
-        if use_ai and self._square_engine is not None and engine != "sdxl_inpaint":
+            ai_metrics["repair_skip_reason"] = "no_local_defect" if auto else "no_ownership_boundary"
+        if use_ai and self._square_engine is not None and engine not in ("skip", "sdxl_inpaint"):
             self._square_engine.close()
             self._square_engine = None
+        if use_ai and engine in ("cloud", "sdxl_inpaint") and cancelled and cancelled():
+            raise CancelledError("已取消。")
         if use_ai and have_repair and engine == "sdxl_inpaint":
             from .sdxl_inpainting import SquareDiffusionInpainter, sdxl_options
-            options = sdxl_options(self.config["inpainting"])
+            profile = self.config["inpainting"]
+            if auto:
+                # LOCAL_SDXL is always the offline 25-step, 8GB offload arm.
+                # A previous manual LCM or online profile must not leak into it.
+                profile = deepcopy(self.config["inpainting"])
+                profile["local_files_only"] = True
+                profile["sdxl"] = {**profile.get("sdxl", {}), "cpu_offload": True,
+                                   "vae_slicing": True, "vae_tiling": True, "steps": 25,
+                                   "use_lcm": False}
+            options = sdxl_options(profile)
             if self._inpainter is not None:
                 # Do not retain a previous full-GPU SD1.5 pipeline beside SDXL.
                 import gc
@@ -146,11 +224,20 @@ class StitchPipeline:
                 if self._square_engine is not None:
                     self._square_engine.close()
                 self._square_engine = SquareDiffusionInpainter(options)
-            final, ai_metrics = self._square_engine.repair(
-                repair_base, mask_result.binary_mask, mask_result.soft_mask,
-                progress=progress, cancelled=cancelled)
+            try:
+                final, ai_metrics = self._square_engine.repair(
+                    repair_base, mask_result.binary_mask, mask_result.soft_mask,
+                    progress=progress, cancelled=cancelled)
+            except InpaintingUnavailableError:
+                if not auto:
+                    raise
+                # No CUDA or no cached checkpoint. Do not implicitly escalate
+                # to cloud or discard a useful scan and a valid baseline.
+                routing_metrics.update(auto_router_executed=False,
+                                       auto_router_fallback="sdxl_unavailable_kept_base")
+                ai_metrics["repair_skip_reason"] = "sdxl_unavailable_kept_base"
             ai_seconds = time.perf_counter() - ai_overall_started
-            ai_metrics.update(repair_engine=engine, diffusion_executed=True)
+            ai_metrics.update(repair_engine=engine, diffusion_executed="repair_skip_reason" not in ai_metrics)
         if use_ai and have_repair and engine == "cloud":
             from .cloud_seam_repair import MODEL, repair_seam
             self._notify(progress, "云端局部重绘 · 方窗裁切与像素锁", 70)
@@ -230,10 +317,25 @@ class StitchPipeline:
                               diffusion_policy=self.config['inpainting'].get('hybrid_diffusion_policy', 'always'),
                               hybrid_min_residual_error=float(self.config['inpainting'].get('hybrid_min_residual_error', 2.0)))
             ai_seconds = time.perf_counter() - ai_overall_started
+        if auto and routing_metrics["auto_router_executed"] and have_repair:
+            from .auto_seam_router import verify_repaired_seam
+            self._notify(progress, "局部二次质检", 95)
+            t = time.perf_counter()
+            checked = verify_repaired_seam(repair_base, final, mask_result.binary_mask, router)
+            final = checked["image"]
+            routing_metrics["auto_router_guard"] = {k: v for k, v in checked.items() if k != "image"}
+            timings["auto_router_verify_seconds"] = time.perf_counter() - t
         if cancelled and cancelled():
             raise CancelledError("已取消。")
+        # Old saved runs reconstructed registration.metrics from the entire
+        # report. Never attribute a prior inspection or verdict to this run.
+        base_metrics = {k: v for k, v in registration.metrics.items() if not k.startswith("auto_router_")}
+        if auto:
+            for key in ("model_id", "repair_engine", "repair_skip_reason", "cloud_repair",
+                        "diffusion_executed", "diffusion_skipped"):
+                base_metrics.pop(key, None)
         metrics = {
-            **registration.metrics, **timings, **ai_metrics, **refinement_metrics,
+            **base_metrics, **timings, **ai_metrics, **refinement_metrics, **routing_metrics,
             "use_ai": use_ai, "ai_seconds": ai_seconds,
             "total_seconds": time.perf_counter() - started,
             "reused_registration": prepared is not None,
@@ -248,7 +350,11 @@ class StitchPipeline:
             metrics.update({k:v for k,v in prepared.metrics.items() if k.startswith("sequence_")})
         self._notify(progress, "完成", 100)
         return StitchResult(traditional, final, registration, mask_result, metrics, poisson, allowed,
-                            prepared.source_images if prepared is not None else [], repair_base, seam_line)
+                            prepared.source_images if prepared is not None else [], repair_base, seam_line,
+                            defect["defect_heatmap"] if defect is not None else None,
+                            defect["defect_overlay"] if defect is not None else None,
+                            defect["auto_repair_mask"] if defect is not None else None,
+                            prepared.router_source_pair if prepared is not None else None)
 
     def run_many(self, images, *, use_ai=False, custom_mask=None, progress=None,
                  cancelled=None, cloud_confirmed=False):
@@ -266,10 +372,11 @@ class StitchPipeline:
         from .multi_stitch import stitch_many
 
         validate_config(self.config)
-        if use_ai and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
+        router = self.config.get("auto_router", {})
+        if use_ai and not router.get("enabled") and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
             raise StitchError("云端重绘需在桌面端单次确认；未发送图片。")
         started = time.perf_counter()
-        needs_repair = use_ai or custom_mask is not None
+        needs_repair = use_ai or custom_mask is not None or router.get("enabled") or router.get("preview_overlay")
         def stage_progress(start, stop):
             if not progress:
                 return None

@@ -1,0 +1,802 @@
+{
+  "protocol": "Sensor observations only. Reproduced registered-and-cropped native base; masks exclude padding.",
+  "cases": {
+    "brick_wall_003": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/final-benchmark-20261127/textured/brick_wall_003/a.png": "cec38b2513ecc07b51867caedbc363d312d04dd67cef270b99552dddcb50d255",
+        "outputs/final-benchmark-20261127/textured/brick_wall_003/b.png": "0d5e439499b4aae10ae85dd1009586088357c2837d5f07270fa0ee7177adbb22"
+      },
+      "bundle_sha256": "f9fce4fdf02267e17d1f9be0c34637deefe15f811dd22aaa2829ba901f95c7fd",
+      "base_sha256": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+      "base_reproduction": "pixel_exact"
+    },
+    "brick_wall_005": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/final-benchmark-20261127/textured/brick_wall_005/a.png": "d1ca9ab96aef443dba832c740e40a0279124412b387bbcfdd408f1f7544e6aed",
+        "outputs/final-benchmark-20261127/textured/brick_wall_005/b.png": "70f46583a131a8995bf85fb80ec2238c565962004c24ee110d8b8b70a066348a"
+      },
+      "bundle_sha256": "bbc1f496a0ee3fba302a688ba2b710cf222ea1405f35cd022de91838abe63c96",
+      "base_sha256": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+      "base_reproduction": "pixel_exact"
+    },
+    "dark_wooden_planks": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/final-benchmark-20261127/textured/dark_wooden_planks/a.png": "27f4b8c2391d87e5d4816ae7379f19ae109b0b8f59ed8487c0352cc068517619",
+        "outputs/final-benchmark-20261127/textured/dark_wooden_planks/b.png": "0583d8786f3f32eadf9bf1cc2656acbb8a2fa247f14ffe705fd70749e1ee42da"
+      },
+      "bundle_sha256": "308b758309da58ce96312782ffc36844ebca149b8468270df1549bd2dbbc6af0",
+      "base_sha256": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+      "base_reproduction": "pixel_exact"
+    },
+    "fine_grained_wood": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/final-benchmark-20261127/textured/fine_grained_wood/a.png": "64aa1ec35de954867ed0a0b4a2bc909124d4a3b26e25422f93a0a0a2cec6768a",
+        "outputs/final-benchmark-20261127/textured/fine_grained_wood/b.png": "5e0c4acf36da2ce7ef5931d1caa3e497fca193d10b156b8691f104b051ef68e4"
+      },
+      "bundle_sha256": "04c7eb9f8795b2073ba17ae8d5d1d37c97d696ace2e53b56077a781a54eb0c47",
+      "base_sha256": "022b6ac441a4f0612ad02e0daa7857b6a7c0c8218eff8577e7548df01677d48d",
+      "base_reproduction": "pixel_exact"
+    },
+    "brick_wall_003_local_light": {
+      "b_to_a": [
+        [
+          0.9701155285660473,
+          -0.02667801878633176,
+          249.1439965626867
+        ],
+        [
+          -0.00020748206298355754,
+          0.9395710257076945,
+          10.50028985893036
+        ],
+        [
+          3.952428827313963e-06,
+          -7.038224130341012e-05,
+          1.0
+        ]
+      ],
+      "a_to_canvas": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kind": "homography of observations",
+      "raw_sha256": {
+        "data/neural-validation/cases/brick_wall_003_local_light/a.png": "da388794fea642bbf58e7df00cfbb26302aa936be9ce4dbf3e2120649a446b7f",
+        "data/neural-validation/cases/brick_wall_003_local_light/b.png": "d1ba1d1e087506e24b19257a82e9956a910ee2cddcc4385e9147b9dea54c027e"
+      },
+      "bundle_sha256": "ce71231989ba30fd1da8fa98be99ee5ae9bf90682ce785ba6329b2c4879e04ed",
+      "base_sha256": "dce2ea154bda78e6f93d3e5197aff7a4f8c5876caef574e602fb2b355237d2f8",
+      "base_reproduction": "pixel_exact"
+    },
+    "brick_wall_005_local_light": {
+      "b_to_a": [
+        [
+          0.9950678586697796,
+          -0.011888787731962662,
+          246.42529784824083
+        ],
+        [
+          0.004755478648445518,
+          0.9726735048473721,
+          4.999766258794774
+        ],
+        [
+          1.4400412227644192e-05,
+          -3.1944060091392106e-05,
+          1.0
+        ]
+      ],
+      "a_to_canvas": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kind": "homography of observations",
+      "raw_sha256": {
+        "data/neural-validation/cases/brick_wall_005_local_light/a.png": "2183bd593da44b290407b44822eab48ed763f00efba0fd17cfaef171f56bd8b4",
+        "data/neural-validation/cases/brick_wall_005_local_light/b.png": "d115adc603ef793c2dc811dded70e75395af939ae1690904acb2693ae86e8734"
+      },
+      "bundle_sha256": "cfb60e40e6e45c691ab4fd0779e2912520fc1861d3c6cf6fd2878c88fbcb0741",
+      "base_sha256": "62e7eb286748801319be83d81d571a983faad9d6dac477aff5995c56231665c8",
+      "base_reproduction": "pixel_exact"
+    },
+    "dark_wooden_planks_local_11": {
+      "b_to_a": [
+        [
+          0.8897944829969558,
+          -0.004839361053931862,
+          246.3873375410478
+        ],
+        [
+          -0.15583133564058296,
+          0.9853944862437124,
+          6.387862000492666
+        ],
+        [
+          -0.00019246150511714304,
+          -2.576977572118994e-05,
+          1.0
+        ]
+      ],
+      "a_to_canvas": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          84.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kind": "homography of observations",
+      "raw_sha256": {
+        "data/neural-validation/cases/dark_wooden_planks_local_11/a.png": "e7e7260b237645aaeb44f2748a2f26d5e045d7f0d4266a8904b64eb44345e11c",
+        "data/neural-validation/cases/dark_wooden_planks_local_11/b.png": "b583561c69b1e2e266fed57a8077482ff074521426f1310dd280533736abadb6"
+      },
+      "bundle_sha256": "f63114f30f8dc9c9f03e6e14217b90b5a5c9b5e436eedbf1c73ce294a8f8ba1c",
+      "base_sha256": "319fc12fe2ef47469c556d5fd435ce779919d84efd317fea9c863e7741fe6ccf",
+      "base_reproduction": "pixel_exact"
+    },
+    "fine_grained_wood_local_light": {
+      "b_to_a": [
+        [
+          1.0420242272826208,
+          -0.05770857958088103,
+          249.71096032581892
+        ],
+        [
+          0.055271105312607566,
+          0.896203581542027,
+          17.994102773366965
+        ],
+        [
+          0.0001636677451081609,
+          -0.00013830220543131294,
+          1.0
+        ]
+      ],
+      "a_to_canvas": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kind": "homography of observations",
+      "raw_sha256": {
+        "data/neural-validation/cases/fine_grained_wood_local_light/a.png": "7354b321076179ad8a369e79ddf97c4bb9cd4d7af377753777b4c209a9865ed7",
+        "data/neural-validation/cases/fine_grained_wood_local_light/b.png": "e0c07799c6603e844eb97f3368d944cb4cf0c5a4a2c707515c6ef64d6e074c15"
+      },
+      "bundle_sha256": "74c75b75a5612cd2e15907e2400ffe266db418bdb96a29f141db9719a26a396b",
+      "base_sha256": "315f0935bf50e2cb136a6c9904659000281dbd05d5bb28f156a13a04d905b4db",
+      "base_reproduction": "pixel_exact"
+    },
+    "grass_hard": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/grass_hard/a.png": "6b88b51cf3d435a2d57efaefe505cf80212e95987152f407ae9dd781fe09393f",
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/grass_hard/b.png": "e03293586a432b386d770da8e7fcb384f9530706b9c3c0249bb85035a8b7893a"
+      },
+      "bundle_sha256": "152c40dd1e85e55388588121b050fbf5618ca440b878d8452f2111bf5fca8d5a",
+      "base_sha256": "6d9d3cb69cb51de41ce83bd07e1ebac184f9483e61ff3fc8c6a4e82f535635d8",
+      "base_reproduction": "pixel_exact"
+    },
+    "gravel_hard": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/gravel_hard/a.png": "92c0c7049d19cc8096d651fbe76467d9c3d04bed9af425502598040ee4218cfe",
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/gravel_hard/b.png": "ab2f3a9d7ed20f3077da8889153c7f35505ccf5d6cee53377fb5d80f85132bdb"
+      },
+      "bundle_sha256": "41acbb50eb6b26db83fd8f40976f2880d865fc9d12c18ed7be383945a6a7ffd5",
+      "base_sha256": "00b59f4ecc14c1b5a13d68561f3f5b4b7bb708a586e7d6aa800d3e2170cf1b00",
+      "base_reproduction": "pixel_exact"
+    },
+    "coffee_hard": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/coffee_hard/a.png": "57a940c5f5b6a01e00cdfd680fc1972d29bce94bed5ffa50b1e41fc5d39d2dec",
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/coffee_hard/b.png": "0c0c98303e36887ab06367662046bb9f7c9d71be7f84171042182e70ab0696e3"
+      },
+      "bundle_sha256": "e8e16d2cbdda9447c3063f6bba68c5849047b2d76f54e870383cfca101e56fcc",
+      "base_sha256": "7cc9fa9d0769484a6e7e9a7b4e6d74ffc419a61ddaf9588e7f1cfdc5c80720ce",
+      "base_reproduction": "pixel_exact"
+    },
+    "brick03_lit_hard": {
+      "a_xy": [
+        0,
+        0
+      ],
+      "b_xy": [
+        392,
+        0
+      ],
+      "kind": "translated camera crops",
+      "raw_sha256": {
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/brick03_lit_hard/a.png": "7c0469fec1f7b03699f4b555d292752f9d9c212e2ecee64f75da94624cfae223",
+        "outputs/order8-mega-benchmark-20261128/fixtures/observations/brick03_lit_hard/b.png": "487a0adfbff68d9ef3f098dd3e997d8aa234f50e6106918bb5012f745f584832"
+      },
+      "bundle_sha256": "7c5eb3ea5307d17ba83f788349c5e7f354fb34dcc5ecb42e7bd2de4b60569806",
+      "base_sha256": "1f0cc443d4467bc3f2b832a1816f3fa58b45b7570c168c2a15306932bf836036",
+      "base_reproduction": "pixel_exact"
+    },
+    "rew-anap-intersection-88514d1e": {
+      "kind": "registered APAP canvas",
+      "native_A_window": [
+        646,
+        -45,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          646,
+          172,
+          1158,
+          684
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          646,
+          172,
+          1158,
+          684
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        217.0
+      ],
+      "b_to_a": [
+        [
+          0.6058153231017861,
+          -0.3819651458273715,
+          658.6213939395055
+        ],
+        [
+          -0.14902941274247702,
+          1.1005400801059673,
+          49.60162266714023
+        ],
+        [
+          -0.0003753931567063163,
+          0.0001667864286200387,
+          1.0
+        ]
+      ],
+      "matcher": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+      "raw_sha256": {
+        "outputs/midterm-survey/rew-anap-intersection-88514d1e/input_a.png": "3490adb7be5227c97a4b8f9083834761aee8c3fed77c3922526834cb9e60a40e",
+        "outputs/midterm-survey/rew-anap-intersection-88514d1e/input_b.png": "05d2fe14c418e4720258fd3f0c8c07df58bfdc691ea265e37160709216173696"
+      },
+      "bundle_sha256": "dd87631ba0f3107a65d5d14f07c49a26407b043e1030e18dd60f6d87b4188c3a",
+      "base_sha256": "57eab618308ae01a30cd98272166a2c1db89e10e87a86b8340da78b25c7a303f",
+      "base_reproduction": "pixel_exact"
+    },
+    "ges-ges-18-railstation-1-3afa9293": {
+      "kind": "archived registered canvas",
+      "native_A_window": [
+        158,
+        2028,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          1692,
+          2129,
+          2204,
+          2641
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          1692,
+          2129,
+          2204,
+          2641
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        1534.0,
+        101.0
+      ],
+      "b_to_a": [
+        [
+          1.286422895507658,
+          0.07983306703637227,
+          -1533.0519271567143
+        ],
+        [
+          0.1143744349266015,
+          1.2017034777730964,
+          -100.59643118228038
+        ],
+        [
+          0.00013512772864330996,
+          -2.0758267989153483e-07,
+          1.0
+        ]
+      ],
+      "raw_sha256": {
+        "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/02_warped_a.png": "5515ba58cd87ed4c422b20af60de3a480a7e1032f5b71160b0470b29a7fd01e6",
+        "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/03_warped_b.png": "a3bb46da316db93304dfa5c726e6a73542d410904052aeaa0a1ef98f1e6b4381",
+        "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/mask_a.png": "f70b44b070d19c1ea05c2e4f37afebb1170c80c457073d65b75e1a17ad283262",
+        "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/mask_b.png": "9bb2138b62949399c16373312d9f82e9e9dab52dc0256f280181b59fa65d1f12"
+      },
+      "bundle_sha256": "100521ae9f9f57b39329873e830cc2648520fc5e0114410cfa82ef0edcf23be8",
+      "base_sha256": "9729f8fb676c1940801bf9883146366b5f3b0b11ba33aefc487a7e8c3286c4af",
+      "base_reproduction": "pixel_exact"
+    },
+    "rew-apap-railtracks-76259972": {
+      "kind": "archived registered canvas",
+      "native_A_window": [
+        1502,
+        448,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          1502,
+          816,
+          2014,
+          1328
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          1502,
+          816,
+          2014,
+          1328
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        368.0
+      ],
+      "b_to_a": [
+        [
+          0.8089801805871976,
+          0.21161909402059373,
+          858.1139965581779
+        ],
+        [
+          -0.08625650254605621,
+          0.9597359284473499,
+          -124.76993793264676
+        ],
+        [
+          -9.563354135008848e-05,
+          6.379609436500063e-06,
+          1.0
+        ]
+      ],
+      "raw_sha256": {
+        "outputs/midterm-survey/rew-apap-railtracks-76259972/02_warped_a.png": "f908b5125899fe14742d13ae8e53a602423cab1ef0498a235562fa3c739eba57",
+        "outputs/midterm-survey/rew-apap-railtracks-76259972/03_warped_b.png": "5599388bbf441c17641d978ec2671439753389adeac2ea013479ff765035193c",
+        "outputs/midterm-survey/rew-apap-railtracks-76259972/mask_a.png": "3cf2ac73cf758ab8eda01b25dcb230c8e8109294cee82e8397a5cbc38a9df880",
+        "outputs/midterm-survey/rew-apap-railtracks-76259972/mask_b.png": "c23098cb7ceb771e4b35c39de52199eb9b224486204410c9edf166bc0352f9a8"
+      },
+      "bundle_sha256": "510dca3e2c5137cf100a0ba58e9cf66769e802eba9bbe5e8f844654787ff5f0c",
+      "base_sha256": "997b57ff316cc84f7cabdcebf95f8d02fd086d669ae63e11690e97ac6cd92427",
+      "base_reproduction": "pixel_exact"
+    },
+    "ges-apap-01-garden-b6f9916a": {
+      "kind": "archived registered canvas",
+      "native_A_window": [
+        1262,
+        1904,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          1262,
+          2425,
+          1774,
+          2937
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          1262,
+          2425,
+          1774,
+          2937
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        521.0
+      ],
+      "b_to_a": [
+        [
+          1.4840063352340582,
+          0.0948851103599817,
+          1317.6537463877935
+        ],
+        [
+          -0.1626117942338804,
+          1.8923561972747422,
+          -42.95424317798897
+        ],
+        [
+          -0.00014601289113944172,
+          3.343314728713568e-05,
+          1.0
+        ]
+      ],
+      "raw_sha256": {
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/02_warped_a.png": "316d863ef0594a3c6491669c7708e9357c6a919803edcdffe9a31063e808cdb3",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/03_warped_b.png": "693958ca00067577bc91923484abe00d6aec1c0a22636a25b38e0ad7692d30c2",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/mask_a.png": "c86e8024b88f6555265d3e126ce7d72c08724381525b40b5d3c00ba7084b89d4",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/mask_b.png": "0a4e3dd002a571e60ff0b2651f8f7c3c9c4265a20980fe25eb8b4a68dec4dfae"
+      },
+      "bundle_sha256": "71758fd27423dace2747fb313f50745eebbb92d4084fb7f0e07d05c039c601d9",
+      "base_sha256": "9024bd1a31c0191ea53b6792c49147e90534043a10d2bd37a21ee538e063f743",
+      "base_reproduction": "pixel_exact"
+    },
+    "rew-rew-wall-de776f7d": {
+      "kind": "archived registered canvas",
+      "native_A_window": [
+        729,
+        547,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          729,
+          896,
+          1241,
+          1408
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          729,
+          896,
+          1241,
+          1408
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        349.0
+      ],
+      "b_to_a": [
+        [
+          0.49375961213287495,
+          -0.0028801005919689726,
+          631.3832774470113
+        ],
+        [
+          -0.17456239085256087,
+          0.8682645794066624,
+          51.89396635165175
+        ],
+        [
+          -0.00039625737306910535,
+          1.225163079350947e-05,
+          1.0
+        ]
+      ],
+      "raw_sha256": {
+        "outputs/midterm-survey/rew-rew-wall-de776f7d/02_warped_a.png": "2d0f5a3ddc50e793d5d883b7eb4ab43670b2570b66ca382d14fbc7bc6fbf62e4",
+        "outputs/midterm-survey/rew-rew-wall-de776f7d/03_warped_b.png": "6564ffefacb892a5781adaeaffceec652df4c509eedfba74fdea0650a4510ca8",
+        "outputs/midterm-survey/rew-rew-wall-de776f7d/mask_a.png": "34549526726795956e752f49d990f2de22de428aefa421cd94cad58e8da8b1be",
+        "outputs/midterm-survey/rew-rew-wall-de776f7d/mask_b.png": "8b3d3a780eb4e7e43f464e38a3a59d3f1693c0a3dec7bb52556c9f3534342c75"
+      },
+      "bundle_sha256": "1d629110e8c15f8695f3f0b7daac88bfe7f370e8b79fe7adf0694d442d186255",
+      "base_sha256": "ce0f27c37dd082bc9ffb10622eb5de398337a96abf799e925f23fb9b6a03e505",
+      "base_reproduction": "pixel_exact"
+    },
+    "openpano-example-data-cmu0-ca577bf1": {
+      "kind": "archived registered canvas",
+      "native_A_window": [
+        770,
+        -275,
+        1024,
+        1024
+      ],
+      "canvas_window": {
+        "xyxy": [
+          770,
+          -131,
+          1794,
+          893
+        ],
+        "side": 1024,
+        "valid_xyxy": [
+          770,
+          0,
+          1785,
+          893
+        ],
+        "pad_ltrb": [
+          0,
+          131,
+          9,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        144.0
+      ],
+      "b_to_a": [
+        [
+          0.7153364738925668,
+          0.06234541425014608,
+          300.2178525676337
+        ],
+        [
+          -0.10557471713388175,
+          0.9211221384981291,
+          38.416136789733
+        ],
+        [
+          -0.0002391020967246746,
+          6.141186686603262e-05,
+          1.0
+        ]
+      ],
+      "raw_sha256": {
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/02_warped_a.png": "d2713723b4391b443269512440d5e09cb800cafec6c2a590f854b4caec01e833",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/03_warped_b.png": "4870d72039df47f57fd699988eac0c3b532d10da4ae14eaa66375e3538f3fd0e",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/mask_a.png": "aa1b1c5d6b79d16bf049ee554cc6e23a7a90b440865c6ccab976b442d874ab2d",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/mask_b.png": "5314eabc26cb9c31b1899d5723f23c5711805021cef7dc4576832620a6d4ed2e"
+      },
+      "bundle_sha256": "65309532f8765b2926b8a8f0cb0ed4e4ca2fc3c26daa33af5ddbffb1a71ad896",
+      "base_sha256": "d3c13e3a4e125e98bc1c800b1d3ad8344a7403c2e924f7d21d5264fd7b2ff832",
+      "base_reproduction": "pixel_exact"
+    },
+    "rew-fcase-guardbar-e6936384": {
+      "kind": "registered APAP canvas",
+      "native_A_window": [
+        217,
+        232,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          217,
+          282,
+          729,
+          794
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          217,
+          282,
+          729,
+          794
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        0.0,
+        50.0
+      ],
+      "b_to_a": [
+        [
+          0.7288984290404548,
+          0.13735836025749598,
+          263.79580866948425
+        ],
+        [
+          -0.079461481006665,
+          0.8653637357796,
+          65.27171309629372
+        ],
+        [
+          -0.00020201347781479575,
+          -4.343879763882885e-05,
+          1.0
+        ]
+      ],
+      "matcher": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+      "raw_sha256": {
+        "outputs/midterm-survey/rew-fcase-guardbar-e6936384/input_a.png": "65ad7425852247ea1d9a307c4994329512251b45ff745d9aa044c6adc4bb561e",
+        "outputs/midterm-survey/rew-fcase-guardbar-e6936384/input_b.png": "8faf83e8ea1ce969c0b74dec0209c4da1ee47a2078ae32aef055cd39bf06782f"
+      },
+      "bundle_sha256": "ba1f6162ea8c65b38a7579003d7004e0c2f3d3c87ae379f8dc04e0bfea09ab99",
+      "base_sha256": "cad36aabccd668c7ea5ffbd9a80f81d494fdfd097524aa1e094584e8f6c877be",
+      "base_reproduction": "pixel_exact"
+    },
+    "ges-ges-22-wandaindoor-1-e6cdae8f": {
+      "kind": "registered APAP canvas",
+      "native_A_window": [
+        525,
+        1494,
+        512,
+        512
+      ],
+      "canvas_window": {
+        "xyxy": [
+          2074,
+          1995,
+          2586,
+          2507
+        ],
+        "side": 512,
+        "valid_xyxy": [
+          2074,
+          1995,
+          2586,
+          2507
+        ],
+        "pad_ltrb": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "a_translation": [
+        1549.0,
+        501.0
+      ],
+      "b_to_a": [
+        [
+          1.343423924863279,
+          0.02686427494370058,
+          -1548.0478186924554
+        ],
+        [
+          0.2773971860239027,
+          1.2717578443807107,
+          -500.270150984963
+        ],
+        [
+          0.00015425346229580908,
+          4.94282401206074e-06,
+          1.0
+        ]
+      ],
+      "matcher": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+      "raw_sha256": {
+        "outputs/midterm-survey/ges-ges-22-wandaindoor-1-e6cdae8f/input_a.png": "b6318f6aac5b4d40d8b60e67f30fbb3b64224ab280e62764fbbdbd18a2481519",
+        "outputs/midterm-survey/ges-ges-22-wandaindoor-1-e6cdae8f/input_b.png": "b9418efe68a8c802b15c9b5b158cd7051fc08c2cdca6f3a8e903302f842edffe"
+      },
+      "bundle_sha256": "973b9b4a462a639e7cdb15aff790e409d35354807c7f255a94fd32d172012464",
+      "base_sha256": "c89ee4fab63ce114dad9c3ce09e1e099d04f7aeb8fcdfa55a58076a15613be25",
+      "base_reproduction": "pixel_exact"
+    }
+  }
+}

@@ -14,3 +14,11 @@ outputs/order8-mega-benchmark-20261128/**/*.json -text
 outputs/order8-mega-benchmark-20261128/*.json -text
 outputs/order8-mega-benchmark-20261128/*.csv -text
 docs/delivery/third-party/** -whitespace
+# Retain the exact blind-pass receipt hash published by Order 9 summary.json.
+outputs/order9-auto-router-20261128/decisions.lock.json -text
+outputs/order9-auto-router-20261128/source_geometry.json -text
+outputs/order9-auto-router-20261128/round1/decisions.lock.json -text
+outputs/order9-auto-router-20261128/round1/detector.frozen.txt -text
+outputs/order9-auto-router-20261128/source_geometry.json -text
+outputs/order9-auto-router-20261128/round1/decisions.lock.json -text
+outputs/order9-auto-router-20261128/round1/detector.frozen.txt -text

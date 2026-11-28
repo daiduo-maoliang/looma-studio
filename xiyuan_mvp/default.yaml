@@ -31,6 +31,13 @@ mask:
   method: min_cost
   seam_width: 64
   feather_radius: 24
+auto_router:
+  enabled: false              # opt in; keeps existing manual workflows unchanged
+  policy: hybrid_auto         # hybrid_auto | local_only (never contacts a provider)
+  preview_overlay: false      # diagnostics only when enabled is false
+  window_size: 64
+  low_thresh: 0.45
+  high_thresh: 0.72
 inpainting:
   engine: diffusion
   # Select engine: sdxl_inpaint for a single native square, Lab anchor and hard lock.

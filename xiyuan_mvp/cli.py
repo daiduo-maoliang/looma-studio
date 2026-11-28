@@ -20,6 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", default="outputs/latest")
     parser.add_argument("--config")
     parser.add_argument("--ai", action="store_true")
+    parser.add_argument("--auto-router", action="store_true",
+                        help="全自动智能路由（推荐）：使用避障底图，仅对检出的缺陷调度修复")
+    parser.add_argument("--router-policy", choices=("local_only", "hybrid_auto"),
+                        help="纯本地 SDXL，或端云分级（须与自动路由一起使用）")
+    parser.add_argument("--defect-overlay", action="store_true",
+                        help="扫描接缝并输出 defect_overlay.png；单独使用不调用 AI")
+    parser.add_argument("--allow-cloud", action="store_true",
+                        help="仅本次自动路由允许发送局部裁窗至付费云服务；默认不发送")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--mask", help="同一配准画布下的灰度 Mask")
     parser.add_argument("--projection", choices=("auto", "planar", "cylindrical"),
@@ -32,6 +40,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_config(args.config)
+        router = config["auto_router"]
+        if args.auto_router:
+            router["enabled"] = True
+        if args.router_policy:
+            if not router["enabled"]:
+                raise ValueError("--router-policy 需要启用 --auto-router。")
+            router["policy"] = args.router_policy
+        if args.defect_overlay:
+            router["preview_overlay"] = True
+        if args.allow_cloud and not (router["enabled"] and router["policy"] == "hybrid_auto"):
+            raise ValueError("--allow-cloud 仅用于 hybrid_auto 智能路由。")
+        run_options = dict(use_ai=args.ai or args.auto_router, cloud_confirmed=args.allow_cloud)
         if args.projection:
             if not args.more_images:
                 raise ValueError("--projection 仅用于 3–8 张照片的多图全景。")
@@ -44,10 +64,10 @@ def main(argv: list[str] | None = None) -> int:
         extra = {"image_a": args.image_a, "image_b": args.image_b}
         if args.more_images:
             images = [args.image_a, args.image_b, *args.more_images]
-            result = pipe.run_many(images, use_ai=args.ai, custom_mask=mask, progress=progress)
+            result = pipe.run_many(images, custom_mask=mask, progress=progress, **run_options)
             extra["sequence_inputs"] = images
         else:
-            result = pipe.run(args.image_a, args.image_b, use_ai=args.ai, custom_mask=mask,progress=progress)
+            result = pipe.run(args.image_a, args.image_b, custom_mask=mask, progress=progress, **run_options)
         save_run(output, result, config, extra=extra)
         print(f"结果已写入：{output.resolve()}")
         return 0

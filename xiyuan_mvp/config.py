@@ -38,6 +38,18 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    router = config.get("auto_router", {})
+    if not isinstance(router, dict) or router.get("policy", "hybrid_auto") not in ("hybrid_auto", "local_only"):
+        raise ValueError("auto_router.policy 必须是 hybrid_auto 或 local_only。")
+    for key in ("enabled", "preview_overlay"):
+        if type(router.get(key, False)) is not bool:
+            raise ValueError(f"auto_router.{key} 必须是布尔值。")
+    lo, hi = router.get("low_thresh", .45), router.get("high_thresh", .72)
+    if type(lo) not in (float, int) or type(hi) not in (float, int) or not 0 < lo < hi <= 1:
+        raise ValueError("auto_router 需要 0 < low_thresh < high_thresh ≤ 1。")
+    size = router.get("window_size", 64)
+    if type(size) is not int or not 24 <= size <= 256:
+        raise ValueError("auto_router.window_size 必须是 24 到 256 之间的整数。")
     multi = config.get("multi_stitch", {})
     if (not isinstance(multi, dict) or multi.get("projection", "auto") not in ("auto", "planar", "cylindrical")
             or multi.get("crop", "wide") not in ("area", "wide")):
@@ -100,7 +112,7 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if clear.get("mode") == "optimal_multiband":
+    if clear.get("mode") == "optimal_multiband" or router.get("enabled"):
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:
             raise ValueError("clear_fusion.multiband_levels must be an integer from 4 to 6")

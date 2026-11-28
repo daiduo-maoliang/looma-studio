@@ -145,6 +145,38 @@ def _cropped_patch(p, crop):
     return img,mask
 
 
+def _router_source_pair(patches, crop):
+    """On each exactly-two-camera overlap, keep BOTH registered observations.
+
+    Pairs vary across the panorama. Exclude their junctions from support;
+    a missing donor, black padding, or a third viewpoint is not a disagreement.
+    Work on the final cropped grid, without allocating N full-color canvases.
+    """
+    l, t, r, b = crop
+    codes = np.zeros((b-t, r-l), np.uint8)
+    slices = []
+    for i, p in enumerate(patches):  # at most eight contributors
+        x0, y0, x1, y1 = max(l, p.x), max(t, p.y), min(r, p.right), min(b, p.bottom)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        src = p.region(x0, y0, x1, y1)
+        dst = np.s_[y0-t:y1-t, x0-l:x1-l]
+        codes[dst] |= np.uint8(p.mask[src] != 0) << i
+        slices.append((i, p, src, dst))
+    lut = np.array([v.bit_count() == 2 for v in range(256)], np.uint8)
+    brush = np.ones((3, 3), np.uint8)
+    pair_ok = (lut[codes] != 0) & (cv2.erode(codes, brush) == cv2.dilate(codes, brush))
+    a = np.zeros((*codes.shape, 3), np.uint8)
+    bgr_b = np.zeros_like(a)
+    for i, p, src, dst in slices:
+        local = codes[dst]
+        use = pair_ok[dst] & ((local & (1 << i)) != 0)
+        smaller_present = (local & ((1 << i)-1)) != 0
+        for target, mask in ((a, use & ~smaller_present), (bgr_b, use & smaller_present)):
+            cv2.copyTo(p.image[src], mask.astype(np.uint8), target[dst])
+    return a, bgr_b, np.uint8(pair_ok)*255
+
+
 def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False):
     """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
 
@@ -212,6 +244,12 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
     h_ba = np.linalg.solve(native[i],native[j])
     planar = geometry.transforms
     canvas = np.array([[1.,0.,-l],[0.,1.,-t],[0.,0.,1.]]) @ planar[i] if planar is not None else np.eye(3)
+    router = cfg.get("auto_router", {})
+    pair = None
+    if router.get("enabled") or router.get("preview_overlay"):
+        checkpoint()
+        report("提取同一画布的双源接缝观测", 95)
+        pair = _router_source_pair(patches, crop)
     elapsed = perf_counter()-started
     metrics.update(sequence_count=len(sources),sequence_order=list(geometry.order),
                    sequence_center=geometry.center,sequence_traversal=list(geometry.traversal),
@@ -229,4 +267,4 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
     checkpoint()
     report("多图全景完成",100)
     return StitchResult(baseline,final,reg,mask,metrics,repair_region=region,source_images=sources,
-                        repair_base_image=final,seam_mask=line)
+                        repair_base_image=final,seam_mask=line,router_source_pair=pair)

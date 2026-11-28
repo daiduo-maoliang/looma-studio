@@ -1,0 +1,423 @@
+"""No-reference seam inspection in native canvas coordinates.
+
+Inputs are pixel arrays, never case identifiers or paths. All feature scales below
+are camera-domain constants (pixels, 8-bit luma, CIE Lab); scores are NOT
+per-picture min/max normalized. A uniform or empty canvas has zero evidence.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+import math
+
+import cv2
+import numpy as np
+
+
+SKIP_KEEP_SEAM = "SKIP_KEEP_SEAM"
+LOCAL_SDXL = "LOCAL_SDXL"
+CLOUD_GPT26 = "CLOUD_GPT26"
+_SIGNALS = ("edge_break", "sharpness_drop", "lab_jump", "source_conflict")
+_LOW, _HIGH = .45, .72
+
+
+def _get(cfg, name, default):
+    if isinstance(cfg, Mapping):
+        return cfg.get(name, default)
+    return getattr(cfg, name, default)
+
+
+def _thresholds(low, high):
+    low, high = float(low), float(high)
+    if not 0 < low < high <= 1:
+        raise ValueError("Expected 0 < low_thresh < high_thresh <= 1")
+    return low, high
+
+
+def _photo(im, shape=None):
+    if (not isinstance(im, np.ndarray) or im.dtype != np.uint8 or im.ndim != 3
+            or im.shape[2] != 3 or not im.size or (shape is not None and im.shape[:2] != shape)):
+        raise ValueError("Expected nonempty uint8 BGR canvas on the common pixel grid")
+
+
+def _mask(im, shape):
+    if not isinstance(im, np.ndarray) or im.shape != shape or im.dtype not in (bool, np.uint8):
+        raise ValueError("Expected a uint8 or bool mask on the common pixel grid")
+    return (im != 0).astype(np.uint8)
+
+
+def _ramp(value, floor, span):
+    return float(min(1., max(0., (value-floor)/span)))
+
+
+def _paths(band, stride):
+    """Sample runs on two coordinate axes. Whichever axis is mainly tangent
+    to a cut is retained. This also handles bends, islands, crossing cuts and
+    horizontal masks without having to trace or order a global skeleton.
+    """
+    ox, oy, w, h = cv2.boundingRect(band)
+    crop = band[oy:oy+h, ox:ox+w]
+    if not crop.size:
+        return
+    for transposed in (False, True):
+        view = crop.T if transposed else crop
+        rows, cols = view.shape
+
+        def runs(row):
+            idx = np.flatnonzero(np.diff(view[row].astype(np.int8), prepend=0, append=0))
+            return [(float((i+j-1)/2), (j-i)/2) for i, j in idx.reshape(-1, 2)]
+
+        # Include endpoints; sparse short disconnected pieces are picked up on
+        # their active rows even when they fall between regular scan lines.
+        active = np.any(view, axis=1).astype(np.int8)
+        ends = np.flatnonzero(np.diff(active, prepend=0, append=0)).reshape(-1, 2)
+        for start, end in ends:
+            locs = list(range(start, end, stride))
+            if end-1-locs[-1] >= stride//2:
+                locs.append(end-1)
+            for row in locs:
+                before = max(start, row-stride)
+                after = min(end-1, row+stride)
+                previous, following = runs(before), runs(after)
+                for center, radius in runs(row):
+                    # The perpendicular pass samples these long runs instead.
+                    if 2*radius > max(4*stride, end-start)*1.5:
+                        continue
+                    a = min(previous, key=lambda p: abs(p[0]-center))[0]
+                    b = min(following, key=lambda p: abs(p[0]-center))[0]
+                    slope = (b-a)/max(1, after-before)
+                    if abs(slope) > 1.2:
+                        continue
+                    k = 1./math.hypot(1., slope)
+                    # Normal and center in image xy.
+                    nx, ny = ((-slope*k, k) if transposed else (k, -slope*k))
+                    x, y = ((row, center) if transposed else (center, row))
+                    yield x+ox, y+oy, nx, ny, float(radius*k)
+
+
+def _sample(im, mx, my, nearest=False):
+    # Crop before remap: OpenCV's remap has a signed-short source-size limit.
+    h, w = im.shape[:2]
+    x0 = max(0, math.floor(float(mx.min()))-2)
+    y0 = max(0, math.floor(float(my.min()))-2)
+    x1 = min(w, math.ceil(float(mx.max()))+3)
+    y1 = min(h, math.ceil(float(my.max()))+3)
+    return cv2.remap(im[y0:y1, x0:x1], (mx-x0).astype(np.float32), (my-y0).astype(np.float32),
+                     cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REPLICATE)
+
+
+def _features(photo, valid, half_width, sources):
+    # The patch has been rectified: x is the seam normal, y the tangent.
+    h, w = valid.shape
+    u = np.arange(w)-w//2
+    gray = cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lap = cv2.Laplacian(gray, cv2.CV_32F)
+    # Lab float uses physical Delta-E units instead of OpenCV's packed encoding.
+    lab = cv2.cvtColor(photo.astype(np.float32)/255., cv2.COLOR_BGR2LAB)
+    good = cv2.erode(valid.astype(np.uint8), np.ones((3, 3), np.uint8)) != 0
+
+    # Test both narrow feather blur and a missing/softened band occupying the
+    # full supplied corridor. Exclude the artificial edge from texture energy.
+    sharp = 0.
+    for r in sorted({3, 7, max(3, int(round(half_width))-2)}):
+        zone = good & (abs(u) <= r)
+        gap = max(3, int(round(half_width))+2-r) if r >= half_width-3 else 3
+        flank = r+gap
+        left = good & (u <= -flank) & (u > -flank-12)
+        right = good & (u >= flank) & (u < flank+12)
+        if min(zone.sum(), left.sum(), right.sum()) < 15:
+            continue
+        def energy(idx):
+            # Winsorization: a single object boundary is not a textured flank.
+            z = lap[idx]
+            cap = np.percentile(abs(z), 90)
+            return float(np.var(np.clip(z, -cap, cap)))
+        a, b, c = energy(left), energy(right), energy(zone)
+        flank_var = min(a, b)
+        drop = 1.-(c+1.)/(flank_var+1.)
+        sharp = max(sharp, _ramp(drop, .32, .62)*_ramp(math.sqrt(flank_var), 1., 5.))
+
+    # Adjacent-pair color step persistent along the cut relative to the
+    # within-flank gradient. Search near the center AND edges of a wide band.
+    near = min(int(round(half_width))+2, w//2-8)
+    jumps, breaks = 0., 0.
+    smooth = cv2.GaussianBlur(gray, (3, 3), .7)
+    tangential = cv2.Sobel(smooth, cv2.CV_32F, 0, 1, ksize=3, scale=.125)
+    # Negative controls are *the same photograph*, at parallel offsets
+    # outside the seam. A regular lattice, normal grain, or road markings
+    # should not be called faulty just for having strong natural edges.
+    columns = np.arange(4, w-5)
+    context = abs(columns-w//2) >= near+3
+    ok = cv2.erode(good.astype(np.uint8), np.ones((1, 11), np.uint8))[:, columns]
+    n = ok.sum(0)
+    supported = n >= max(8, h//3)
+    inside = (abs(columns-w//2) <= near) & supported
+    outside = context & supported
+    if inside.any():
+        weight = ok/np.maximum(n, 1)
+        def average(a):
+            return (weight*a).sum(axis=0)
+        middle = (lab[:, columns+1]-lab[:, columns-1])*.5
+        left_step = (lab[:, columns-1]-lab[:, columns-4])/3.
+        right_step = (lab[:, columns+5]-lab[:, columns+2])/3.
+        exc = middle-(left_step+right_step)*.5
+        coherent = np.linalg.norm((weight[..., None]*exc).sum(axis=0), axis=1)
+        incoherent = average(np.linalg.norm(exc, axis=2))
+        natural = .5*average(np.linalg.norm(left_step, axis=2)+np.linalg.norm(right_step, axis=2))
+        # Subtract sampling uncertainty of the signed mean. An IID noisy
+        # texture otherwise yields spurious coherent jumps over short tracks.
+        z = np.maximum(coherent-.35*natural-1.8*incoherent/np.sqrt(np.maximum(n, 1)),
+                       .75*(incoherent-1.5*natural))
+        def excess(v):
+            control = np.percentile(v[outside], 90) if outside.any() else 0.
+            return float(v[inside].max()-max(0., control))
+        jumps = _ramp(excess(z), 2.5, 12.)
+        ta, tb, tc, td = (tangential[:, columns+d] for d in (-4, -1, 2, 5))
+        across = average(abs(tb-tc))
+        within = np.maximum(average(abs(ta-tb)), average(abs(tc-td)))
+        step_energy = np.maximum(0., across-1.3*within)
+        step_energy *= np.clip((across/(within+1.)-1.1)/1.3, 0., 1.)
+        breaks = _ramp(excess(step_energy), 1.3, 5.)
+    conflict = 0.
+    if sources is not None:
+        # High-pass residual ignores global exposure offsets. Search only
+        # where BOTH sources and a derivative stencil are in valid overlap.
+        g = [cv2.cvtColor(s, cv2.COLOR_BGR2GRAY).astype(np.float32) for s in sources]
+        detail = [s-cv2.GaussianBlur(s, (0, 0), 2) for s in g]
+        zone = good & (abs(u) <= max(5, half_width))
+        if zone.sum() >= 16:
+            da, db = (d[zone] for d in detail)
+            rms = float(np.sqrt(np.mean((da-db)**2)))
+            signal = float(np.sqrt(np.mean(da**2+db**2)))
+            conflict = _ramp(rms, 1.8, 10.)*_ramp(rms/(signal+1.), .2, .65)
+    values = [breaks, sharp, jumps, conflict]
+    # Independent evidence can corroborate an ambiguous signal. Source
+    # disagreement alone is not a defect in an already well-selected seam.
+    principal = max(.84*breaks, sharp, .88*jumps)
+    score = min(1., principal + (1.-principal)*(.24*min(breaks+jumps, 1.)+.52*conflict))
+    return values, score
+
+
+def detect_seam_defects(base_bgr, warped_a=None, warped_b=None, seam_mask=None,
+                        overlap_mask=None, config=None):
+    """Scan a 1–2 px ownership line OR a frozen binary repair corridor.
+
+    Returns native-resolution masks/overlay plus scalar evidence. Thick-corridor
+    output never extends beyond that corridor; a thin line gets a bounded
+    editing radius. All outputs are additionally clipped to valid overlap.
+    """
+    _photo(base_bgr)
+    shape = base_bgr.shape[:2]
+    seam = _mask(seam_mask, shape)
+    allowed = None if overlap_mask is None else _mask(overlap_mask, shape)
+    if allowed is not None:
+        seam &= allowed
+    if (warped_a is None) != (warped_b is None):
+        raise ValueError("Provide both registered sources or neither")
+    if warped_a is not None:
+        _photo(warped_a, shape)
+        _photo(warped_b, shape)
+    low, high = _thresholds(_get(config, "low_thresh", _LOW), _get(config, "high_thresh", _HIGH))
+    size = int(_get(config, "window_size", 64))
+    if not 24 <= size <= 256:
+        raise ValueError("window_size must be in [24, 256]")
+    # An erodible multi-pixel corridor is an editing budget; even its
+    # tapering endpoints must stay inside it. Allow callers to explicitly
+    # classify narrow binary masks when acquisition semantics are known.
+    kind = _get(config, "seam_kind", "auto")
+    if kind not in ("auto", "band", "line"):
+        raise ValueError("seam_kind must be auto, band or line")
+    is_band = kind == "band" or (kind == "auto" and
+              bool(cv2.erode(seam, np.ones((5, 5), np.uint8)).any()))
+    stride = max(4, size//5)
+    heat = np.zeros(shape, np.float32)
+    sub = np.zeros(len(_SIGNALS), np.float64)
+    count = 0
+    # If aligned inputs agree AND reproduce the output throughout a window,
+    # it contains no stitch-specific break, regardless of natural image edges.
+    for x, y, nx, ny, radius in _paths(seam, stride):
+        r = min(radius, size*1.5)
+        width = max(size//2, math.ceil(r)+20)
+        u = np.arange(-width, width+1, dtype=np.float32)[None, :]
+        v = np.arange(-size//4, size//4+1, dtype=np.float32)[:, None]
+        mx, my = x+u*nx-v*ny, y+u*ny+v*nx
+        valid = (mx >= 0) & (mx <= shape[1]-1) & (my >= 0) & (my <= shape[0]-1)
+        if allowed is not None:
+            valid &= _sample(allowed, mx, my, True) != 0
+        if not valid.any():
+            continue
+        patch = _sample(base_bgr, mx, my)
+        sources = None
+        count += 1
+        if warped_a is not None:
+            sources = [_sample(src, mx, my) for src in (warped_a, warped_b)]
+            if all(np.array_equal(src[valid], patch[valid]) for src in sources):
+                continue
+        vals, score = _features(patch, valid, r, sources)
+        sub = np.maximum(sub, vals)
+        if score <= .001:
+            continue
+        # Overlapping anisotropic tents interpolate the scores without
+        # bridging disconnected good stretches or creating square patch edges.
+        rn, rt = max(r+1, size/5.), size/3.
+        dx = math.ceil(abs(nx)*rn+abs(ny)*rt)
+        dy = math.ceil(abs(ny)*rn+abs(nx)*rt)
+        x0, x1 = max(0, math.floor(x)-dx), min(shape[1], math.ceil(x)+dx+1)
+        y0, y1 = max(0, math.floor(y)-dy), min(shape[0], math.ceil(y)+dy+1)
+        vy, vx = np.ogrid[y0:y1, x0:x1]
+        normal = ((vx-x)*nx+(vy-y)*ny)/rn
+        tangent = ((vy-y)*nx-(vx-x)*ny)/rt
+        weight = np.clip(1.-.65*normal**2-.65*tangent**2, 0, 1)
+        if is_band:
+            weight *= seam[y0:y1, x0:x1]
+        roi = heat[y0:y1, x0:x1]
+        np.maximum(roi, score*weight, out=roi)
+    if allowed is not None:
+        heat *= allowed
+    binary = (heat >= low).astype(np.uint8)
+    brush = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    binary = cv2.morphologyEx(binary, cv2.MORPH_OPEN, brush)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+    keep = np.zeros(n, np.uint8)
+    boxes = []
+    for i in range(1, n):
+        x, y, w, h, area = map(int, stats[i])
+        if area >= max(12, stride):
+            keep[i] = 255
+            boxes.append((x, y, w, h))
+    mask = keep[labels]
+    # Local peak, not a picture mean which would hide one severe short defect.
+    if boxes:
+        score = float(heat[mask != 0].max())
+    else:
+        score = min(float(heat.max()), float(np.nextafter(low, 0.)))
+    overlay = base_bgr.copy()
+    x, y, w, h = cv2.boundingRect((heat > 0).astype(np.uint8))
+    if w:
+        roi = np.s_[y:y+h, x:x+w]
+        signal = heat[roi]
+        color = cv2.applyColorMap((signal*255).astype(np.uint8), cv2.COLORMAP_TURBO)
+        alpha = (.68*signal)[..., None]
+        overlay[roi] = np.rint((1.-alpha)*base_bgr[roi]+alpha*color).astype(np.uint8)
+    contours = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    cv2.drawContours(overlay, contours, -1, (60, 255, 255), 1, cv2.LINE_AA)
+    for x, y, w, h in boxes:
+        cv2.rectangle(overlay, (x, y), (x+w-1, y+h-1), (240, 220, 30), 1)
+    return dict(defect_score=score, subscores=dict(zip(_SIGNALS, map(float, sub))),
+                defect_heatmap=heat, defect_overlay=overlay, auto_repair_mask=mask,
+                boxes=boxes, low_thresh=low, high_thresh=high, windows=count)
+
+
+def _project_cloud_available():
+    """Check the bound project credential locally; no network or logging."""
+    try:
+        from gpt_fusion_mvp import local_provider
+        return bool(local_provider.read_settings() and local_provider.read_credential())
+    except (ImportError, ValueError, OSError):
+        return False
+
+
+def route_seam_repair(defect_report, policy="hybrid_auto", *, cloud_available=None):
+    """Pass cloud_available=True ONLY to replay an available cached cloud arm
+    or when actual access and user consent are known to the caller.
+    """
+    if policy not in ("hybrid_auto", "local_only"):
+        raise ValueError("policy must be hybrid_auto or local_only")
+    low, high = _thresholds(defect_report.get("low_thresh", _LOW),
+                            defect_report.get("high_thresh", _HIGH))
+    score = float(defect_report["defect_score"])
+    if not 0. <= score <= 1.:
+        raise ValueError("Invalid defect_score")
+    if score < low:
+        return SKIP_KEEP_SEAM
+    if policy == "local_only" or score < high:
+        return LOCAL_SDXL
+    if cloud_available is None:
+        cloud_available = _project_cloud_available()
+    return CLOUD_GPT26 if cloud_available else LOCAL_SDXL
+
+
+def _guard_component(before, after, hard):
+    """Measure the same local footprint before/after; never compare inside
+    candidate means against unrelated distant sky, black canvas padding etc.
+    """
+    before_lab, after_lab = (cv2.cvtColor(im.astype(np.float32)/255., cv2.COLOR_BGR2LAB)
+                             for im in (before, after))
+    inner = cv2.erode(hard.astype(np.uint8), np.ones((3, 3), np.uint8)) != 0
+    sel = inner if inner.any() else hard
+    l0, l1 = (im[..., 0] for im in (before_lab, after_lab))
+    hf0, hf1 = (float(np.sqrt(np.mean(cv2.Laplacian(g, cv2.CV_32F)[sel]**2)))
+                for g in (l0, l1))
+    # Protected annulus measures plausible restored detail in the local
+    # material. Do not reject restored texture just because the base was flat.
+    ring = (cv2.dilate(hard.astype(np.uint8), np.ones((13, 13), np.uint8)) != 0)
+    ring &= cv2.dilate(hard.astype(np.uint8), np.ones((3, 3), np.uint8)) == 0
+    flank_hf = (float(np.sqrt(np.mean(cv2.Laplacian(l0, cv2.CV_32F)[ring]**2)))
+                if ring.any() else hf0)
+    flank_edges = []
+    boundary = [[], []]
+    for axis in (0, 1):
+        flank_pair = ((ring[:-1] & ring[1:]) if axis == 0 else (ring[:, :-1] & ring[:, 1:]))
+        if flank_pair.any():
+            flank_edges.append(np.linalg.norm(np.diff(before_lab, axis=axis)[flank_pair], axis=1))
+        crossing = np.diff(hard, axis=axis)
+        if crossing.any():
+            for collection, im in zip(boundary, (before_lab, after_lab)):
+                grads = np.diff(im, axis=axis)[crossing]
+                collection.append(np.linalg.norm(grads, axis=1))
+    # Paired boundary increase robust to an already high-contrast natural edge.
+    if boundary[0]:
+        old, new = map(np.concatenate, boundary)
+        b0, b1 = float(old.mean()), float(new.mean())
+        tail = float(np.percentile(new-old, 90))
+    else:
+        b0 = b1 = tail = 0.
+    shift = float(np.linalg.norm(np.median((after_lab-before_lab)[hard], axis=0)))
+    flank_jump = float(np.concatenate(flank_edges).mean()) if flank_edges else b0
+    return dict(sharpness_context=flank_hf, boundary_context=flank_jump, sharpness_before=hf0, sharpness_after=hf1, boundary_before=b0,
+                boundary_after=b1, boundary_increase_p90=tail, median_color_shift=shift)
+
+
+def verify_repaired_seam(base_bgr, candidate_bgr, repair_mask, config=None):
+    """All-or-nothing no-reference guard, with exact exterior pixel locking.
+
+    Per-component checks prevent a small newly introduced block or texture
+    collapse being hidden by an unrelated large unchanged component.
+    """
+    _photo(base_bgr)
+    _photo(candidate_bgr, base_bgr.shape[:2])
+    binary = _mask(repair_mask, base_bgr.shape[:2])
+    reasons = []
+    stats_list = []
+    output = base_bgr.copy()
+    if not binary.any():
+        reasons.append("empty_repair_mask")
+    else:
+        n, labels, boxes, _ = cv2.connectedComponentsWithStats(binary)
+        for i in range(1, n):
+            x, y, w, h, _ = map(int, boxes[i])
+            crop = np.s_[max(0, y-8):y+h+8, max(0, x-8):x+w+8]
+            which = labels[crop] == i
+            old = base_bgr[crop]
+            new = old.copy()
+            new[which] = candidate_bgr[crop][which]
+            stats = _guard_component(old, new, which)
+            stats_list.append(stats)
+            b0, b1 = stats["boundary_before"], stats["boundary_after"]
+            f0, f1 = stats["sharpness_before"], stats["sharpness_after"]
+            expected_boundary = max(b0, stats["boundary_context"])
+            if (b1-expected_boundary > max(float(_get(config, "guard_boundary_delta", 4.)), .4*b0) or
+                    (stats["boundary_increase_p90"] > 14. and b1 > expected_boundary+1.5)):
+                reasons.append("new_boundary_jump")
+            if f0 > 2.5 and f1 < .32*f0:
+                reasons.append("texture_collapsed")
+            if f1 > max(11., 3.5*f0+3., 2.5*stats["sharpness_context"]+3.):
+                reasons.append("excess_high_frequency")
+            if stats["median_color_shift"] > 22. and (b1 > b0+1. or f1 < .55*f0 or which.all()):
+                reasons.append("local_color_block")
+        if not reasons:
+            active = binary != 0
+            output[active] = candidate_bgr[active]
+    return dict(accepted=not reasons, reasons=list(dict.fromkeys(reasons)), image=output,
+                metrics={"components": stats_list}, blend_weight=0. if reasons else 1.)
+

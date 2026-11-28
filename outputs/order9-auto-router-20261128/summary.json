@@ -1,0 +1,297 @@
+{
+  "protocol": "Unweighted, 12 paired native cases. Decision-only cache replay, not live re-generation with new masks or a score for a post-QC composite. No reference or scoring mask opened.",
+  "separation_accuracy_definition": "AI on A/C (out of 8) and skip AI on B (out of 4), not oracle method accuracy.",
+  "timing": "generation_elapsed_s: originally measured CPU fusion, warm T4 diffusion or provider wall time. estimated_service_s adds measured base preparation for AI and observed scan/route time for routers; excludes cold-start, I/O, QC. eval_elapsed_s is the archived uniform T4 SCORE timer only.",
+  "cached_guard": {
+    "truth": {
+      "local_only": {
+        "accepted": 4,
+        "not_run_skip": 4,
+        "rejected_to_base": 4
+      },
+      "hybrid_auto": {
+        "rejected_to_base": 5,
+        "accepted": 3,
+        "not_run_skip": 4
+      }
+    },
+    "real": {
+      "local_only": {
+        "not_run_skip": 2,
+        "accepted": 5,
+        "rejected_to_base": 1
+      },
+      "hybrid_auto": {
+        "not_run_skip": 2,
+        "accepted": 4,
+        "rejected_to_base": 2
+      }
+    }
+  },
+  "statistics": "Paired exact two-sided Wilcoxon signed ranks on LPIPS; omit zero differences, enumerate tied midranks; Holm family of four per policy. Repeated source textures across A/B.",
+  "frozen_t4_table_sha256": "ba856de67933af61bce99bd1eb055dfa182c47923b98a3742f62cc6caf829c59",
+  "detector_sha256": "a325ca4244b1cf8ff28ad6e225d5d65beff80d6f8b2b29b095217ff01d27a751",
+  "decision_ledger_sha256": "e461ea2f5c920a1e90dfd7d136add7080660736dd753c30b6912646d285a713c",
+  "source_geometry_sha256": "e5f7aa28cd5bb0eb18db9e48f755a862a9c7ac2285f868b5330322b51e9e873d",
+  "registered_observations": "20/20 verified on same native grid. Geometry adapter and blind scan run in separate processes. Registration/archival source packing is not billed as per-image AI inference.",
+  "validation_scope": "Same fixed 12 cases replayed after an error analysis of round 1; not an independent new test split.",
+  "mean_scan_and_route_s": 0.3302920583325128,
+  "systems": {
+    "poisson": {
+      "lpips": 0.4177338642378648,
+      "ssim": 0.47988768986790437,
+      "psnr": 21.548860059135986,
+      "mae": 22.86230845403288,
+      "generation_elapsed_s": 0.0664905000012368,
+      "eval_elapsed_s": 0.04154525500000735,
+      "estimated_service_s": 0.0664905000012368,
+      "ai_calls": 0,
+      "ai_calls_avoided_fraction_vs_always_ai": 1.0,
+      "hard_ai": 0,
+      "lighting_skips": 4,
+      "hard_sensitivity": 0.0,
+      "lighting_specificity": 1.0,
+      "separation_accuracy": 0.3333333333333333,
+      "route_counts": {
+        "poisson": 12
+      }
+    },
+    "optimal_seam": {
+      "lpips": 0.37358764217545587,
+      "ssim": 0.5440524618756732,
+      "psnr": 21.877745094767835,
+      "mae": 20.52778178206568,
+      "generation_elapsed_s": 0.18386732500221115,
+      "eval_elapsed_s": 0.04150837100000141,
+      "estimated_service_s": 0.18386732500221115,
+      "ai_calls": 0,
+      "ai_calls_avoided_fraction_vs_always_ai": 1.0,
+      "hard_ai": 0,
+      "lighting_skips": 4,
+      "hard_sensitivity": 0.0,
+      "lighting_specificity": 1.0,
+      "separation_accuracy": 0.3333333333333333,
+      "route_counts": {
+        "optimal_seam": 12
+      }
+    },
+    "sdxl25": {
+      "lpips": 0.4288338360687097,
+      "ssim": 0.43881323442302067,
+      "psnr": 20.417351042641155,
+      "mae": 23.161459485043707,
+      "generation_elapsed_s": 28.90501021749999,
+      "eval_elapsed_s": 0.04008476933336169,
+      "estimated_service_s": 29.0888775425022,
+      "ai_calls": 12,
+      "ai_calls_avoided_fraction_vs_always_ai": 0.0,
+      "hard_ai": 8,
+      "lighting_skips": 0,
+      "hard_sensitivity": 1.0,
+      "lighting_specificity": 0.0,
+      "separation_accuracy": 0.6666666666666666,
+      "route_counts": {
+        "sdxl25": 12
+      }
+    },
+    "gpt26": {
+      "lpips": 0.3297752620031436,
+      "ssim": 0.46886091269004826,
+      "psnr": 21.39564252690972,
+      "mae": 19.884520947840713,
+      "generation_elapsed_s": 97.3902348416741,
+      "eval_elapsed_s": 0.03951799191667268,
+      "estimated_service_s": 97.57410216667631,
+      "ai_calls": 12,
+      "ai_calls_avoided_fraction_vs_always_ai": 0.0,
+      "hard_ai": 8,
+      "lighting_skips": 0,
+      "hard_sensitivity": 1.0,
+      "lighting_specificity": 0.0,
+      "separation_accuracy": 0.6666666666666666,
+      "route_counts": {
+        "gpt26": 12
+      }
+    },
+    "local_only": {
+      "lpips": 0.39117204304784536,
+      "ssim": 0.5019137500946634,
+      "psnr": 21.118701029099842,
+      "mae": 22.3309844349274,
+      "generation_elapsed_s": 19.26785399150577,
+      "eval_elapsed_s": 0.04064145575001513,
+      "estimated_service_s": 19.723832933168044,
+      "ai_calls": 8,
+      "ai_calls_avoided_fraction_vs_always_ai": 0.3333333333333333,
+      "hard_ai": 7,
+      "lighting_skips": 3,
+      "hard_sensitivity": 0.875,
+      "lighting_specificity": 0.75,
+      "separation_accuracy": 0.8333333333333334,
+      "route_counts": {
+        "LOCAL_SDXL": 8,
+        "SKIP_KEEP_SEAM": 4
+      }
+    },
+    "hybrid_auto": {
+      "lpips": 0.34208014762649935,
+      "ssim": 0.5008604812193606,
+      "psnr": 21.51044407076491,
+      "mae": 20.31901473165773,
+      "generation_elapsed_s": 65.79159047834473,
+      "eval_elapsed_s": 0.040283602583334265,
+      "estimated_service_s": 66.247569420007,
+      "ai_calls": 8,
+      "ai_calls_avoided_fraction_vs_always_ai": 0.3333333333333333,
+      "hard_ai": 7,
+      "lighting_skips": 3,
+      "hard_sensitivity": 0.875,
+      "lighting_specificity": 0.75,
+      "separation_accuracy": 0.8333333333333334,
+      "route_counts": {
+        "CLOUD_GPT26": 5,
+        "SKIP_KEEP_SEAM": 4,
+        "LOCAL_SDXL": 3
+      }
+    }
+  },
+  "comparisons_vs_single": {
+    "local_only": {
+      "poisson": {
+        "n_cases": 12,
+        "n_nonzero": 12,
+        "wins": 9,
+        "ties": 0,
+        "losses": 3,
+        "statistic": 19.0,
+        "p_raw": 0.12939453125,
+        "mean_gain": 0.02656182119,
+        "median_gain": 0.0310097783805,
+        "estimated_service_s_saved_per_case": -19.657342433166807,
+        "estimated_service_fraction_saved": -295.6413688090954,
+        "archived_generation_s_saved_per_case": -19.201363491504534,
+        "p_holm": 0.375
+      },
+      "optimal_seam": {
+        "n_cases": 12,
+        "n_nonzero": 8,
+        "wins": 5,
+        "ties": 4,
+        "losses": 3,
+        "statistic": 16.0,
+        "p_raw": 0.84375,
+        "mean_gain": -0.01758440087233333,
+        "median_gain": 0.0,
+        "estimated_service_s_saved_per_case": -19.539965608165833,
+        "estimated_service_fraction_saved": -106.27209379334175,
+        "archived_generation_s_saved_per_case": -19.08398666650356,
+        "p_holm": 0.84375
+      },
+      "sdxl25": {
+        "n_cases": 12,
+        "n_nonzero": 4,
+        "wins": 4,
+        "ties": 8,
+        "losses": 0,
+        "statistic": 0.0,
+        "p_raw": 0.125,
+        "mean_gain": 0.037661793020833334,
+        "median_gain": 0.0,
+        "estimated_service_s_saved_per_case": 9.365044609334156,
+        "estimated_service_fraction_saved": 0.32194589136864243,
+        "archived_generation_s_saved_per_case": 9.637156225994218,
+        "p_holm": 0.375
+      },
+      "gpt26": {
+        "n_cases": 12,
+        "n_nonzero": 12,
+        "wins": 3,
+        "ties": 0,
+        "losses": 9,
+        "statistic": 17.0,
+        "p_raw": 0.09228515625,
+        "mean_gain": -0.06139678104466667,
+        "median_gain": -0.09948760271099999,
+        "estimated_service_s_saved_per_case": 77.85026923350827,
+        "estimated_service_fraction_saved": 0.7978579100889318,
+        "archived_generation_s_saved_per_case": 78.12238085016833,
+        "p_holm": 0.369140625
+      }
+    },
+    "hybrid_auto": {
+      "poisson": {
+        "n_cases": 12,
+        "n_nonzero": 12,
+        "wins": 10,
+        "ties": 0,
+        "losses": 2,
+        "statistic": 9.0,
+        "p_raw": 0.01611328125,
+        "mean_gain": 0.07565371661133334,
+        "median_gain": 0.0785042252395,
+        "estimated_service_s_saved_per_case": -66.18107892000576,
+        "estimated_service_fraction_saved": -995.346386608233,
+        "archived_generation_s_saved_per_case": -65.7250999783435,
+        "p_holm": 0.04833984375
+      },
+      "optimal_seam": {
+        "n_cases": 12,
+        "n_nonzero": 8,
+        "wins": 6,
+        "ties": 4,
+        "losses": 2,
+        "statistic": 10.0,
+        "p_raw": 0.3125,
+        "mean_gain": 0.031507494549,
+        "median_gain": 0.0145573318005,
+        "estimated_service_s_saved_per_case": -66.06370209500479,
+        "estimated_service_fraction_saved": -359.30093666294607,
+        "archived_generation_s_saved_per_case": -65.60772315334252,
+        "p_holm": 0.625
+      },
+      "sdxl25": {
+        "n_cases": 12,
+        "n_nonzero": 9,
+        "wins": 9,
+        "ties": 3,
+        "losses": 0,
+        "statistic": 0.0,
+        "p_raw": 0.00390625,
+        "mean_gain": 0.08675368844216667,
+        "median_gain": 0.09948760271099999,
+        "estimated_service_s_saved_per_case": -37.15869187750479,
+        "estimated_service_fraction_saved": -1.2774192411931902,
+        "archived_generation_s_saved_per_case": -36.88658026084474,
+        "p_holm": 0.015625
+      },
+      "gpt26": {
+        "n_cases": 12,
+        "n_nonzero": 7,
+        "wins": 3,
+        "ties": 5,
+        "losses": 4,
+        "statistic": 10.0,
+        "p_raw": 0.578125,
+        "mean_gain": -0.01230488562333333,
+        "median_gain": 0.0,
+        "estimated_service_s_saved_per_case": 31.326532746669315,
+        "estimated_service_fraction_saved": 0.32105376376568917,
+        "archived_generation_s_saved_per_case": 31.59864436332937,
+        "p_holm": 0.625
+      }
+    }
+  },
+  "hybrid_lower_mean_lpips_than_every_single": false,
+  "real_8": {
+    "mean_fraction_of_frozen_band": 0.22535671502019144,
+    "min_fraction": 0.0,
+    "max_fraction": 0.853680350594759,
+    "pooled_fraction": 0.19856741318342552,
+    "hybrid_routes": {
+      "SKIP_KEEP_SEAM": 2,
+      "CLOUD_GPT26": 2,
+      "LOCAL_SDXL": 4
+    },
+    "quality_note": "No independent defect annotations; footprints are proposals, not measured localization accuracy."
+  }
+}

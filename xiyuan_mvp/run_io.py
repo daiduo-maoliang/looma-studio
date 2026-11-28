@@ -12,6 +12,8 @@ import numpy as np
 from .image_io import read_image, write_image
 from .types import MaskResult, RegistrationResult, StitchResult
 
+_PAIR_KEYS = ("router_warped_a", "router_warped_b", "router_pair_valid")
+
 
 def sha256(path: str | Path) -> str:
     h = hashlib.sha256()
@@ -53,6 +55,17 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
     }
     if result.poisson_image is not None:
         images["06_poisson"] = result.poisson_image
+    if result.router_source_pair is not None:
+        images.update(zip(_PAIR_KEYS, result.router_source_pair, strict=True))
+    else:
+        for name in _PAIR_KEYS:
+            (output / f"{name}.png").unlink(missing_ok=True)
+    for name, image in (("defect_overlay", result.defect_overlay),
+                        ("auto_repair_mask", result.auto_repair_mask)):
+        if image is not None:
+            images[name] = image
+        else:
+            (output / f"{name}.png").unlink(missing_ok=True)
     if result.seam_mask is not None:
         images["05_ownership_seam"] = result.seam_mask
     else:
@@ -77,6 +90,12 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
         filename = name + ".png"
         write_image(output / filename, image)
         artifacts[name] = {"file": filename, "sha256": sha256(output / filename)}
+    heatfile = output / "defect_heatmap.npy"
+    if result.defect_heatmap is not None:
+        np.save(heatfile, result.defect_heatmap, allow_pickle=False)
+        artifacts["defect_heatmap"] = {"file": heatfile.name, "sha256": sha256(heatfile)}
+    else:
+        heatfile.unlink(missing_ok=True)
     report = {
         "schema_version": 1, "status": "success", "created_utc": datetime.now(timezone.utc).isoformat(),
         "metrics": result.metrics, "config": config, "environment": environment(),
@@ -108,12 +127,15 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
     if report.get("status") != "success" or report.get("schema_version") != 1:
         raise ValueError("只支持本程序保存的成功运行记录。")
     root = path.parent.resolve()
-    def get(name, gray=False):
+    def checked_path(name):
         artifact = report["artifacts"][name]
         item = (root / artifact["file"]).resolve()
         if not item.is_relative_to(root) or sha256(item) != artifact["sha256"]:
             raise ValueError(f"结果文件路径或校验值异常：{name}")
-        image = read_image(item)
+        return item
+
+    def get(name, gray=False):
+        image = read_image(checked_path(name))
         return image[:, :, 0] if gray else image
     reg = RegistrationResult(
         get("input_a"), get("input_b"), get("02_warped_a"), get("03_warped_b"),
@@ -139,4 +161,22 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
     # Old two-image and incremental archives predate the all-camera seam map.
     line_key = next((k for k in ("combined_seam_mask", "05_ownership_seam") if k in report["artifacts"]), None)
     line = get(line_key, True) if line_key else None
-    return StitchResult(traditional, final, reg, mask, report["metrics"], poisson, region, sources, initial, line), report
+    heat = overlay = auto_mask = None
+    if "defect_heatmap" in report["artifacts"]:
+        heat = np.load(checked_path("defect_heatmap"), allow_pickle=False)
+        if (heat.dtype != np.float32 or heat.shape != traditional.shape[:2]
+                or not np.isfinite(heat).all() or heat.min() < 0 or heat.max() > 1):
+            raise ValueError("损坏的缺陷热力图。")
+    if "defect_overlay" in report["artifacts"]:
+        overlay = get("defect_overlay")
+    if "auto_repair_mask" in report["artifacts"]:
+        auto_mask = get("auto_repair_mask", True)
+    pair = None
+    if any(k in report["artifacts"] for k in _PAIR_KEYS):
+        if not all(k in report["artifacts"] for k in _PAIR_KEYS):
+            raise ValueError("缺少配准源图或其有效掩膜。")
+        pair = (get(_PAIR_KEYS[0]), get(_PAIR_KEYS[1]), get(_PAIR_KEYS[2], True))
+        if any(v.shape[:2] != traditional.shape[:2] for v in pair):
+            raise ValueError("配准源图与拼接画布尺寸不同。")
+    return StitchResult(traditional, final, reg, mask, report["metrics"], poisson, region, sources,
+                        initial, line, heat, overlay, auto_mask, pair), report

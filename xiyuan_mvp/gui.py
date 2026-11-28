@@ -504,6 +504,11 @@ class MainWindow(QMainWindow):
         self.settings_form = form
         self.mode = QComboBox()
         self.repair_engine = QComboBox()
+        self.auto_router = QCheckBox("全自动智能路由（推荐）")
+        self.auto_router.setToolTip("在避障切缝上定位缺陷；无缺陷跳过，有缺陷才修补。")
+        self.router_policy = QComboBox()
+        self.router_policy.addItem("端云分级（云端需单次确认）", "hybrid_auto")
+        self.router_policy.addItem("纯离线 · SDXL", "local_only")
         self.repair_engine.addItem('本地轻量扩散 (SD1.5 + ControlNet + LCM 8步 · 离线 4GB 显存)', 'diffusion')
         self.repair_engine.addItem('本地高精扩散 (SDXL Inpainting 1024px · 8GB Offload)', 'sdxl_inpaint')
         self.repair_engine.addItem('云端高精语义重绘 (GPT-Image-2.6 · 1:1 裁窗 + 色度锚定 + 像素锁)', 'cloud')
@@ -594,6 +599,9 @@ class MainWindow(QMainWindow):
         form.addRow(self.refinement)
         form.addRow("AI 混合比例", self.ai_opacity)
         form.addRow(self.ai_boundary_guard)
+        form.insertRow(0, self.auto_router)
+        form.insertRow(1, "智能路由策略", self.router_policy)
+        self.auto_router.toggled.connect(self._auto_router_changed)
         self.repair_engine.currentIndexChanged.connect(self._engine_changed)
         self.hybrid_policy.currentIndexChanged.connect(self._hybrid_policy_changed)
         controls.addWidget(self.settings_group)
@@ -678,6 +686,11 @@ class MainWindow(QMainWindow):
         canvas_layout = QVBoxLayout(canvas)
         canvas_layout.setContentsMargins(4, 0, 0, 0)
         compare_bar = QHBoxLayout()
+        self.defect_view = ImageView()
+        self.defect_preview = QCheckBox("缺陷热力图叠加")
+        self.defect_preview.setToolTip("配准时扫描；切换只影响预览，不会更改底图或最终结果。")
+        self.defect_preview.toggled.connect(self._show_defect_overlay)
+        compare_bar.addWidget(self.defect_preview)
         self.comparison_toggle = QCheckBox("滑块对比模式")
         self.comparison_toggle.setObjectName("featureCheck")
         self.comparison_baseline = QComboBox()
@@ -809,6 +822,12 @@ class MainWindow(QMainWindow):
 
     def _load_controls(self):
         ai = self.config["inpainting"]
+        router = self.config.get("auto_router", {})
+        self.auto_router.blockSignals(True)
+        self.auto_router.setChecked(router.get("enabled", False))
+        self.auto_router.blockSignals(False)
+        self.router_policy.setCurrentIndex(max(0, self.router_policy.findData(router.get("policy", "hybrid_auto"))))
+        self.defect_preview.setChecked(router.get("preview_overlay", False))
         self.multi_projection.blockSignals(True)
         projection = self.config.get("multi_stitch", {}).get("projection", "auto")
         self.multi_projection.setCurrentIndex(max(0, self.multi_projection.findData(projection)))
@@ -822,7 +841,8 @@ class MainWindow(QMainWindow):
         if self.fusion_mode.findData(fusion) < 0:
             self.fusion_mode.addItem(f"导入方案 · {fusion}", fusion)
         self.fusion_mode.blockSignals(True)
-        self.fusion_mode.setCurrentIndex(self.fusion_mode.findData(fusion))
+        self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband" if self.auto_router.isChecked() else fusion))
+        self.fusion_mode.setEnabled(not self.auto_router.isChecked())
         self.fusion_mode.blockSignals(False)
         self.repair_engine.blockSignals(True)
         self.protect_detail.setChecked(self.config.get('neural_alignment',{}).get('preserve_detail',True))
@@ -857,31 +877,59 @@ class MainWindow(QMainWindow):
         self._update_engine_controls()
 
     def _update_engine_controls(self):
-        engine = self.repair_engine.currentData()
+        automatic = self.auto_router.isChecked()
+        engine = "auto_router" if automatic else self.repair_engine.currentData()
+        self.repair_engine.setEnabled(not automatic)
+        self.settings_form.setRowVisible(self.router_policy, automatic)
         diffusion = engine in ('diffusion', 'hybrid')
         self.repair_engine.setToolTip(self.repair_engine.currentText())
         self.engine_hint.setText({
+            "auto_router": "先扫描再决定：保留底图 / 本地 SDXL / 经确认的云端修补。候选劣化时自动回退。",
             "diffusion": "离线预设 · SD1.5 / ControlNet / LCM 8 步。切换 Tile 或 Canny，可开启边界保护。",
             "sdxl_inpaint": "离线 SDXL · 1024 × 1024 方窗，Lab 锚定、多频段贴回、保护区像素锁。默认 CPU Offload 和 VAE 分块。",
             "cloud": "在线选项 · GPT-Image-2.6。仅提交 1:1 局部裁窗；色度锚定，蒙版外像素锁定。单次确认后才发送。",
             "neural_alignment": "本机 RAFT · 从两张输入估计局部光流，不生成新纹理。",
             "hybrid": "兼容模式 · RAFT 校正后，按策略决定是否运行扩散。",
         }[engine])
-        for control in (self.sdxl_model_path, self.sdxl_use_lcm):
-            control.setEnabled(engine == "sdxl_inpaint")
-            self.settings_form.setRowVisible(control, engine == "sdxl_inpaint")
+        for control, active in ((self.sdxl_model_path, engine in ("sdxl_inpaint", "auto_router")),
+                                (self.sdxl_use_lcm, engine == "sdxl_inpaint")):
+            control.setEnabled(active)
+            self.settings_form.setRowVisible(control, active)
         self.protect_detail.setEnabled(engine in ('neural_alignment','hybrid'))
         for control in (self.controlnet,self.controlnet_mask_mode,self.mode,self.steps,self.seed,self.strength,self.patch_size,self.patch_layout,
                         self.prompt,self.model_path,self.allow_cpu,self.use_lcm,self.ai_opacity,self.ai_boundary_guard):
             control.setEnabled(diffusion)
             self.settings_form.setRowVisible(control, diffusion)
-        hybrid = self.repair_engine.currentData() == 'hybrid'
+        hybrid = engine == 'hybrid'
         self.hybrid_policy.setEnabled(hybrid)
         self.settings_form.setRowVisible(self.protect_detail, self.protect_detail.isEnabled())
         self.settings_form.setRowVisible(self.hybrid_policy, hybrid)
         self.settings_form.setRowVisible(self.hybrid_min_residual, hybrid)
         self.hybrid_min_residual.setEnabled(hybrid and self.hybrid_policy.currentData() == 'on_structural_gain')
         self._update_controlnet_mask_control()
+
+    def _auto_router_changed(self, enabled):
+        if enabled:
+            self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband"))
+        if self.result is not None:
+            self._sequence_reordered()
+        self.fusion_mode.setEnabled(not enabled)
+        self._update_engine_controls()
+
+    def _show_defect_overlay(self):
+        overlay = getattr(self.result, "defect_overlay", None)
+        idx = self.tabs.indexOf(self.defect_view)
+        if self.defect_preview.isChecked() and overlay is not None:
+            self.defect_view.set_image(overlay)
+            if idx < 0:
+                self.tabs.addTab(self.defect_view, "缺陷热力图")
+            self.tabs.setCurrentWidget(self.defect_view)
+        else:
+            if idx >= 0:
+                self.tabs.removeTab(idx)
+                self.defect_view.set_image(None)
+            if self.result is not None and self.defect_preview.isChecked():
+                self.status_label.setText("当前记录没有缺陷扫描，请重新配准以生成热力图。")
 
     def _update_controlnet_mask_control(self):
         self.controlnet_mask_mode.setEnabled(
@@ -968,6 +1016,9 @@ class MainWindow(QMainWindow):
         )
 
     def _sync_config(self):
+        self.config["auto_router"].update(enabled=self.auto_router.isChecked(),
+                                          policy=self.router_policy.currentData(),
+                                          preview_overlay=self.defect_preview.isChecked())
         if self.sequence_list.count() >= 3:
             self.config.setdefault("multi_stitch", {})["projection"] = self.multi_projection.currentData()
         self.config["inpainting"].update(
@@ -982,7 +1033,7 @@ class MainWindow(QMainWindow):
             hybrid_min_residual_error=self.hybrid_min_residual.value(),
             guidance_scale=1.0 if self.use_lcm.isChecked() else 4.0,
         )
-        if self.repair_engine.currentData() == "sdxl_inpaint":
+        if self.repair_engine.currentData() == "sdxl_inpaint" or self.auto_router.isChecked():
             self.config["inpainting"]["local_files_only"] = True
             self.config["inpainting"].setdefault("sdxl", {}).update(
                 model_id=self.sdxl_model_path.text().strip(), use_lcm=self.sdxl_use_lcm.isChecked())
@@ -1043,6 +1094,7 @@ class MainWindow(QMainWindow):
 
     def _sequence_reordered(self,*args):
         self.result=None
+        self._show_defect_overlay()
         self.last_output=None
         for view in (self.traditional_view,self.poisson_view,self.initial_view,self.mask_view,self.final_view):
             view.set_image(None)
@@ -1060,6 +1112,7 @@ class MainWindow(QMainWindow):
                 self.image_b_path = str(path)
                 self.source_b_view.set_image(image)
             self.result = None
+            self._show_defect_overlay()
             for view in (self.traditional_view, self.poisson_view, self.initial_view, self.mask_view, self.final_view):
                 view.set_image(None)
             self.last_output = None
@@ -1093,7 +1146,8 @@ class MainWindow(QMainWindow):
         self.quick_export_button.setEnabled(not busy and self.result is not None)
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
-        self.fusion_mode.setEnabled(not busy)
+        self.fusion_mode.setEnabled(not busy and not self.auto_router.isChecked())
+        self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
         self.comparison_toggle.setEnabled(self.result is not None)
         self.comparison_baseline.setEnabled(self.result is not None and self.comparison_toggle.isChecked())
@@ -1116,18 +1170,31 @@ class MainWindow(QMainWindow):
             self._sync_config()
             cloud_confirmed = False
             custom = self.mask_view.mask if use_ai else None
-            if use_ai and (custom is None or not np.any(custom)):
+            automatic = self.auto_router.isChecked()
+            if automatic and custom is not None and np.array_equal(custom, self.result.mask.binary_mask):
+                custom = None  # Unedited preview: rescan, don't mistake a SKIP for a manual ROI.
+            if use_ai and not automatic and (custom is None or not np.any(custom)):
                 raise ValueError("接缝区域为空，请绘制或重新生成自动区域。")
-            if use_ai and self.repair_engine.currentData() == "cloud":
-                if not cloud_available():
+            direct_cloud = not automatic and self.repair_engine.currentData() == "cloud"
+            routed_cloud = (use_ai and automatic and self.router_policy.currentData() == "hybrid_auto"
+                            and self.result.metrics.get("auto_router_hybrid_if_authorized",
+                                                        self.result.metrics.get("auto_router_decision")) == "CLOUD_GPT26"
+                            and (custom is None or bool(np.any(custom & self.result.auto_repair_mask))))
+            if use_ai and (direct_cloud or routed_cloud):
+                available = cloud_available()
+                if direct_cloud and not available:
                     self.status_label.setText("云端未就绪：缺少项目服务商配置或 API Key。请配置本机凭据，或选择本地引擎。")
                     return
-                answer = QMessageBox.question(self, "单次云端修复", "将局部裁窗和接缝蒙版发送给项目图像服务，可能产生费用。是否继续？",
-                                              QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-                if answer != QMessageBox.Yes:
-                    self.status_label.setText("已取消云端修复，未发送图片。")
-                    return
-                cloud_confirmed = True
+                if available:
+                    msg = "将局部裁窗和接缝蒙版发送给项目图像服务，可能产生费用。是否继续？"
+                    if automatic:
+                        msg += "\n选择「否」将改用本地 SDXL，不发送图片。"
+                    answer = QMessageBox.question(self, "单次云端修复", msg,
+                                                  QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                    if answer != QMessageBox.Yes and direct_cloud:
+                        self.status_label.setText("已取消云端修复，未发送图片。")
+                        return
+                    cloud_confirmed = answer == QMessageBox.Yes
             self.last_output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             self._set_busy(True)
             self.progress_bar.setValue(0)
@@ -1226,6 +1293,8 @@ class MainWindow(QMainWindow):
         if result.metrics.get("repair_engine") == "cloud" and result.metrics.get("cloud_repair"):
             locked = result.metrics["cloud_repair"]["protected_changed_pixels"]
             self.status_label.setText(self.status_label.text() + f" · 云端重绘完成 · 保护区变化 {locked} px")
+        elif result.metrics.get("auto_router_fallback") == "sdxl_unavailable_kept_base":
+            self.status_label.setText(self.status_label.text() + " · 本地模型或 CUDA 不可用，已保留避障底图")
         elif result.metrics.get("repair_engine") == "sdxl_inpaint":
             locked = result.metrics["protected_changed_pixels"]
             self.status_label.setText(self.status_label.text() + f" · 本地 SDXL 1024px · 保护区变化 {locked} px")
@@ -1247,6 +1316,15 @@ class MainWindow(QMainWindow):
             if risks:
                 self.log.appendPlainText(text)
         self.progress_bar.setValue(100)
+        if "auto_router_decision" in result.metrics:
+            self.status_label.setText(self.status_label.text() + f" · 智能路由：{result.metrics['auto_router_decision']}")
+            support = result.metrics.get("auto_router_persistence", {})
+            if "confirmed_fraction" in support:
+                self.status_label.setText(self.status_label.text() + f" · 持续异常窗占比 {support['confirmed_fraction']:.0%}")
+            guard = result.metrics.get("auto_router_guard", {})
+            if guard and not guard["accepted"]:
+                self.status_label.setText(self.status_label.text() + " · 二次质检已回退底图")
+        self._show_defect_overlay()
         if self.last_output:
             self.log.appendPlainText(f"运行记录：{self.last_output.resolve()}")
 
@@ -1258,6 +1336,10 @@ class MainWindow(QMainWindow):
     def _reset_mask(self):
         if self.result:
             self._sync_config()
+            if self.auto_router.isChecked() and self.result.auto_repair_mask is not None:
+                self.mask_view.set_image(self.initial_view._image, self.result.auto_repair_mask,
+                                         shared_pixmap=self.initial_view._image_item.pixmap())
+                return
             if self.result.seam_mask is not None:
                 allowed = self.result.repair_region if self.result.repair_region is not None else self.result.registration.overlap_mask
                 mask = repair_mask_from_line(self.result.seam_mask, allowed, self.config["mask"], "optimal_multiband")
@@ -1349,7 +1431,7 @@ class MainWindow(QMainWindow):
     def _export_job(self):
         if self.result is None:
             return
-        if self.repair_engine.currentData() == "cloud":
+        if not self.auto_router.isChecked() and self.repair_engine.currentData() == "cloud":
             self.status_label.setText("GPU 任务仅接受本地引擎，请切换至本地扩散后导出。")
             return
         path, _ = QFileDialog.getSaveFileName(self, "导出 GPU 任务", "xiyuan-job.zip", "ZIP (*.zip)")
@@ -1361,6 +1443,9 @@ class MainWindow(QMainWindow):
             if mask is None or not np.any(mask):
                 raise ValueError("请先选择需要修复的接缝区域。")
             config = deepcopy(self.config)
+            if config["auto_router"]["enabled"]:
+                config["auto_router"]["policy"] = "local_only"
+                config["inpainting"]["engine"] = "sdxl_inpaint"
             config["inpainting"].update(device="cuda", allow_cpu=False)
             # A local Windows model path is not usable on a hosted Linux runtime.
             if Path(config["inpainting"]["model_id"]).exists():
