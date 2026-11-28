@@ -1,3 +1,9 @@
+# Enabling either kernel selects optimal ownership + Laplacian blending.
+perf_engine:
+  fast_hierarchical_seam: false
+  tiled_multiband: false
+  detail_enhance_warped: false
+
 registration:
   max_feature_size: 1600
   ratio_test: 0.75

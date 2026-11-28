@@ -10,7 +10,7 @@ import numpy as np
 
 from .blending import blend_generated_patch, feather_blend, poisson_blend
 from .ai_guard import apply_ai_guard
-from .config import load_config, validate_config
+from .config import active_perf_flags, load_config, validate_config
 from .errors import CancelledError, InpaintingUnavailableError, StitchError
 from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
@@ -89,6 +89,10 @@ class StitchPipeline:
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
+        perf = self.config.get("perf_engine", {})
+        flags = active_perf_flags(perf)
+        if prepared is not None and prepared.metrics.get("perf_engine_flags", []) != flags:
+            raise StitchError("分块、切缝或细节增强设置已更改，请重新生成拼接底图。")
         requested = self.config["registration"].get("warp_mode", "homography")
         if (prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2
                 and requested != prepared.metrics.get("warp_mode_requested", "homography")):
@@ -114,6 +118,8 @@ class StitchPipeline:
             poisson = prepared.poisson_image
             timings = {k: v for k, v in prepared.metrics.items() if k in (
                 "registration_seconds", "feather_seconds", "poisson_seconds")}
+        if flags:
+            timings["perf_engine_flags"] = flags
         self._notify(progress, "生成接缝区域", 60)
         if comparison_homography_b_to_a is not None:
             timings["registration_divergence"] = check_registration_divergence(
@@ -130,32 +136,42 @@ class StitchPipeline:
         seam_line = prepared.seam_mask if prepared is not None else None
         # Auto repairs are always measured against a content-aware ownership cut,
         # even when switching from a previously prepared feather/Poisson result.
-        needs_cut = auto and (prepared is None or
-                               (prepared.metrics.get("sequence_count", 2) <= 2 and
-                                (seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband")))
+        force_optimal = perf.get("fast_hierarchical_seam") or perf.get("tiled_multiband")
+        clear_config = self.config.get("clear_fusion", {})
+        if prepared is None:
+            needs_cut = auto or force_optimal or (clear_config.get("enabled") and
+                                                  clear_config.get("mode") == "optimal_multiband")
+        else:
+            needs_cut = (auto and prepared.metrics.get("sequence_count", 2) <= 2 and
+                         (seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband"))
         if needs_cut:
             from .clear_fusion import fuse_optimal
-            self._notify(progress, "计算智能路由的避障切缝底图", 60)
-            repair_base, seam_line, clear_metrics = fuse_optimal(registration, self.config["clear_fusion"])
+            self._notify(progress, "计算避障切缝底图", 60)
+            # Preserve the two-argument fusion hook when no new options are active.
+            kwargs = {"perf": perf} if flags else {}
+            repair_base, seam_line, clear_metrics = fuse_optimal(registration, clear_config, **kwargs)
             refinement_metrics = {"clear_" + k: v for k, v in clear_metrics.items()}
             refinement_metrics["clear_fusion_enabled"] = True
         elif prepared is not None:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
-        elif self.config.get('clear_fusion',{}).get('enabled',False):
-            from .clear_fusion import fuse, fuse_optimal
-            clear_config = self.config['clear_fusion']
-            if clear_config.get("mode") == "optimal_multiband":
-                self._notify(progress, '计算避障切缝并融合多频段', 60)
-                repair_base, seam_line, clear_metrics = fuse_optimal(registration, clear_config)
-            else:
-                self._notify(progress,'比较原图清晰度并融合纹理',60)
-                repair_base,clear_metrics=fuse(registration,clear_config)
+        elif clear_config.get('enabled',False):
+            from .clear_fusion import fuse
+            self._notify(progress,'比较原图清晰度并融合纹理',60)
+            repair_base,clear_metrics=fuse(registration,clear_config)
             refinement_metrics={**{'clear_'+k:v for k,v in clear_metrics.items()},'clear_fusion_enabled':True}
         elif self.config.get("refinement",{}).get("enabled",False):
             repair_base,mask_registration,refinement_metrics=prepare_structural_base(registration,self.config["refinement"])
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
+        if perf.get("detail_enhance_warped") and prepared is None and seam_line is None:
+            # Without hard ownership we cannot tell which overlap samples came
+            # from A. Conservatively lock its whole support, enhancing only B\A.
+            from .seam_detail_enhancer import enhance_warped_overlap_detail
+            anchor = mask_registration.mask_a != 0
+            warped = (mask_registration.mask_b != 0) & ~anchor
+            repair_base, refinement_metrics["clear_detail"] = enhance_warped_overlap_detail(
+                repair_base, anchor, warped, mask_registration.overlap_mask, return_info=True)
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
         if prepared is not None and not needs_cut:
             mask_result = prepared.mask
