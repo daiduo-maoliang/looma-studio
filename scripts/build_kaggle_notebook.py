@@ -17,6 +17,13 @@ SOURCE_FILES = (
     "xiyuan_mvp/seam_mask.py", "xiyuan_mvp/blending.py", "xiyuan_mvp/inpainting.py",
     "xiyuan_mvp/refinement.py", "xiyuan_mvp/loftr.py",
     "xiyuan_mvp/neural_alignment.py", "xiyuan_mvp/structural_repair.py", "xiyuan_mvp/tiled_inpainting.py",
+    # Optional two-plane and motion-aware workflows. Include their local CPU/
+    # SDXL dependencies, never the desktop provider profile or credentials.
+    "xiyuan_mvp/layered_parallax.py", "xiyuan_mvp/apap_registration.py",
+    "xiyuan_mvp/dynamic_ghost_cleaner.py", "xiyuan_mvp/optimal_seam.py", "xiyuan_mvp/multiband.py",
+    "xiyuan_mvp/cloud_seam_repair.py", "xiyuan_mvp/seam_attachment.py", "xiyuan_mvp/seam_flatfield.py",
+    "xiyuan_mvp/outpaint_borders.py", "xiyuan_mvp/outpaint_alignment.py", "xiyuan_mvp/sdxl_inpainting.py",
+    "xiyuan_mvp/local_gpu_runtime.py",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
     "scripts/generate_demo_pair.py", "scripts/kaggle_smoke.py",
 )

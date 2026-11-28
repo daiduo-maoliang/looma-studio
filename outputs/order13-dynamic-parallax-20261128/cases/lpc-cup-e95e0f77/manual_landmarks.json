@@ -1,0 +1,93 @@
+{
+  "id": "lpc-cup-e95e0f77",
+  "protocol": "Manually picked on raw A/B images with nearest-neighbor zoom and native coordinate grids. No fitted labels, transforms, projected points or panoramas viewed. Small nonrandom diagnostic set, not a RANSAC score.",
+  "coordinates": "Native (x,y), zero-based, top-left origin, pixel-center convention.",
+  "limitations": "Approximate manual localization. Shared light fixtures yield correlated points. Cap summit is mildly viewpoint-dependent.",
+  "source_wh": [
+    [
+      600,
+      400
+    ],
+    [
+      600,
+      400
+    ]
+  ],
+  "source_sha256": [
+    "c3185edbf32e574e31ae3b06b6b91aa43236c098002aaa8c1e60e69605fb6254",
+    "f5732d52bcb8eb0ecba50911118ec656f68a53b18a70cbbd7145d378245a961f"
+  ],
+  "points": [
+    {
+      "id": "F1",
+      "plane": "foreground",
+      "description": "Cup rim, rightmost bright tip",
+      "a_xy": [
+        42,
+        223
+      ],
+      "b_xy": [
+        236,
+        219
+      ],
+      "visual_tolerance_px": 1.5
+    },
+    {
+      "id": "F2",
+      "plane": "foreground",
+      "description": "Lower-right cup wall meets tabletop",
+      "a_xy": [
+        36,
+        262
+      ],
+      "b_xy": [
+        230,
+        258
+      ],
+      "visual_tolerance_px": 2.0
+    },
+    {
+      "id": "B1",
+      "plane": "background",
+      "description": "White circular wall fitting, bright center",
+      "a_xy": [
+        320,
+        188
+      ],
+      "b_xy": [
+        369,
+        185
+      ],
+      "visual_tolerance_px": 2.0
+    },
+    {
+      "id": "B2",
+      "plane": "background",
+      "description": "Far right tip of bright horizontal interior light",
+      "a_xy": [
+        503,
+        139
+      ],
+      "b_xy": [
+        557,
+        135
+      ],
+      "visual_tolerance_px": 1.5
+    },
+    {
+      "id": "B3",
+      "plane": "background",
+      "description": "Far left tip of same light",
+      "a_xy": [
+        441,
+        139
+      ],
+      "b_xy": [
+        491,
+        135
+      ],
+      "visual_tolerance_px": 1.5
+    }
+  ],
+  "figure": "figures/lpc-cup-e95e0f77_manual_landmarks.jpg"
+}

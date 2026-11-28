@@ -37,9 +37,19 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         'import xiyuan_mvp.neural_alignment, xiyuan_mvp.structural_repair, xiyuan_mvp.tiled_inpainting; '
         'from xiyuan_mvp.pipeline import StitchPipeline; '
         "r=StitchPipeline().run('data/demo_a.png','data/demo_b.png'); "
-        "assert r.metrics['inliers'] >= 8; print('STANDALONE_OK')"
+        "assert r.metrics['inliers'] >= 8; "
+        "from xiyuan_mvp.config import load_config; c=load_config(); "
+        "c['registration']['warp_mode']='layered_parallax'; "
+        "c['dynamic_ghost']['motion_aware_seam']=True; "
+        "p=StitchPipeline(c); r=p.run('data/demo_a.png','data/demo_b.png'); "
+        "assert r.metrics['clear_motion_aware']; "
+        "import numpy as np; m=np.zeros(r.final_image.shape[:2],np.uint8); m[45:60,70:85]=1; "
+        "r=p.erase_clone(r,m); assert not r.metrics['dynamic_clone']['protected_changed_pixels']; "
+        "print('STANDALONE_OK')"
     )
-    result = subprocess.run([sys.executable, '-I', '-c', code, str(tmp_path)],
-                            cwd=tmp_path, capture_output=True, text=True, timeout=30)
+    # Isolated mode ignores PYTHONUTF8. Use the same explicit encoding on
+    # both ends of the pipe, including when the sandbox path is non-ASCII.
+    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', code, str(tmp_path)],
+                            cwd=tmp_path, capture_output=True, encoding='utf-8', timeout=30)
     assert result.returncode == 0, result.stderr
     assert 'STANDALONE_OK' in result.stdout

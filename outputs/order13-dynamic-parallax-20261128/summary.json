@@ -1,0 +1,383 @@
+{
+  "order": 13,
+  "units": {
+    "geometry": "native A px",
+    "protected_changed_pixels": "native canvas pixels"
+  },
+  "overview": "dynamic_parallax_4_overview.png",
+  "cases": [
+    {
+      "id": "openpano-example-data-myself-3780a5b9",
+      "kind": "dynamic",
+      "width": 2134,
+      "height": 1170,
+      "engine": "cloud_gpt26",
+      "legacy_source": "06_initial.png (archived 0.5.1 clear fusion)",
+      "detection": {
+        "detect_wh": [
+          1400,
+          768
+        ],
+        "candidate_count": 8,
+        "touching_single_side": 4
+      },
+      "motion_pixels": 63510,
+      "seam_in_motion_px": 7,
+      "reviewed_mask_source": "native pose/shadow polygons + 6px safety dilation",
+      "edit_mask_px": 37297,
+      "editable_changed_pixels": 37288,
+      "protected_changed_pixels": 0,
+      "observed_reference_px": 32470,
+      "archived_roi_mae": 14.038435478903603,
+      "seam_roi_mae": 41.058433425726314,
+      "final_roi_mae": 23.36296068165486,
+      "erase_audit": {
+        "engine": "cloud_gpt26",
+        "cached": false,
+        "window": {
+          "xyxy": [
+            795,
+            420,
+            1563,
+            1188
+          ],
+          "side": 768,
+          "valid_xyxy": [
+            795,
+            420,
+            1563,
+            1170
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            18
+          ]
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 37288,
+        "editable_pixels": 37297,
+        "request_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 40665,
+          "radius_px": 24,
+          "gain": [
+            0.9510103356342338,
+            0.85,
+            0.8592888717098213
+          ],
+          "mean_delta_lab": [
+            -0.5218246949638043,
+            3.7364487274068594,
+            -3.2605154155908025
+          ]
+        }
+      },
+      "retained_pose_changed_px": 0,
+      "edit_outside_overlap_px": 4827,
+      "reference_note": "MAE vs warped A only inside valid measured overlap. Not pixel-perfect ground truth for B.",
+      "identity_protocol": "Reviewer-selected right pose and cast shadow; untouched left pose.",
+      "source_baseline_hash": "fce417440abcd4374e3beb1eaf6e26b05d20f12619ac50bd15726a701f0ff919",
+      "figure": "figures/openpano-example-data-myself-3780a5b9.png",
+      "requested_model": "gpt-image-2.6-sunburst",
+      "protected_sha256_bgr_before": "f58742301b4eca2fd44a3e31e358af7643c7709d303e026c7c0f032619dcdb52",
+      "protected_sha256_bgr_after": "f58742301b4eca2fd44a3e31e358af7643c7709d303e026c7c0f032619dcdb52",
+      "protected_pixels": 2459483,
+      "protected_hash_protocol": "Uncompressed BGR triplets, row-major, clone_mask==0, full native canvas.",
+      "native_detection_profile": {
+        "input_wh": [
+          2134,
+          1170
+        ],
+        "detections": 7,
+        "analysis_s": 0.652,
+        "resident_before_bytes": 65024000,
+        "process_peak_bytes": 162410496,
+        "peak_before_bytes": 69185536,
+        "scope": "Fresh process; native inputs loaded; measured detect_moving_objects only, no cloud or seam. Peak includes interpreter and inputs."
+      },
+      "identity_review": {
+        "protocol": "Manual review in registered source and three-panel output; count only selected foreground identity, not bystanders; not an automatic people counter.",
+        "tracked_subject": "foreground athlete",
+        "archived_intact": 1,
+        "archived_ghosts": 1,
+        "seam_intact": 2,
+        "seam_partial": 0,
+        "final_intact": 1,
+        "final_partial_or_ghost": 0
+      },
+      "mask_review": "cases/openpano-example-data-myself-3780a5b9/mask_review.png"
+    },
+    {
+      "id": "ges-ges-22-wandaindoor-1-e6cdae8f",
+      "kind": "dynamic",
+      "width": 3801,
+      "height": 4999,
+      "engine": "registered_pose_and_background_B",
+      "legacy_source": "06_initial.png (archived 0.5.1 clear fusion)",
+      "detection": {
+        "detect_wh": [
+          1064,
+          1400
+        ],
+        "candidate_count": 27,
+        "touching_single_side": 20
+      },
+      "motion_pixels": 1277279,
+      "seam_in_motion_px": 1695,
+      "reviewed_mask_source": "Lower-floor context rectangle [1350,3350,2070,4160) with 58px inward feather; independent right-pose scoring polygon dilated 12px.",
+      "edit_mask_px": 583200,
+      "editable_changed_pixels": 400117,
+      "protected_changed_pixels": 0,
+      "observed_reference_px": 58547,
+      "archived_roi_mae": 23.95996948320722,
+      "seam_roi_mae": 44.11134643961262,
+      "final_roi_mae": 0.0,
+      "erase_audit": {},
+      "reference_note": "Scored right-hand pose region is known-empty in B. Its agreement is a donor check, not independent ground truth.",
+      "identity_protocol": "Use measured empty floor behind A pose; keep B's intact walking subject. Do not erase unique shoppers.",
+      "figure": "figures/ges-ges-22-wandaindoor-1-e6cdae8f.png",
+      "source_baseline_hash": "e0f04178091ac83234ef48da6fceb0a052fb70fd392f459b79efc7d5dfcaa870",
+      "protected_sha256_bgr_before": "759635b17022a48074b44770f497ac5dadbc5c22b4512598fefbc362c377afff",
+      "protected_sha256_bgr_after": "759635b17022a48074b44770f497ac5dadbc5c22b4512598fefbc362c377afff",
+      "protected_pixels": 18417999,
+      "protected_hash_protocol": "Uncompressed BGR triplets, row-major, clone_mask==0, full native canvas.",
+      "native_detection_profile": {
+        "input_wh": [
+          3801,
+          4999
+        ],
+        "detections": 21,
+        "analysis_s": 0.6848,
+        "resident_before_bytes": 197570560,
+        "process_peak_bytes": 423940096,
+        "peak_before_bytes": 230346752,
+        "scope": "Fresh process; native inputs loaded; measured detect_moving_objects only, no cloud or seam. Peak includes interpreter and inputs."
+      },
+      "identity_review": {
+        "protocol": "Manual review in registered source and three-panel output; count only selected foreground identity, not bystanders; not an automatic people counter.",
+        "tracked_subject": "lower-floor yellow-shirt shopper",
+        "archived_intact": 0,
+        "archived_ghosts": 2,
+        "seam_intact": 1,
+        "seam_partial": 1,
+        "final_intact": 1,
+        "final_partial_or_ghost": 0
+      },
+      "mask_review": "cases/ges-ges-22-wandaindoor-1-e6cdae8f/mask_review.png"
+    },
+    {
+      "case_id": "lpc-cup-e95e0f77",
+      "category": "layered_parallax",
+      "figure": "figures/lpc-cup-e95e0f77_comparison.png",
+      "methods": [
+        {
+          "method": "global",
+          "applied": "homography",
+          "foreground_rmse_px": 153.89047034244572,
+          "background_rmse_px": 1.5650875290828625,
+          "joint_rmse_px": 102.60027882989247,
+          "folded_cells": 0,
+          "fallback_reason": null,
+          "min_jacobian_ratio": 1.0,
+          "rigid_fringe_pixels": 0,
+          "manual_check": {
+            "joint_rmse_px": 86.25156706504433,
+            "foreground_rmse_px": 136.328836596193,
+            "background_rmse_px": 2.9189456164972367,
+            "errors_px": {
+              "F1": 137.1693275212882,
+              "F2": 135.48313165372494,
+              "B1": 0.8549919335021536,
+              "B2": 4.013749317736623,
+              "B3": 2.952886002577875
+            }
+          }
+        },
+        {
+          "method": "apap",
+          "applied": "homography",
+          "foreground_rmse_px": 153.89047034244572,
+          "background_rmse_px": 1.5650875290828625,
+          "joint_rmse_px": 102.60027882989247,
+          "folded_cells": 0,
+          "fallback_reason": "incompatible_depth_layers",
+          "min_jacobian_ratio": 1.0,
+          "rigid_fringe_pixels": 0,
+          "manual_check": {
+            "joint_rmse_px": 86.25156706504433,
+            "foreground_rmse_px": 136.328836596193,
+            "background_rmse_px": 2.9189456164972367,
+            "errors_px": {
+              "F1": 137.1693275212882,
+              "F2": 135.48313165372494,
+              "B1": 0.8549919335021536,
+              "B2": 4.013749317736623,
+              "B3": 2.952886002577875
+            }
+          }
+        },
+        {
+          "method": "layered",
+          "applied": "layered_parallax",
+          "foreground_rmse_px": 2.5678156870268376,
+          "background_rmse_px": 1.5650875290828503,
+          "joint_rmse_px": 2.071558846178344,
+          "folded_cells": 0,
+          "fallback_reason": null,
+          "min_jacobian_ratio": 0.9282573921687932,
+          "rigid_fringe_pixels": 7828,
+          "manual_check": {
+            "joint_rmse_px": 57.60750440433928,
+            "foreground_rmse_px": 91.01527917867318,
+            "background_rmse_px": 2.918945616497147,
+            "errors_px": {
+              "F1": 128.70647634389485,
+              "F2": 1.4849360531946805,
+              "B1": 0.8549919335021504,
+              "B2": 4.01374931773651,
+              "B3": 2.952886002577763
+            }
+          }
+        }
+      ],
+      "source_files": [
+        "input_a.png",
+        "input_b.png"
+      ],
+      "seed": 13,
+      "raw_matches": 171,
+      "unique_matches": 153,
+      "train_count": 115,
+      "holdout_count": 38,
+      "train_background": 49,
+      "train_foreground": 19,
+      "holdout_background": 10,
+      "holdout_foreground": 8,
+      "holdout_excluded": 20,
+      "metric": "Native A pixels, same held-out SIFT landmarks for all rendered maps. 4 px consensus gate; not dense scene ground truth.",
+      "manual_check_protocol": "Manually picked on raw A/B images with nearest-neighbor zoom and native coordinate grids. No fitted labels, transforms, projected points or panoramas viewed. Small nonrandom diagnostic set, not a RANSAC score.",
+      "manual_foreground": 2,
+      "manual_background": 3,
+      "manual_check_file": "cases/lpc-cup-e95e0f77/manual_landmarks.json",
+      "appearance": "Seam can favor unwarped A at disocclusions. Sparse B reprojection measures the common chart, not A ownership. Only B-only extreme shear can use a rigid H1/H2 visibility composite; folds refer to the continuous geometry mesh.",
+      "joint_improvement_pct": 97.9809422841697,
+      "global_rmse_px": 102.60027882989247,
+      "apap_rmse_px": 102.60027882989247,
+      "layered_rmse_px": 2.071558846178344,
+      "folded_cells": 0,
+      "id": "lpc-cup-e95e0f77",
+      "kind": "layered_parallax"
+    },
+    {
+      "case_id": "rew-fcase-guardbar-e6936384",
+      "category": "layered_parallax",
+      "figure": "figures/rew-fcase-guardbar-e6936384_comparison.png",
+      "methods": [
+        {
+          "method": "global",
+          "applied": "homography",
+          "foreground_rmse_px": 79.78706347429761,
+          "background_rmse_px": 1.414636055604229,
+          "joint_rmse_px": 47.66204309584631,
+          "folded_cells": 0,
+          "fallback_reason": null,
+          "min_jacobian_ratio": 1.0,
+          "rigid_fringe_pixels": 0,
+          "manual_check": {
+            "joint_rmse_px": 62.35918319711026,
+            "foreground_rmse_px": 88.10666754480995,
+            "background_rmse_px": 3.8145238457571904,
+            "errors_px": {
+              "F1": 91.02784730463196,
+              "F2": 84.70237781674349,
+              "F3": 88.47481452271744,
+              "B1": 1.7401471394862804,
+              "B2": 0.788762508902044,
+              "B3": 6.324675339259632
+            }
+          }
+        },
+        {
+          "method": "apap",
+          "applied": "apap",
+          "foreground_rmse_px": 6.880926504029667,
+          "background_rmse_px": 1.0416439414863528,
+          "joint_rmse_px": 4.193340258212303,
+          "folded_cells": 0,
+          "fallback_reason": null,
+          "min_jacobian_ratio": 0.3270987506785399,
+          "rigid_fringe_pixels": 0,
+          "manual_check": {
+            "joint_rmse_px": 43.69091829979209,
+            "foreground_rmse_px": 61.671565319048916,
+            "background_rmse_px": 3.796144735978448,
+            "errors_px": {
+              "F1": 91.876725145671,
+              "F2": 12.838935108471313,
+              "F3": 52.95257338876402,
+              "B1": 1.9152923971582028,
+              "B2": 0.6411459902745884,
+              "B3": 6.257214350014984
+            }
+          }
+        },
+        {
+          "method": "layered",
+          "applied": "layered_parallax",
+          "foreground_rmse_px": 1.406251974747374,
+          "background_rmse_px": 1.4213177023326113,
+          "joint_rmse_px": 1.4159630009024258,
+          "folded_cells": 0,
+          "fallback_reason": null,
+          "min_jacobian_ratio": 0.8000918121141082,
+          "rigid_fringe_pixels": 0,
+          "manual_check": {
+            "joint_rmse_px": 35.457183752104676,
+            "foreground_rmse_px": 50.0017658527999,
+            "background_rmse_px": 3.774542470658662,
+            "errors_px": {
+              "F1": 84.99545915177852,
+              "F2": 3.4320986670705778,
+              "F3": 16.264144229332167,
+              "B1": 1.7401471394862045,
+              "B2": 0.7887625089021224,
+              "B3": 6.252299914903826
+            }
+          }
+        }
+      ],
+      "source_files": [
+        "input_a.png",
+        "input_b.png"
+      ],
+      "seed": 13,
+      "raw_matches": 777,
+      "unique_matches": 684,
+      "train_count": 513,
+      "holdout_count": 171,
+      "train_background": 220,
+      "train_foreground": 164,
+      "holdout_background": 92,
+      "holdout_foreground": 51,
+      "holdout_excluded": 28,
+      "metric": "Native A pixels, same held-out SIFT landmarks for all rendered maps. 4 px consensus gate; not dense scene ground truth.",
+      "manual_check_protocol": "Manually picked on raw A/B images with nearest-neighbor zoom and native coordinate grids. No fitted labels, transforms, projected points or panoramas viewed. Small nonrandom diagnostic set, not a RANSAC score.",
+      "manual_foreground": 3,
+      "manual_background": 3,
+      "manual_check_file": "cases/rew-fcase-guardbar-e6936384/manual_landmarks.json",
+      "appearance": "Seam can favor unwarped A at disocclusions. Sparse B reprojection measures the common chart, not A ownership. Only B-only extreme shear can use a rigid H1/H2 visibility composite; folds refer to the continuous geometry mesh.",
+      "joint_improvement_pct": 97.02916008435687,
+      "global_rmse_px": 47.66204309584631,
+      "apap_rmse_px": 4.193340258212303,
+      "layered_rmse_px": 1.4159630009024258,
+      "folded_cells": 0,
+      "id": "rew-fcase-guardbar-e6936384",
+      "kind": "layered_parallax"
+    }
+  ]
+}

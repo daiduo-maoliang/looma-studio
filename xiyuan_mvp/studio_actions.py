@@ -270,6 +270,51 @@ class StudioActions:
     def _task_progress(self, event):
         self._on_progress(*event)
 
+    def _apply_clone_tool(self):
+        from PySide6.QtWidgets import QFileDialog, QInputDialog
+        from .image_io import read_image
+        from .run_io import save_run
+
+        if self.result is None or self._is_busy():
+            return
+        source = self.result
+        path, _ = QFileDialog.getOpenFileName(self, "选择分身掩膜（白色删除，黑色保留）", "", "PNG (*.png)")
+        if not path:
+            return
+        try:
+            mask = cv2.cvtColor(read_image(path), cv2.COLOR_BGR2GRAY)
+            if mask.shape != source.final_image.shape[:2] or not np.any(mask) or not np.isin(mask, [0, 255]).all():
+                raise ValueError("请选择与全景同尺寸、含白色目标的黑白二值 PNG。")
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._on_error(str(exc))
+            return
+        self._sync_config()
+        engines = ["fast_local", "local_sdxl", "cloud_gpt26"]
+        engine, ok = QInputDialog.getItem(self, "消除多余分身", "消除引擎", engines,
+                                           engines.index(self.config["dynamic_ghost"].get("engine", "fast_local")), False)
+        if not ok:
+            return
+        confirmed = engine == "cloud_gpt26" and QMessageBox.question(
+            self, "单次云端分身消除", "将发送目标所在的正方形裁窗，可能产生费用。是否继续？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+        if engine == "cloud_gpt26" and not confirmed:
+            return
+        self.config["dynamic_ghost"]["engine"] = engine
+        config = deepcopy(self.config)
+        output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        edited = self.mask_view.mask
+        def run(emit, stop):
+            result = self.pipeline.erase_clone(source, mask, cloud_confirmed=confirmed, cancelled=stop,
+                                              progress=lambda m, p: emit((m, p)))
+            save_run(output, result, config)
+            return result
+        def complete(result):
+            self.last_output = output
+            self._on_result(result, edited_mask=edited)
+            self.status_label.setText("分身消除完成 · 掩膜外改动 " +
+                                      str(result.metrics["dynamic_clone"]["protected_changed_pixels"]) + " px")
+        self._launch_task(run, complete)
+
     def _apply_border_tool(self):
         if self.result is None or self._is_busy() or self.outpaint_mode.currentData() == "off":
             return

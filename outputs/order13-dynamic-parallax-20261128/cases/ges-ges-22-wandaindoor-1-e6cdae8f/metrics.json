@@ -1,0 +1,58 @@
+{
+  "id": "ges-ges-22-wandaindoor-1-e6cdae8f",
+  "kind": "dynamic",
+  "width": 3801,
+  "height": 4999,
+  "engine": "registered_pose_and_background_B",
+  "legacy_source": "06_initial.png (archived 0.5.1 clear fusion)",
+  "detection": {
+    "detect_wh": [
+      1064,
+      1400
+    ],
+    "candidate_count": 27,
+    "touching_single_side": 20
+  },
+  "motion_pixels": 1277279,
+  "seam_in_motion_px": 1695,
+  "reviewed_mask_source": "Lower-floor context rectangle [1350,3350,2070,4160) with 58px inward feather; independent right-pose scoring polygon dilated 12px.",
+  "edit_mask_px": 583200,
+  "editable_changed_pixels": 400117,
+  "protected_changed_pixels": 0,
+  "observed_reference_px": 58547,
+  "archived_roi_mae": 23.95996948320722,
+  "seam_roi_mae": 44.11134643961262,
+  "final_roi_mae": 0.0,
+  "erase_audit": {},
+  "reference_note": "Scored right-hand pose region is known-empty in B. Its agreement is a donor check, not independent ground truth.",
+  "identity_protocol": "Use measured empty floor behind A pose; keep B's intact walking subject. Do not erase unique shoppers.",
+  "figure": "figures/ges-ges-22-wandaindoor-1-e6cdae8f.png",
+  "source_baseline_hash": "e0f04178091ac83234ef48da6fceb0a052fb70fd392f459b79efc7d5dfcaa870",
+  "protected_sha256_bgr_before": "759635b17022a48074b44770f497ac5dadbc5c22b4512598fefbc362c377afff",
+  "protected_sha256_bgr_after": "759635b17022a48074b44770f497ac5dadbc5c22b4512598fefbc362c377afff",
+  "protected_pixels": 18417999,
+  "protected_hash_protocol": "Uncompressed BGR triplets, row-major, clone_mask==0, full native canvas.",
+  "native_detection_profile": {
+    "input_wh": [
+      3801,
+      4999
+    ],
+    "detections": 21,
+    "analysis_s": 0.6848,
+    "resident_before_bytes": 197570560,
+    "process_peak_bytes": 423940096,
+    "peak_before_bytes": 230346752,
+    "scope": "Fresh process; native inputs loaded; measured detect_moving_objects only, no cloud or seam. Peak includes interpreter and inputs."
+  },
+  "identity_review": {
+    "protocol": "Manual review in registered source and three-panel output; count only selected foreground identity, not bystanders; not an automatic people counter.",
+    "tracked_subject": "lower-floor yellow-shirt shopper",
+    "archived_intact": 0,
+    "archived_ghosts": 2,
+    "seam_intact": 1,
+    "seam_partial": 1,
+    "final_intact": 1,
+    "final_partial_or_ghost": 0
+  },
+  "mask_review": "cases/ges-ges-22-wandaindoor-1-e6cdae8f/mask_review.png"
+}

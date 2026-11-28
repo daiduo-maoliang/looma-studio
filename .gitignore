@@ -187,3 +187,15 @@ blind_eval_results*.json
 !/outputs/order11-v2-release/SHA256SUMS.txt
 !/outputs/order11-v2-release/studio-self-check.png
 !/outputs/order11-v2-release/pytest.log
+
+# Order 13: native pixel evidence, reviewed masks, landmark splits and comparison plates.
+!/outputs/order13-dynamic-parallax-20261128/
+/outputs/order13-dynamic-parallax-20261128/*
+!/outputs/order13-dynamic-parallax-20261128/*.json
+!/outputs/order13-dynamic-parallax-20261128/*.csv
+!/outputs/order13-dynamic-parallax-20261128/*.png
+!/outputs/order13-dynamic-parallax-20261128/README.md
+!/outputs/order13-dynamic-parallax-20261128/pytest.log
+!/outputs/order13-dynamic-parallax-20261128/figures/
+!/outputs/order13-dynamic-parallax-20261128/cases/
+/outputs/order13-dynamic-parallax-20261128/cases/*/checkpoints/
