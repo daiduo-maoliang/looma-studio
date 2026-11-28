@@ -99,8 +99,25 @@ def check_name(name, *, outer=False):
         raise ValueError("Prohibited credential, personal document or model filename")
 
 
+# SciPy 1.18.1 win_amd64 wheel RECORD: an Itanium C++ symbol for the HiGHS
+# callback contains a provider-like substring *inside* its function name.
+# Pin the upstream file, position and match, not a file/extension allowlist.
+REVIEWED_SYMBOLS = {
+    ("XiyuanStudio/_internal/scipy/optimize/_highspy/_core.cp312-win_amd64.pyd", 5845222):
+        ("e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1",
+         "d5ac2d294246fcce24156ebc0dcd9f67e9e538a55d4681d8fa092ae2ab7dae22"),
+}
+
+
 def check_bytes(name, data):
-    if TOKEN.search(data) or ASSIGNMENT.search(data):
+    reviewed = []
+    for match in TOKEN.finditer(data):
+        expected = REVIEWED_SYMBOLS.get((name, match.start()))
+        if expected is None or expected != (hashlib.sha256(data).hexdigest(), hashlib.sha256(match[0]).hexdigest()):
+            raise ValueError(f"Credential signature in {name}")
+        reviewed.append(dict(member=name, offset=match.start(), member_sha256=expected[0],
+                             match_sha256=expected[1], reason="wheel RECORD verified: HiGHS C++ callback symbol"))
+    if ASSIGNMENT.search(data):
         raise ValueError(f"Credential signature in {name}")
     # Windows applications can store UTF-16LE instead of UTF-8 credentials.
     if any(marker.encode("utf-16le") in data for marker in
@@ -109,6 +126,7 @@ def check_bytes(name, data):
             packed = data[offset::2]
             if TOKEN.search(packed) or ASSIGNMENT.search(packed):
                 raise ValueError(f"Wide credential signature in {name}")
+    return reviewed
 
 
 def runtime_notices():
@@ -177,7 +195,8 @@ def check_provenance():
 
 def audit_zip(path, *, app_sources=()):
     """Fail closed; inspect ZIP members, embedded stdlib and the EXE bytecode."""
-    totals = dict(zip_members=0, nested_zip_members=0, exe_members=0, pyz_modules=0, violations=0)
+    totals = dict(zip_members=0, nested_zip_members=0, exe_members=0, pyz_modules=0, violations=0,
+                  reviewed_public_symbols=[])
     exe_name = f"{NAME}/{NAME}.exe"
     expected_code = {
         ("desktop_entry" if rel == "scripts/desktop_entry.py" else
@@ -208,7 +227,7 @@ def audit_zip(path, *, app_sources=()):
                 raise ValueError("Unexpectedly large release member")
             totals["nested_zip_members" if level else "zip_members"] += 1
             data = zf.read(info)  # verifies decompressed bytes and CRC
-            check_bytes(name, data)
+            totals["reviewed_public_symbols"].extend(check_bytes(name, data))
             if data.startswith(b"PK\x03\x04") or name.lower().endswith((".zip", ".whl")):
                 with ZipFile(io.BytesIO(data)) as nested:
                     walk(nested, level + 1)

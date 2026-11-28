@@ -55,3 +55,25 @@ def test_scientific_metrics_and_runtime_tokens_are_not_credentials():
     audit = Audit()
     audit.content("metrics.json", b'{"error":0.' + b"14" * 5 + b'1,"token":"use env"}')
     assert not audit.finding_count
+
+
+def test_reviewed_dependency_cannot_hide_an_additional_matching_value():
+    from hashlib import sha256
+    from scripts.audit_v23_release import digest
+
+    name = "vendor/docs.txt"
+    value = "02" * 5 + "1"
+    evidence = digest(f"0:{len(value)}:" + digest(value))
+    rec = {"member": name, "rule": "bare_11_digit_id", "member_sha256": sha256(value.encode()).hexdigest(),
+           "matching_contexts_sha256": digest(evidence), "count": 1, "reason": "reviewed fixture"}
+    audit = Audit([rec])
+    audit.content(name, value.encode())
+    assert audit.result()["reviewed_nonsecrets"] == {"reviewed fixture": 1}
+    audit = Audit([rec])
+    audit.content(name, (value + "\n" + value).encode())
+    assert audit.result()["violation_count"] == 2
+    # Even a dependency that kept identical literal(s) cannot substitute a
+    # different binary hash; this applies independently of the context check.
+    audit = Audit([{**rec, "member_sha256": "0" * 64}])
+    audit.content(name, value.encode())
+    assert audit.result()["violation_count"] == 1

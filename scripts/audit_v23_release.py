@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from collections import Counter
+from collections import Counter, defaultdict
 import hashlib
 import io
 import json
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Use ASCII numeric classes deliberately: these rules target serialized values.
 # The negative decimal-prefix assertion avoids scientific metrics' fraction parts.
 RULES = {
-    "provider_key": r"(?<![a-zA-Z0-9])(?:sk-[a-zA-Z0-9_-]{8,}|gh[pousr]_[a-zA-Z0-9]{12,}|github_pat_[a-zA-Z0-9_]{16,}|KGAT_[a-zA-Z0-9_=-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{35}|hf_[a-zA-Z0-9]{25,}|xox[baprs]-[a-zA-Z0-9-]{20,})",
+    "provider_key": r"(?:(?<![a-zA-Z0-9])sk-[a-zA-Z0-9_-]{8,}|gh[pousr]_[a-zA-Z0-9]{12,}|github_pat_[a-zA-Z0-9_]{16,}|KGAT_[a-zA-Z0-9_=-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{35}|hf_[a-zA-Z0-9]{25,}|xox[baprs]-[a-zA-Z0-9-]{20,})",
     "bearer": r"(?i:\bbearer)[ \t]+[a-zA-Z0-9._~+/=-]{8,}",
     "secret_assignment": r"""(?i:\b(?:[\w-]*api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|aws_secret_access_key|kaggle[_-](?:key|api_token)|password))["']?\s*[:=]\s*["']?([a-zA-Z0-9+/=._~-]{12,})(?=["'\s,;}\]]|$)""",
     "legacy_kaggle_key": r"""(?i:["']key["'])\s*:\s*["'][0-9a-fA-F]{32}["']""",
@@ -76,7 +76,14 @@ def classification(name, rule, match, text):
 
 
 class Audit:
-    def __init__(self):
+    def __init__(self, reviewed_dependency_groups=None):
+        if reviewed_dependency_groups is None:
+            reviewed_dependency_groups = json.loads(Path(__file__).with_name(
+                "v23_privacy_dependency_review.json").read_text(encoding="utf-8"))
+        self.groups = {(r["member"], r["rule"]): r for r in reviewed_dependency_groups}
+        self.pinned_members = {r["member"] for r in self.groups.values() if r.get("member_sha256")}
+        self.member_hashes = {}
+        self.pending = defaultdict(list)
         self.counts = Counter()
         self.reviewed = Counter()
         self.hits = []
@@ -96,6 +103,13 @@ class Audit:
                 reason = classification(name, rule, match, text)
                 if reason:
                     self.reviewed[reason] += 1
+                elif (name, rule) in self.groups:
+                    # Never discard a rule by file/suffix. Pin the *exact*
+                    # multiset of full matching strings/constants AND start/end
+                    # offsets. Identical values in a new context invalidate it.
+                    span = f"{match.start()}:{match.end()}:"
+                    context = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+                    self.pending[name, rule].append((digest(span + context), text.count("\n", 0, match.start()) + 1))
                 else:
                     self.hit(name, rule, text.count("\n", 0, match.start()) + 1)
 
@@ -150,6 +164,8 @@ class Audit:
         if depth > 6:
             raise ValueError("unexpected archive nesting")
         part = PurePosixPath(name.split("!")[-1])
+        if name in self.pinned_members:
+            self.member_hashes[name] = hashlib.sha256(data).hexdigest()
         suffix = part.suffix.lower()
         self.text(name, str(part))
         if part.name.lower() in SENSITIVE_FILES:
@@ -238,6 +254,16 @@ class Audit:
             self.binary(name, data)
 
     def result(self):
+        for (name, rule), captures in self.pending.items():
+            expected = self.groups[name, rule]
+            batch = digest("".join(sorted(tag for tag, _line in captures)))
+            if (len(captures) == expected["count"] and batch == expected["matching_contexts_sha256"]
+                    and self.member_hashes.get(name) == expected.get("member_sha256")):
+                self.reviewed[expected["reason"]] += len(captures)
+            else:
+                for _, line in captures:
+                    self.hit(name, rule, line)
+        self.pending.clear()
         return {"counts": dict(self.counts), "reviewed_nonsecrets": dict(self.reviewed),
                 "violation_count": self.finding_count, "violations": self.hits}
 
