@@ -107,17 +107,27 @@ def test_chain_a_archived_hdr_uses_fast_seam_and_tiled_blending(dark_pair):
     assert np.any(r.seam_mask) and not np.any(r.seam_mask[r.registration.overlap_mask == 0])
 
 
-def test_chain_a_detail_changes_donor_but_zero_drift_on_hdr_anchor(dark_pair):
-    from xiyuan_mvp.hdr_exposure_fusion import fuse_hdr_pair
+def test_chain_a_detail_changes_donor_but_zero_drift_on_hdr_anchor(dark_pair, monkeypatch):
+    from xiyuan_mvp import hdr_exposure_fusion as hdr
 
     r, report = dark_pair
     reg = r.registration
     # HDR can change both sources: ablate ONLY the detail stage using the same
     # measured geometry, not an invalid raw-vs-HDR pixel baseline.
     no_detail = {**report["config"]["perf_engine"], "detail_enhance_warped": False}
-    baseline, _, _ = fuse_hdr_pair(reg, report["config"]["clear_fusion"], perf=no_detail)
-    anchor, donor = reg.mask_a > reg.mask_b, reg.mask_b > reg.mask_a
-    assert anchor.sum() > 1000 and donor.sum() > 1000
+    # Observe the real radiometric winner in the overlap, not just A-only pixels.
+    owners = []
+    fuse = hdr.fuse_exposure_mertens_overlap
+    def capture(*args, **kwargs):
+        image, owner = fuse(*args, **kwargs)
+        owners.append(owner)
+        return image, owner
+    monkeypatch.setattr(hdr, "fuse_exposure_mertens_overlap", capture)
+    baseline, _, _ = hdr.fuse_hdr_pair(reg, report["config"]["clear_fusion"], perf=no_detail)
+    photo_a, = owners
+    anchor = (reg.mask_a != 0) & ((reg.mask_b == 0) | photo_a)
+    donor = (reg.mask_b != 0) & ~anchor
+    assert np.count_nonzero(anchor & (reg.overlap_mask != 0)) > 1000 and donor.sum() > 1000
     np.testing.assert_array_equal(r.final_image[anchor], baseline[anchor])
     assert r.metrics["clear_detail"]["gain"] > 0 and np.any(r.final_image[donor] != baseline[donor])
 
