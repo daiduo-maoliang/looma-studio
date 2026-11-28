@@ -11,6 +11,21 @@ Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融�
 
 验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
 
+## 保留全景边缘，不做矩形裁剪（Order 10）
+
+在工作台先选「一键去黑边」模式，再生成全景。默认关闭，沿用原裁剪；`fast_local` 可在 CPU 上预览，`local_sdxl` 使用已备好的本地 SDXL 权重，`cloud_gpt26` 按正方形窗口发送原图上下文和透明补边蒙版。CLI 示例：
+
+```powershell
+.venv/Scripts/python.exe -m xiyuan_mvp.cli left.jpg middle.jpg right.jpg --straighten --outpaint fast_local --output-dir outputs/full-preview
+.venv/Scripts/python.exe -m xiyuan_mvp.cli left.jpg middle.jpg right.jpg --outpaint cloud_gpt26 --allow-cloud --output-dir outputs/full-cloud
+```
+
+可选的 `--straighten` 在融合前按列平移像素，校正多图全景的轻微倾斜或拱弯。补边依据相机投影的有效掩膜，而不是像素亮度：黑色衣服和深色建筑属于实拍区域，不会当作黑边覆盖。运行记录中，`traditional_crop_loss_pct` 的分母是**实际有效像素数**，`outpainted_area_pct` 的分母是**完整画布像素数**。`core_valid_changed_pixels` 比较的是同一画布上补边前后的核心有效区域，不是未经配准的相机原片。
+
+若需断点续跑，在 YAML 中设置 `outpainting.checkpoint_dir` 为本机目录。中断后使用相同的照片、配置和缓存目录重跑；CLI 的 `--output-dir` 需改用一个新的空目录。成功返回的相同分块会从缓存读取。
+
+[五组实拍总览](outputs/order10-outpaint-20261128/outpaint_5_overview.png)与[逐组审计](outputs/order10-outpaint-20261128/summary.json)使用同一未裁全景比较三种方法。重跑脚本为同目录的 `run_outpaint_5.py`：`--prepare` 从本机 Order 5A / 7 实拍档案恢复输入；默认只跑首组；检视首组后再用 `--approve-first --remaining` 运行其余四组。`--recompose` 只从已有分块重组，不调用云端。
+
 ## 自动接缝检查与分级修复（Order 9）
 
 桌面端勾选「全自动智能路由（推荐）」后先配准，再点「运行修复」；「缺陷热力图叠加」显示扫描结果，不会改动成图。CLI 可分开做检查和修复：

@@ -454,6 +454,9 @@ class MainWindow(QMainWindow):
         self.multi_projection.setAccessibleName("多图全景投影")
         self.multi_projection.currentIndexChanged.connect(self._warp_changed)
         sequence_layout.addWidget(self.multi_projection)
+        self.straighten = QCheckBox("宽幅全景波浪拉直")
+        self.straighten.toggled.connect(self._warp_changed)
+        sequence_layout.addWidget(self.straighten)
         self.sequence_group.hide()
         controls.addWidget(self.sequence_group)
         fusion_heading = QLabel("01  ·  输入与融合")
@@ -474,6 +477,14 @@ class MainWindow(QMainWindow):
         self.warp_mode.currentIndexChanged.connect(self._warp_changed)
         controls.addWidget(self.warp_mode)
         controls.addWidget(self.fusion_mode)
+        self.outpaint_mode = QComboBox()
+        self.outpaint_mode.setAccessibleName("一键去黑边（Outpainting）")
+        for label, mode in (("关闭", "off"), ("极速本地", "fast_local"),
+                            ("本地 SDXL", "local_sdxl"), ("云端 GPT-2.6", "cloud_gpt26")):
+            self.outpaint_mode.addItem("一键去黑边 · " + label, mode)
+        self.outpaint_mode.setToolTip("生成全景时保留完整视野，只补黑边；云端会在发送前询问。")
+        self.outpaint_mode.currentIndexChanged.connect(self._warp_changed)
+        controls.addWidget(self.outpaint_mode)
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
         self.run_button = QPushButton("开始配准")
@@ -602,6 +613,7 @@ class MainWindow(QMainWindow):
         form.insertRow(0, self.auto_router)
         form.insertRow(1, "智能路由策略", self.router_policy)
         self.auto_router.toggled.connect(self._auto_router_changed)
+        self.outpaint_mode.currentIndexChanged.connect(self._update_engine_controls)
         self.repair_engine.currentIndexChanged.connect(self._engine_changed)
         self.hybrid_policy.currentIndexChanged.connect(self._hybrid_policy_changed)
         controls.addWidget(self.settings_group)
@@ -832,6 +844,13 @@ class MainWindow(QMainWindow):
         projection = self.config.get("multi_stitch", {}).get("projection", "auto")
         self.multi_projection.setCurrentIndex(max(0, self.multi_projection.findData(projection)))
         self.multi_projection.blockSignals(False)
+        self.straighten.blockSignals(True)
+        self.straighten.setChecked(self.config.get("multi_stitch", {}).get("straighten", False))
+        self.straighten.blockSignals(False)
+        self.outpaint_mode.blockSignals(True)
+        self.outpaint_mode.setCurrentIndex(self.outpaint_mode.findData(
+            self.config.get("outpainting", {}).get("mode", "off")))
+        self.outpaint_mode.blockSignals(False)
         self.warp_mode.blockSignals(True)
         self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
         self.warp_mode.blockSignals(False)
@@ -891,8 +910,9 @@ class MainWindow(QMainWindow):
             "neural_alignment": "本机 RAFT · 从两张输入估计局部光流，不生成新纹理。",
             "hybrid": "兼容模式 · RAFT 校正后，按策略决定是否运行扩散。",
         }[engine])
-        for control, active in ((self.sdxl_model_path, engine in ("sdxl_inpaint", "auto_router")),
-                                (self.sdxl_use_lcm, engine == "sdxl_inpaint")):
+        border_sdxl = self.outpaint_mode.currentData() == "local_sdxl"
+        for control, active in ((self.sdxl_model_path, border_sdxl or engine in ("sdxl_inpaint", "auto_router")),
+                                (self.sdxl_use_lcm, border_sdxl or engine == "sdxl_inpaint")):
             control.setEnabled(active)
             self.settings_form.setRowVisible(control, active)
         self.protect_detail.setEnabled(engine in ('neural_alignment','hybrid'))
@@ -987,7 +1007,7 @@ class MainWindow(QMainWindow):
         enabled = self.comparison_toggle.isChecked() and self.result is not None
         self.comparison_baseline.setEnabled(enabled)
         # Only cache the additional native pixmap while the comparison is active.
-        target = self.final_view if self.result is not None and self.result.metrics["use_ai"] else self.initial_view
+        target = self.final_view if self.result is not None and self.result.has_processed_output else self.initial_view
         other = self.initial_view if target is self.final_view else self.final_view
         other.set_comparison(None)
         if not enabled:
@@ -1005,7 +1025,7 @@ class MainWindow(QMainWindow):
     def _comparison_tab_changed(self):
         if self.result is None or not self.comparison_toggle.isChecked():
             return
-        target = self.final_view if self.result.metrics["use_ai"] else self.initial_view
+        target = self.final_view if self.result.has_processed_output else self.initial_view
         if self.tabs.currentWidget() is not target:
             self.comparison_toggle.setChecked(False)
 
@@ -1016,6 +1036,8 @@ class MainWindow(QMainWindow):
         )
 
     def _sync_config(self):
+        self.config.setdefault("outpainting", {})["mode"] = self.outpaint_mode.currentData()
+        self.config.setdefault("multi_stitch", {})["straighten"] = self.straighten.isChecked()
         self.config["auto_router"].update(enabled=self.auto_router.isChecked(),
                                           policy=self.router_policy.currentData(),
                                           preview_overlay=self.defect_preview.isChecked())
@@ -1033,7 +1055,8 @@ class MainWindow(QMainWindow):
             hybrid_min_residual_error=self.hybrid_min_residual.value(),
             guidance_scale=1.0 if self.use_lcm.isChecked() else 4.0,
         )
-        if self.repair_engine.currentData() == "sdxl_inpaint" or self.auto_router.isChecked():
+        if (self.repair_engine.currentData() == "sdxl_inpaint" or self.auto_router.isChecked()
+                or self.outpaint_mode.currentData() == "local_sdxl"):
             self.config["inpainting"]["local_files_only"] = True
             self.config["inpainting"].setdefault("sdxl", {}).update(
                 model_id=self.sdxl_model_path.text().strip(), use_lcm=self.sdxl_use_lcm.isChecked())
@@ -1149,6 +1172,7 @@ class MainWindow(QMainWindow):
         self.fusion_mode.setEnabled(not busy and not self.auto_router.isChecked())
         self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
+        self.outpaint_mode.setEnabled(not busy)
         self.comparison_toggle.setEnabled(self.result is not None)
         self.comparison_baseline.setEnabled(self.result is not None and self.comparison_toggle.isChecked())
         self.mask_group.setEnabled(not busy and self.result is not None)
@@ -1176,22 +1200,26 @@ class MainWindow(QMainWindow):
             if use_ai and not automatic and (custom is None or not np.any(custom)):
                 raise ValueError("接缝区域为空，请绘制或重新生成自动区域。")
             direct_cloud = not automatic and self.repair_engine.currentData() == "cloud"
+            border_cloud = self.outpaint_mode.currentData() == "cloud_gpt26"
+            required_cloud = (use_ai and direct_cloud) or border_cloud
             routed_cloud = (use_ai and automatic and self.router_policy.currentData() == "hybrid_auto"
                             and self.result.metrics.get("auto_router_hybrid_if_authorized",
                                                         self.result.metrics.get("auto_router_decision")) == "CLOUD_GPT26"
                             and (custom is None or bool(np.any(custom & self.result.auto_repair_mask))))
-            if use_ai and (direct_cloud or routed_cloud):
+            if required_cloud or routed_cloud:
                 available = cloud_available()
-                if direct_cloud and not available:
+                if required_cloud and not available:
                     self.status_label.setText("云端未就绪：缺少项目服务商配置或 API Key。请配置本机凭据，或选择本地引擎。")
                     return
                 if available:
-                    msg = "将局部裁窗和接缝蒙版发送给项目图像服务，可能产生费用。是否继续？"
-                    if automatic:
+                    msg = "将局部裁窗和对应蒙版发送给项目图像服务，可能产生费用。是否继续？"
+                    if border_cloud:
+                        msg += "\n去黑边将发送覆盖黑边的多个分块。"
+                    if automatic and not required_cloud:
                         msg += "\n选择「否」将改用本地 SDXL，不发送图片。"
                     answer = QMessageBox.question(self, "单次云端修复", msg,
                                                   QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-                    if answer != QMessageBox.Yes and direct_cloud:
+                    if answer != QMessageBox.Yes and required_cloud:
                         self.status_label.setText("已取消云端修复，未发送图片。")
                         return
                     cloud_confirmed = answer == QMessageBox.Yes
@@ -1248,10 +1276,11 @@ class MainWindow(QMainWindow):
         initial = result.repair_base_image if result.repair_base_image is not None else result.traditional_image
         self.initial_view.set_image(initial)
         self.mask_view.set_image(initial, result.mask.binary_mask, shared_pixmap=self.initial_view._image_item.pixmap())
-        self.final_view.set_image(result.final_image if result.metrics["use_ai"] else None)
-        self.tabs.setCurrentWidget(self.final_view if result.metrics["use_ai"] else self.initial_view)
+        self.tabs.setTabText(self.tabs.indexOf(self.final_view), "去黑边成片" if result.metrics.get("outpainting") else "AI 结果")
+        self.final_view.set_image(result.final_image if result.has_processed_output else None)
+        self.tabs.setCurrentWidget(self.final_view if result.has_processed_output else self.initial_view)
         self.comparison_toggle.setEnabled(True)
-        if multi and not result.metrics["use_ai"]:
+        if multi and not result.has_processed_output:
             self.comparison_baseline.blockSignals(True)
             self.comparison_baseline.setCurrentIndex(0)
             self.comparison_baseline.blockSignals(False)
@@ -1260,6 +1289,10 @@ class MainWindow(QMainWindow):
             self.comparison_toggle.blockSignals(False)
         self._refresh_comparison()
         self.status_label.setText(f"完成 · {result.metrics['total_seconds']:.2f} 秒 · {result.final_image.shape[1]}×{result.final_image.shape[0]}")
+        if audit := result.metrics.get("outpainting"):
+            self.status_label.setText(self.status_label.text() +
+                                     f" · 去黑边 {audit['outpainted_area_pct']:.1f}%"
+                                     f" · 核心区变化 {audit['core_valid_changed_pixels']} px")
         if multi:
             order = result.metrics.get("sequence_order", [])
             if order and all(type(i) is int for i in order) and sorted(order) == list(range(self.sequence_list.count())):
@@ -1431,7 +1464,8 @@ class MainWindow(QMainWindow):
     def _export_job(self):
         if self.result is None:
             return
-        if not self.auto_router.isChecked() and self.repair_engine.currentData() == "cloud":
+        if (self.outpaint_mode.currentData() == "cloud_gpt26" or
+                (not self.auto_router.isChecked() and self.repair_engine.currentData() == "cloud")):
             self.status_label.setText("GPU 任务仅接受本地引擎，请切换至本地扩散后导出。")
             return
         path, _ = QFileDialog.getSaveFileName(self, "导出 GPU 任务", "xiyuan-job.zip", "ZIP (*.zip)")

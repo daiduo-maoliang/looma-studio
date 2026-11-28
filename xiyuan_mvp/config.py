@@ -54,6 +54,16 @@ def validate_config(config: dict) -> None:
     if (not isinstance(multi, dict) or multi.get("projection", "auto") not in ("auto", "planar", "cylindrical")
             or multi.get("crop", "wide") not in ("area", "wide")):
         raise ValueError("无效的多图全景投影或裁剪模式。")
+    if type(multi.get("straighten", False)) is not bool:
+        raise ValueError("multi_stitch.straighten 必须是布尔值。")
+    border = config.get("outpainting", {})
+    if not isinstance(border, dict) or border.get("mode", "off") not in (
+            "off", "fast_local", "local_sdxl", "cloud_gpt26"):
+        raise ValueError("无效的 outpainting.mode。")
+    cache = border.get("checkpoint_dir")
+    if cache is not None and (not isinstance(cache, str) or not cache.strip()
+                              or "\0" in cache or "://" in cache):
+        raise ValueError("outpainting.checkpoint_dir 必须是本地目录路径或 null。")
     for key, default, limit in (("max_canvas_pixels", 20_000_000, 100_000_000),
                                 ("max_canvas_side", 14000, 24000)):
         val = multi.get(key, default)

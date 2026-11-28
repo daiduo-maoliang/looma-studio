@@ -5,6 +5,7 @@ last crop). No pair is fitted to an already blended/resampled panorama.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from time import perf_counter
 
 import cv2
@@ -12,7 +13,7 @@ import numpy as np
 
 from .config import load_config
 from .errors import CancelledError, StitchError
-from .multi_geometry import build_geometry
+from .multi_geometry import _translate_columns, _wave_plan, build_geometry, straighten_panorama
 from .multi_input import read_sources
 from .multi_photometry import Patch, exposure_gains, feather_reference, gradient_residual, smooth_color_fields
 from .multiband import multiband_blend
@@ -177,7 +178,23 @@ def _router_source_pair(patches, crop):
     return a, bgr_b, np.uint8(pair_ok)*255
 
 
-def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False):
+def _level_patches(patches, dy):
+    """Apply the same coordinate change to every source, before seam finding."""
+    for p in patches:
+        delta = dy[p.x:p.right] + p.y
+        ok = p.mask != 0
+        cols = ok.any(axis=0)
+        if not cols.any():
+            raise StitchError("多图投影缺少有效像素。")
+        top = int((np.argmax(ok, axis=0) + delta)[cols].min())
+        end = int((p.mask.shape[0] - np.argmax(ok[::-1], axis=0) + delta)[cols].max())
+        p.image = _translate_columns(p.image, delta-top, end-top)
+        p.mask = _translate_columns(p.mask, delta-top, end-top)
+        p.y = top
+
+
+def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
+                      keep_borders=False):
     """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
 
     Returns a workbench-compatible StitchResult. `traditional_image` is a
@@ -209,11 +226,30 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
         patches.append(Patch(*geometry.warp(i,source)))
     reg_seconds = perf_counter()-started
     count = _coverage(patches,geometry.size)
-    crop_mode = options.get("crop","wide")
-    crop = _safe_crop(count,crop_mode)
+    wave = {}
+    if options.get("straighten", False):
+        checkpoint()
+        report("估计宽幅全景的倾斜与拱弯", 34)
+        dy, h = _wave_plan(count)
+        wave["sequence_wave_applied"] = bool(dy.any())
+        if dy.any():
+            # Geometry.transforms and canvas_transform describe the pre-wave
+            # projection. Record its exact additional column-wise mapping.
+            wave["sequence_pre_wave_size"] = list(geometry.size)
+            wave["sequence_wave_shifts"] = dy.tolist()
+            _level_patches(patches, dy)
+            geometry = replace(geometry, size=(geometry.size[0], h))
+            count = _coverage(patches, geometry.size)
+    crop_mode = "full_support" if keep_borders else options.get("crop","wide")
+    if keep_borders:
+        x,y,w,h = cv2.boundingRect(count)
+        crop = x,y,x+w,y+h
+    else:
+        crop = _safe_crop(count,crop_mode)
     l,t,r,b = crop
     view = np.s_[t:b,l:r]
     region = (count[view]>=2).astype(np.uint8)*255
+    valid = (count[view]!=0).astype(np.uint8)*255
     del count
     report("求解全部重叠区的全局曝光增益",36)
     # Canonical iteration order also makes floating-point accumulations
@@ -251,7 +287,7 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
         report("提取同一画布的双源接缝观测", 95)
         pair = _router_source_pair(patches, crop)
     elapsed = perf_counter()-started
-    metrics.update(sequence_count=len(sources),sequence_order=list(geometry.order),
+    metrics.update(**wave, sequence_count=len(sources),sequence_order=list(geometry.order),
                    sequence_center=geometry.center,sequence_traversal=list(geometry.traversal),
                    sequence_tree_edges=list(geometry.tree_edges),sequence_projection=geometry.projection,
                    sequence_gains=gains.tolist(),sequence_crop=list(crop),sequence_crop_mode=crop_mode,
@@ -267,4 +303,21 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
     checkpoint()
     report("多图全景完成",100)
     return StitchResult(baseline,final,reg,mask,metrics,repair_region=region,source_images=sources,
-                        repair_base_image=final,seam_mask=line,router_source_pair=pair)
+                        repair_base_image=final,seam_mask=line,router_source_pair=pair,valid_mask=valid)
+
+
+def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
+                keep_borders=False, cloud_confirmed=False):
+    """Stitch and optionally outpaint. keep_borders exports the raw support bbox
+    instead of the legacy safe crop, even when border editing is disabled.
+    """
+    from .pipeline import _apply_outpainting, _check_outpaint_consent
+    cfg = config if config is not None else load_config()
+    _check_outpaint_consent(cfg, cloud_confirmed)
+    started = perf_counter()
+    result = _stitch_many_base(images, cfg, progress=progress, cancelled=cancelled,
+                               measure_quality=measure_quality, keep_borders=keep_borders or
+                               cfg.get("outpainting", {}).get("mode", "off") != "off")
+    _apply_outpainting(result, cfg, progress=progress, cancelled=cancelled)
+    result.metrics["sequence_total_seconds"] = result.metrics["total_seconds"] = perf_counter()-started
+    return result

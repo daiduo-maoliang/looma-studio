@@ -1,0 +1,1375 @@
+{
+  "model": "gpt-image-2.6-sunburst",
+  "schema_version": 1,
+  "pilot_gate": {
+    "result_sha256": "3323ae5e90901ce79a6139f35f9bc9bce140a6fa4035f90093342e8119bc37e5",
+    "scene": "intersection_apap",
+    "receipt_mtime_utc_ns": 1795840066188703600,
+    "description": "Visual inspection gate on the pilot before starting other live scenes. Final SHA may differ after cache-only renderer refinement."
+  },
+  "protocol": {
+    "resize": "Native warp at full resolution, resized by area-normalized footprint coverage to a maximum width of 1800. Any nonzero subpixel coverage is valid. No artificial black borders.",
+    "geometry": "Order 5A original APAP evidence; Order 7 five-frame uncropped original compositing. No wave correction in this paired study.",
+    "loss": "100 * (valid pixels minus largest all-valid rectangle area) / valid pixels",
+    "core": "Original uint8 BGR vs exported PNG, 8px square erosion of true coverage.",
+    "jump": "Mean per-channel absolute difference over immediately adjacent boundary pairs (DN).",
+    "time": "elapsed_seconds: measured first fully uncached edit (including sequential cloud calls) when available. export_run_seconds: last render including checkpoint hits. Source preparation and figure export excluded."
+  },
+  "scenes": [
+    {
+      "scene": "intersection_apap",
+      "width": 1800,
+      "height": 1041,
+      "traditional_crop_loss_pct": 29.627416651663836,
+      "outpainted_area_pct": 38.63896894012168,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 9.746050710208417,
+      "elapsed_seconds": 128.6881,
+      "fast_local_seconds": 0.2212,
+      "fast_local_boundary_jump": 11.931700517722023,
+      "tile_count": 2,
+      "export_run_seconds": 2.6669,
+      "timing_basis": "uncached_render",
+      "source": {
+        "source": "Order 5A / rew-anap-intersection-88514d1e",
+        "support": "union of APAP-warped source masks",
+        "native_width": 2399,
+        "native_height": 1387,
+        "width_limit": 1800,
+        "source_sha256": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+        "mask_sha256": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6"
+      },
+      "fast_local": {
+        "mode": "fast_local",
+        "crop_xywh": [
+          0,
+          162,
+          1241,
+          652
+        ],
+        "valid_pixels": 1149783,
+        "width": 1800,
+        "height": 1041,
+        "traditional_crop_loss_pct": 29.627416651663836,
+        "outpainted_area_pct": 38.63896894012168,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 11.931700517722023,
+        "elapsed_seconds": 0.2212,
+        "tiles": [],
+        "input": {
+          "source_sha256": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+          "mask_sha256": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6",
+          "settings": {
+            "tile_size": 1041,
+            "overlap": 128,
+            "hint": "Historic urban intersection with red brick masonry, natural daylight and paved road."
+          }
+        },
+        "result_sha256": "7cdc478f20b1393b3cd3163009e171223502ce1ff578d2e45a5c4b8641a2ada7",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9"
+      },
+      "cloud_gpt26": {
+        "mode": "cloud_gpt26",
+        "crop_xywh": [
+          0,
+          162,
+          1241,
+          652
+        ],
+        "valid_pixels": 1149783,
+        "width": 1800,
+        "height": 1041,
+        "traditional_crop_loss_pct": 29.627416651663836,
+        "outpainted_area_pct": 38.63896894012168,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 9.746050710208417,
+        "elapsed_seconds": 2.6669,
+        "tiles": [
+          {
+            "xywh": [
+              0,
+              0,
+              1041,
+              1041
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 50583,
+              "radius_px": 24,
+              "gain": [
+                1.124707920968076,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                5.198091063859465,
+                -0.5352530123756993,
+                5.942334566455132
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 686,
+              "ring_before": 17.908,
+              "ring_candidate": 17.755
+            },
+            "seconds": 0.7295
+          },
+          {
+            "xywh": [
+              759,
+              0,
+              1041,
+              1041
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 61750,
+              "radius_px": 24,
+              "gain": [
+                1.18,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                11.460535903498226,
+                -3.502410172064777,
+                0.7808646255060727
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 811,
+              "ring_before": 37.527,
+              "ring_candidate": 33.2
+            },
+            "seconds": 1.0183
+          }
+        ],
+        "input": {
+          "source_sha256": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+          "mask_sha256": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6",
+          "settings": {
+            "tile_size": 1041,
+            "overlap": 128,
+            "hint": "Historic urban intersection with red brick masonry, natural daylight and paved road."
+          }
+        },
+        "result_sha256": "190420364f2b3e9e8b3faf0ae6e363ab74325c00c26ba90b5b7a67ddad0cd3ce",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9",
+        "first_uncached_run": {
+          "result_sha256": "6d39d7ef5f05107dd18541fb83e5a2423e099d850572e1fbc425b607f0f75597",
+          "elapsed_seconds": 128.6881,
+          "tiles": [
+            {
+              "xywh": [
+                0,
+                0,
+                1041,
+                1041
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 50583,
+                "radius_px": 24,
+                "gain": [
+                  1.124707920968076,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  5.198091063859465,
+                  -0.5352530123756993,
+                  5.942334566455132
+                ]
+              },
+              "seconds": 55.291
+            },
+            {
+              "xywh": [
+                759,
+                0,
+                1041,
+                1041
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 61750,
+                "radius_px": 24,
+                "gain": [
+                  1.18,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  11.458884741902828,
+                  -3.8887925101214575,
+                  0.9677178643724695
+                ]
+              },
+              "seconds": 72.8809
+            }
+          ]
+        }
+      },
+      "wave_control": {
+        "scored": false,
+        "height_before": 1041,
+        "height_after": 934,
+        "void_pixels_before": 724017,
+        "void_pixels_after": 531417,
+        "observed_samples_identical": true
+      }
+    },
+    {
+      "scene": "zijing",
+      "width": 1800,
+      "height": 500,
+      "traditional_crop_loss_pct": 13.892259489468985,
+      "outpainted_area_pct": 5.775666666666667,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 8.664435327143165,
+      "elapsed_seconds": 267.7708,
+      "fast_local_seconds": 0.084,
+      "fast_local_boundary_jump": 10.210249766069243,
+      "tile_count": 5,
+      "export_run_seconds": 4.2238,
+      "timing_basis": "uncached_render",
+      "source": {
+        "source": "Order 7 / openpano/example-data/zijing",
+        "support": "union of five warped frame footprints",
+        "old_crop_mae_dn": 0.0,
+        "native_width": 2993,
+        "native_height": 831,
+        "width_limit": 1800,
+        "source_sha256": "aaf3476b60816a728fe1db50837cd6ab366e4fad77aaf28ebd4d24322543e9af",
+        "mask_sha256": "d69567bc1b3e33c69cf06d3ebece7f26818b1aca7d1b625733ccb53a303eade5"
+      },
+      "fast_local": {
+        "mode": "fast_local",
+        "crop_xywh": [
+          9,
+          54,
+          1781,
+          410
+        ],
+        "valid_pixels": 848019,
+        "width": 1800,
+        "height": 500,
+        "traditional_crop_loss_pct": 13.892259489468985,
+        "outpainted_area_pct": 5.775666666666667,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 10.210249766069243,
+        "elapsed_seconds": 0.084,
+        "tiles": [],
+        "input": {
+          "source_sha256": "aaf3476b60816a728fe1db50837cd6ab366e4fad77aaf28ebd4d24322543e9af",
+          "mask_sha256": "d69567bc1b3e33c69cf06d3ebece7f26818b1aca7d1b625733ccb53a303eade5",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Tsinghua University campus with trees, lawn, buildings and sky."
+          }
+        },
+        "result_sha256": "2557a0579dd36de901f7d0de43a6811ad503a02a6a76da3b7e360ad7180f8057",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9"
+      },
+      "cloud_gpt26": {
+        "mode": "cloud_gpt26",
+        "crop_xywh": [
+          9,
+          54,
+          1781,
+          410
+        ],
+        "valid_pixels": 848019,
+        "width": 1800,
+        "height": 500,
+        "traditional_crop_loss_pct": 13.892259489468985,
+        "outpainted_area_pct": 5.775666666666667,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 8.664435327143165,
+        "elapsed_seconds": 4.2238,
+        "tiles": [
+          {
+            "xywh": [
+              0,
+              0,
+              512,
+              500
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 33595,
+              "radius_px": 24,
+              "gain": [
+                1.115298789712287,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -10.147262689062728,
+                -1.258777347819616,
+                2.8725661370739695
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 307,
+              "ring_before": 31.584,
+              "ring_candidate": 29.12
+            },
+            "seconds": 0.6054
+          },
+          {
+            "xywh": [
+              322,
+              0,
+              512,
+              500
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 24576,
+              "radius_px": 24,
+              "gain": [
+                1.0473091767602443,
+                0.9462343528772152,
+                0.85
+              ],
+              "mean_delta_lab": [
+                0.48241764307022095,
+                -1.3459116617838542,
+                2.636338551839193
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 648,
+              "ring_before": 17.244,
+              "ring_candidate": 16.352
+            },
+            "seconds": 0.9417
+          },
+          {
+            "xywh": [
+              644,
+              0,
+              512,
+              500
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 24576,
+              "radius_px": 24,
+              "gain": [
+                1.18,
+                0.8572687332110057,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -5.107784271240234,
+                1.205500284830729,
+                4.4706071217854815
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 97
+            },
+            "seconds": 0.7153
+          },
+          {
+            "xywh": [
+              966,
+              0,
+              512,
+              500
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 24577,
+              "radius_px": 24,
+              "gain": [
+                1.18,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -7.973502978998404,
+                4.26115817125768,
+                0.5081376897098915
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 159
+            },
+            "seconds": 0.7525
+          },
+          {
+            "xywh": [
+              1288,
+              0,
+              512,
+              500
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 33644,
+              "radius_px": 24,
+              "gain": [
+                1.18,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -12.358287012601153,
+                -0.888892707466413,
+                0.522880194091071
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 958,
+              "ring_before": 34.367,
+              "ring_candidate": 28.468
+            },
+            "seconds": 0.7898
+          }
+        ],
+        "input": {
+          "source_sha256": "aaf3476b60816a728fe1db50837cd6ab366e4fad77aaf28ebd4d24322543e9af",
+          "mask_sha256": "d69567bc1b3e33c69cf06d3ebece7f26818b1aca7d1b625733ccb53a303eade5",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Tsinghua University campus with trees, lawn, buildings and sky."
+          }
+        },
+        "result_sha256": "478195800b8feaf72179babb00beed9490035b9e41d66fcb5c90bbb993e09719",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9",
+        "first_uncached_run": {
+          "result_sha256": "0506c194fc014e40cd0e9837651797c56ba97d78331b0c587954834578805a89",
+          "elapsed_seconds": 267.7708,
+          "tiles": [
+            {
+              "xywh": [
+                0,
+                0,
+                512,
+                500
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 33595,
+                "radius_px": 24,
+                "gain": [
+                  1.1083205582612041,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -10.408294037314889,
+                  -1.2379492856079775,
+                  3.026832024854889
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 48.6591
+            },
+            {
+              "xywh": [
+                322,
+                0,
+                512,
+                500
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 24576,
+                "radius_px": 24,
+                "gain": [
+                  1.0406149594157235,
+                  0.9460953570262488,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  0.476721922556564,
+                  -1.3531443277994792,
+                  2.6375338236490884
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 68.7637
+            },
+            {
+              "xywh": [
+                644,
+                0,
+                512,
+                500
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 24576,
+                "radius_px": 24,
+                "gain": [
+                  1.18,
+                  0.8572687332110057,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -5.107784271240234,
+                  1.205500284830729,
+                  4.4706071217854815
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 41.2792
+            },
+            {
+              "xywh": [
+                966,
+                0,
+                512,
+                500
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 24577,
+                "radius_px": 24,
+                "gain": [
+                  1.18,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -7.973502978998404,
+                  4.26115817125768,
+                  0.5081376897098915
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 60.7653
+            },
+            {
+              "xywh": [
+                1288,
+                0,
+                512,
+                500
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 33644,
+                "radius_px": 24,
+                "gain": [
+                  1.18,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -13.45540954785772,
+                  -0.8883581582154322,
+                  1.11836945294852
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 2,
+                  "ncc_anchors": 2,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 47.9861
+            }
+          ]
+        }
+      },
+      "wave_control": {
+        "scored": false,
+        "height_before": 500,
+        "height_after": 492,
+        "void_pixels_before": 51981,
+        "void_pixels_after": 37581,
+        "observed_samples_identical": true
+      }
+    },
+    {
+      "scene": "garden",
+      "width": 1800,
+      "height": 600,
+      "traditional_crop_loss_pct": 14.464151205950952,
+      "outpainted_area_pct": 8.175277777777778,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 12.15504042355298,
+      "elapsed_seconds": 199.7774,
+      "fast_local_seconds": 0.1017,
+      "fast_local_boundary_jump": 15.30077985261501,
+      "tile_count": 4,
+      "export_run_seconds": 4.0187,
+      "timing_basis": "uncached_render",
+      "source": {
+        "source": "Order 7 / ges/Dataset/APAP-01_garden",
+        "support": "union of five warped frame footprints",
+        "old_crop_mae_dn": 0.0,
+        "native_width": 4233,
+        "native_height": 1412,
+        "width_limit": 1800,
+        "source_sha256": "f25f01bcc1d84757ee6223896f40afb4e59ef6c9880c6a255e48b8c99329cbb2",
+        "mask_sha256": "28b3141674edf6c0b5c3686aa52f63a430223b94297f11e3be5480e521802b99"
+      },
+      "fast_local": {
+        "mode": "fast_local",
+        "crop_xywh": [
+          8,
+          82,
+          1749,
+          485
+        ],
+        "valid_pixels": 991707,
+        "width": 1800,
+        "height": 600,
+        "traditional_crop_loss_pct": 14.464151205950952,
+        "outpainted_area_pct": 8.175277777777778,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 15.30077985261501,
+        "elapsed_seconds": 0.1017,
+        "tiles": [],
+        "input": {
+          "source_sha256": "f25f01bcc1d84757ee6223896f40afb4e59ef6c9880c6a255e48b8c99329cbb2",
+          "mask_sha256": "28b3141674edf6c0b5c3686aa52f63a430223b94297f11e3be5480e521802b99",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Leafy garden, grass, sky and pavement with real shadows."
+          }
+        },
+        "result_sha256": "2069d1b1f3dd12ca06e6769a81c903f36f0b332b6a4b12886b684d7750a6f203",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9"
+      },
+      "cloud_gpt26": {
+        "mode": "cloud_gpt26",
+        "crop_xywh": [
+          8,
+          82,
+          1749,
+          485
+        ],
+        "valid_pixels": 991707,
+        "width": 1800,
+        "height": 600,
+        "traditional_crop_loss_pct": 14.464151205950952,
+        "outpainted_area_pct": 8.175277777777778,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 12.15504042355298,
+        "elapsed_seconds": 4.0187,
+        "tiles": [
+          {
+            "xywh": [
+              0,
+              0,
+              600,
+              600
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 38671,
+              "radius_px": 24,
+              "gain": [
+                1.1646174531013962,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                7.076746925890042,
+                0.2997688028496806,
+                -0.4996763563135165
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 818,
+              "ring_before": 29.322,
+              "ring_candidate": 29.39
+            },
+            "seconds": 0.6969
+          },
+          {
+            "xywh": [
+              400,
+              0,
+              600,
+              600
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 26560,
+              "radius_px": 24,
+              "gain": [
+                0.85,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                4.2606333077672005,
+                -1.4851580148719878,
+                4.746504965173191
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 608,
+              "ring_before": 19.71,
+              "ring_candidate": 13.667
+            },
+            "seconds": 0.7673
+          },
+          {
+            "xywh": [
+              800,
+              0,
+              600,
+              600
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 28600,
+              "radius_px": 24,
+              "gain": [
+                1.0538660744958661,
+                0.85,
+                0.8974409563184599
+              ],
+              "mean_delta_lab": [
+                0.366708608774033,
+                1.282945257867133,
+                -1.93422694493007
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 1217,
+              "ring_before": 20.373,
+              "ring_candidate": 13.182
+            },
+            "seconds": 1.1189
+          },
+          {
+            "xywh": [
+              1200,
+              0,
+              600,
+              600
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 38540,
+              "radius_px": 24,
+              "gain": [
+                1.0821396440969688,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -11.216140216536392,
+                -0.0841491794239751,
+                -6.185946013881683
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 1291,
+              "ring_before": 28.669,
+              "ring_candidate": 25.987
+            },
+            "seconds": 0.9239
+          }
+        ],
+        "input": {
+          "source_sha256": "f25f01bcc1d84757ee6223896f40afb4e59ef6c9880c6a255e48b8c99329cbb2",
+          "mask_sha256": "28b3141674edf6c0b5c3686aa52f63a430223b94297f11e3be5480e521802b99",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Leafy garden, grass, sky and pavement with real shadows."
+          }
+        },
+        "result_sha256": "e8dd15d11f4a26b9cc7affee55fc5cb2ba1f4d5785e558548e7d41b49f41d393",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9",
+        "first_uncached_run": {
+          "result_sha256": "7264339b927f0765ee4126c818ce16edbee84a1777fd62dc697a58f1d2aca8eb",
+          "elapsed_seconds": 199.7774,
+          "tiles": [
+            {
+              "xywh": [
+                0,
+                0,
+                600,
+                600
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 38671,
+                "radius_px": 24,
+                "gain": [
+                  1.1646174531013962,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  7.076746925890042,
+                  0.2997688028496806,
+                  -0.4996763563135165
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 7,
+                  "ncc_anchors": 6,
+                  "profile_anchors": 2,
+                  "displacement_p95_px": 9.37028980255127,
+                  "jacobian_p01": 0.7339046001434326,
+                  "gradient_before": 21.170480728149414,
+                  "gradient_after_proposed": 20.972864151000977
+                }
+              },
+              "seconds": 46.1983
+            },
+            {
+              "xywh": [
+                400,
+                0,
+                600,
+                600
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 26560,
+                "radius_px": 24,
+                "gain": [
+                  0.8756128704163088,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  3.7314975692565184,
+                  -1.716318594691265,
+                  5.118056993599396
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 48.3644
+            },
+            {
+              "xywh": [
+                800,
+                0,
+                600,
+                600
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 28600,
+                "radius_px": 24,
+                "gain": [
+                  1.0353997497912446,
+                  0.85,
+                  0.8971634462979616
+                ],
+                "mean_delta_lab": [
+                  0.4180763084571666,
+                  1.23974104020979,
+                  -1.7787723994755247
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 0,
+                  "ncc_anchors": 0,
+                  "profile_anchors": 0
+                }
+              },
+              "seconds": 52.0281
+            },
+            {
+              "xywh": [
+                1200,
+                0,
+                600,
+                600
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 38540,
+                "radius_px": 24,
+                "gain": [
+                  1.0677687939747063,
+                  0.85,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -10.996800389510089,
+                  -0.08889992540217956,
+                  -6.026983734431759
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 21,
+                  "ncc_anchors": 21,
+                  "profile_anchors": 11,
+                  "displacement_p95_px": 0.8646454215049744
+                }
+              },
+              "seconds": 52.6603
+            }
+          ]
+        }
+      },
+      "wave_control": {
+        "scored": false,
+        "height_before": 600,
+        "height_after": 593,
+        "void_pixels_before": 88293,
+        "void_pixels_after": 75693,
+        "observed_samples_identical": true
+      }
+    },
+    {
+      "scene": "building",
+      "width": 1800,
+      "height": 1003,
+      "traditional_crop_loss_pct": 38.90271488084715,
+      "outpainted_area_pct": 26.686939182452644,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 10.821967061006728,
+      "elapsed_seconds": 87.4139,
+      "fast_local_seconds": 0.2437,
+      "fast_local_boundary_jump": 14.048654604500117,
+      "tile_count": 2,
+      "export_run_seconds": 2.5168,
+      "timing_basis": "uncached_render",
+      "source": {
+        "source": "Order 7 / ges/Dataset/GES-04_Building-4",
+        "support": "union of five warped frame footprints",
+        "old_crop_mae_dn": 0.0,
+        "native_width": 5989,
+        "native_height": 3338,
+        "width_limit": 1800,
+        "source_sha256": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+        "mask_sha256": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4"
+      },
+      "fast_local": {
+        "mode": "fast_local",
+        "crop_xywh": [
+          423,
+          55,
+          879,
+          920
+        ],
+        "valid_pixels": 1323594,
+        "width": 1800,
+        "height": 1003,
+        "traditional_crop_loss_pct": 38.90271488084715,
+        "outpainted_area_pct": 26.686939182452644,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 14.048654604500117,
+        "elapsed_seconds": 0.2437,
+        "tiles": [],
+        "input": {
+          "source_sha256": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+          "mask_sha256": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Continue only the corresponding edges of the existing architecture, street or sky."
+          }
+        },
+        "result_sha256": "b1c7badd718385ff2f18caeee974226e90a188d06f130b6dc58a3b4b0a143504",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9"
+      },
+      "cloud_gpt26": {
+        "mode": "cloud_gpt26",
+        "crop_xywh": [
+          423,
+          55,
+          879,
+          920
+        ],
+        "valid_pixels": 1323594,
+        "width": 1800,
+        "height": 1003,
+        "traditional_crop_loss_pct": 38.90271488084715,
+        "outpainted_area_pct": 26.686939182452644,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 10.821967061006728,
+        "elapsed_seconds": 2.5168,
+        "tiles": [
+          {
+            "xywh": [
+              0,
+              0,
+              1003,
+              1003
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 57178,
+              "radius_px": 24,
+              "gain": [
+                1.1489619137238278,
+                1.002213352081563,
+                0.8716068628850739
+              ],
+              "mean_delta_lab": [
+                -0.9622789412489823,
+                0.9410552354052258,
+                3.2943417922977365
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 909,
+              "ring_before": 11.751,
+              "ring_candidate": 10.974
+            },
+            "seconds": 0.698
+          },
+          {
+            "xywh": [
+              797,
+              0,
+              1003,
+              1003
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 64719,
+              "radius_px": 24,
+              "gain": [
+                1.017816152083605,
+                0.8862284570506002,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -3.004544616679425,
+                0.14363005840634124,
+                2.8456411080980857
+              ]
+            },
+            "alignment": {
+              "applied": true,
+              "matches": 1296,
+              "ring_before": 14.854,
+              "ring_candidate": 13.949
+            },
+            "seconds": 0.8856
+          }
+        ],
+        "input": {
+          "source_sha256": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+          "mask_sha256": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4",
+          "settings": {
+            "tile_size": 1024,
+            "overlap": 128,
+            "hint": "Continue only the corresponding edges of the existing architecture, street or sky."
+          }
+        },
+        "result_sha256": "ceb47f568044f55a3b8b8c443cbbc865e573864f5cd87e0cf7319789758f2367",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9",
+        "first_uncached_run": {
+          "result_sha256": "290dd4fe6699bb05fe6ae1c55e7ae77339b8e7f256d92cb2e741b29a7ca7be83",
+          "elapsed_seconds": 87.4139,
+          "tiles": [
+            {
+              "xywh": [
+                0,
+                0,
+                1003,
+                1003
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 57178,
+                "radius_px": 24,
+                "gain": [
+                  1.1416476883454487,
+                  0.9980201443735944,
+                  0.8673390406538322
+                ],
+                "mean_delta_lab": [
+                  -0.9037357674444308,
+                  0.9372092413165903,
+                  3.3162273951519814
+                ],
+                "geometry": {
+                  "applied": false,
+                  "anchors": 111,
+                  "ncc_anchors": 99,
+                  "profile_anchors": 102,
+                  "displacement_p95_px": 2.531585931777954,
+                  "jacobian_p01": 0.8841145038604736,
+                  "gradient_before": 14.167938232421875,
+                  "gradient_after_proposed": 13.984914779663086
+                }
+              },
+              "seconds": 41.1724
+            },
+            {
+              "xywh": [
+                797,
+                0,
+                1003,
+                1003
+              ],
+              "cached": false,
+              "anchor": {
+                "ring_pixels": 64719,
+                "radius_px": 24,
+                "gain": [
+                  1.002014899369203,
+                  0.8753064239747168,
+                  0.85
+                ],
+                "mean_delta_lab": [
+                  -2.73647806708135,
+                  0.09768817889646009,
+                  2.887690438665616
+                ],
+                "geometry": {
+                  "applied": true,
+                  "anchors": 111,
+                  "ncc_anchors": 105,
+                  "profile_anchors": 95,
+                  "displacement_p95_px": 3.693110227584839,
+                  "jacobian_p01": 0.9551995992660522,
+                  "gradient_before": 14.905012130737305,
+                  "gradient_after_proposed": 13.335107803344727
+                }
+              },
+              "seconds": 45.5059
+            }
+          ]
+        }
+      },
+      "wave_control": {
+        "scored": false,
+        "height_before": 1003,
+        "height_after": 1003,
+        "void_pixels_before": 481806,
+        "void_pixels_after": 481806,
+        "observed_samples_identical": true
+      }
+    },
+    {
+      "scene": "santamaria",
+      "width": 1800,
+      "height": 1488,
+      "traditional_crop_loss_pct": 29.243415737598966,
+      "outpainted_area_pct": 18.663082437275985,
+      "remaining_black_pixels": 0,
+      "core_valid_changed_pixels": 0,
+      "valid_changed_pixels": 0,
+      "boundary_jump": 8.409947853991175,
+      "elapsed_seconds": 99.9284,
+      "fast_local_seconds": 0.2762,
+      "fast_local_boundary_jump": 9.99628961091055,
+      "tile_count": 2,
+      "export_run_seconds": 2.916,
+      "timing_basis": "checkpoint_acquisition_plus_final_replay",
+      "source": {
+        "source": "Order 7 / ges/Dataset/NISwGSP-02_SantaMaria-all",
+        "support": "union of five warped frame footprints",
+        "old_crop_mae_dn": 0.0,
+        "native_width": 4918,
+        "native_height": 4066,
+        "width_limit": 1800,
+        "source_sha256": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+        "mask_sha256": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399"
+      },
+      "fast_local": {
+        "mode": "fast_local",
+        "crop_xywh": [
+          147,
+          163,
+          1322,
+          1166
+        ],
+        "valid_pixels": 2178528,
+        "width": 1800,
+        "height": 1488,
+        "traditional_crop_loss_pct": 29.243415737598966,
+        "outpainted_area_pct": 18.663082437275985,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 9.99628961091055,
+        "elapsed_seconds": 0.2762,
+        "tiles": [],
+        "input": {
+          "source_sha256": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+          "mask_sha256": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399",
+          "settings": {
+            "tile_size": 1488,
+            "overlap": 128,
+            "hint": "Historic Italian church square. Match the actual paving, architecture and sky."
+          }
+        },
+        "result_sha256": "53e7aa4ea7fa13075fb9afe1d6d5754eda992437137cdf159fd591ca558a8359",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9"
+      },
+      "cloud_gpt26": {
+        "mode": "cloud_gpt26",
+        "crop_xywh": [
+          147,
+          163,
+          1322,
+          1166
+        ],
+        "valid_pixels": 2178528,
+        "width": 1800,
+        "height": 1488,
+        "traditional_crop_loss_pct": 29.243415737598966,
+        "outpainted_area_pct": 18.663082437275985,
+        "remaining_black_pixels": 0,
+        "core_valid_changed_pixels": 0,
+        "valid_changed_pixels": 0,
+        "boundary_jump": 8.409947853991175,
+        "elapsed_seconds": 2.916,
+        "tiles": [
+          {
+            "xywh": [
+              0,
+              0,
+              1488,
+              1488
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 99952,
+              "radius_px": 24,
+              "gain": [
+                1.18,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -8.357087634974938,
+                -0.9222181334540579,
+                4.97104344460341
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 1111,
+              "ring_before": 30.442,
+              "ring_candidate": 29.553
+            },
+            "seconds": 0.7643
+          },
+          {
+            "xywh": [
+              312,
+              0,
+              1488,
+              1488
+            ],
+            "cached": true,
+            "anchor": {
+              "ring_pixels": 100740,
+              "radius_px": 24,
+              "gain": [
+                1.1594827902936566,
+                0.85,
+                0.85
+              ],
+              "mean_delta_lab": [
+                -7.5915827248478465,
+                -1.110707638475283,
+                2.090830975779234
+              ]
+            },
+            "alignment": {
+              "applied": false,
+              "matches": 1137
+            },
+            "seconds": 0.9609
+          }
+        ],
+        "input": {
+          "source_sha256": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+          "mask_sha256": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399",
+          "settings": {
+            "tile_size": 1488,
+            "overlap": 128,
+            "hint": "Historic Italian church square. Match the actual paving, architecture and sky."
+          }
+        },
+        "result_sha256": "9d3c680cebc21103c23a1703a99e30c46bd1002db7c5c3584c21a82456b9a494",
+        "renderer_sha256": "1828ab0c01d13da60311cc9a44dad38700eddbb0d79b0042096d20f3d1eb2da9",
+        "first_uncached_run": null,
+        "acquisition_clock": {
+          "seconds": 97.0124,
+          "start_ns": 1795840067142595400,
+          "end_ns": 1795840164155025600,
+          "method": "Wall interval from pre-cloud fast preview receipt to final returned-tile checkpoint"
+        }
+      },
+      "wave_control": {
+        "scored": false,
+        "height_before": 1488,
+        "height_after": 1474,
+        "void_pixels_before": 499872,
+        "void_pixels_after": 474672,
+        "observed_samples_identical": true
+      }
+    }
+  ]
+}

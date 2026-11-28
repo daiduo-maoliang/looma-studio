@@ -168,3 +168,13 @@ blind_eval_results*.json
 # Order 9 contains derived detector maps, decision receipts and offline replay only.
 !/outputs/order9-auto-router-20261128/
 !/outputs/order9-auto-router-20261128/pytest.log
+
+# Order 10: publish only final plates, audited tables and their reproducible driver.
+!/outputs/order10-outpaint-20261128/
+/outputs/order10-outpaint-20261128/*
+!/outputs/order10-outpaint-20261128/run_outpaint_5.py
+!/outputs/order10-outpaint-20261128/figures/
+!/outputs/order10-outpaint-20261128/results/
+!/outputs/order10-outpaint-20261128/outpaint_5_overview.png
+!/outputs/order10-outpaint-20261128/summary.csv
+!/outputs/order10-outpaint-20261128/summary.json

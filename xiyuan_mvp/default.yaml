@@ -24,9 +24,13 @@ registration:
 multi_stitch:
   # 3–8 unordered frames. These bounds apply before allocating a canvas.
   projection: auto             # auto | planar | cylindrical
+  straighten: false            # opt-in lossless column shifts for wide panoramas
   crop: wide                   # wide: near-tie landscape preference; area: maximum supported rectangle
   max_canvas_pixels: 20000000
   max_canvas_side: 14000
+outpainting:
+  mode: "off"                  # off | fast_local | local_sdxl | cloud_gpt26
+  checkpoint_dir: null         # optional local tile cache for interrupted AI runs
 mask:
   method: min_cost
   seam_width: 64

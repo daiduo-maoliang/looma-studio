@@ -27,7 +27,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--defect-overlay", action="store_true",
                         help="扫描接缝并输出 defect_overlay.png；单独使用不调用 AI")
     parser.add_argument("--allow-cloud", action="store_true",
-                        help="仅本次自动路由允许发送局部裁窗至付费云服务；默认不发送")
+                        help="仅本次智能路由或云端去黑边允许发送局部裁窗至付费云服务")
+    parser.add_argument("--outpaint", choices=("off", "fast_local", "local_sdxl", "cloud_gpt26"),
+                        help="全景一键去黑边；cloud_gpt26 还需 --allow-cloud，不需要启用接缝 --ai")
+    parser.add_argument("--straighten", action=argparse.BooleanOptionalAction, default=None,
+                        help="对 3–8 张宽幅全景估计并校正倾斜和拱弯")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--mask", help="同一配准画布下的灰度 Mask")
     parser.add_argument("--projection", choices=("auto", "planar", "cylindrical"),
@@ -49,8 +53,15 @@ def main(argv: list[str] | None = None) -> int:
             router["policy"] = args.router_policy
         if args.defect_overlay:
             router["preview_overlay"] = True
-        if args.allow_cloud and not (router["enabled"] and router["policy"] == "hybrid_auto"):
-            raise ValueError("--allow-cloud 仅用于 hybrid_auto 智能路由。")
+        if args.outpaint is not None:
+            config["outpainting"]["mode"] = args.outpaint
+        if args.straighten is not None:
+            if not args.more_images:
+                raise ValueError("--straighten 仅用于 3–8 张照片的多图全景。")
+            config["multi_stitch"]["straighten"] = args.straighten
+        if (args.allow_cloud and config["outpainting"]["mode"] != "cloud_gpt26" and
+                not (router["enabled"] and router["policy"] == "hybrid_auto")):
+            raise ValueError("--allow-cloud 仅用于 hybrid_auto 智能路由或云端去黑边。")
         run_options = dict(use_ai=args.ai or args.auto_router, cloud_confirmed=args.allow_cloud)
         if args.projection:
             if not args.more_images:

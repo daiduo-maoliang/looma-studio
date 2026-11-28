@@ -85,6 +85,14 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
     else:
         # A previously generated image must not masquerade as this run's output.
         (output / "07_ai_result.png").unlink(missing_ok=True)
+    if result.metrics.get("outpainting"):
+        images["08_outpainted"] = result.final_image
+    else:
+        (output / "08_outpainted.png").unlink(missing_ok=True)
+    if result.valid_mask is not None:
+        images["valid_mask"] = result.valid_mask
+    else:
+        (output / "valid_mask.png").unlink(missing_ok=True)
     artifacts = {}
     for name, image in images.items():
         filename = name + ".png"
@@ -154,7 +162,11 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
     mask = MaskResult(get("05_seam_mask", True), get("05_soft_mask", True), tuple(report["mask_bbox"]), report.get("mask_method","center"))
     traditional = get("06_traditional")
     initial = get("06_initial") if "06_initial" in report["artifacts"] else traditional.copy()
-    final = get("07_ai_result") if report["metrics"]["use_ai"] else initial.copy()
+    final = (get("08_outpainted") if report["metrics"].get("outpainting") else
+             get("07_ai_result") if report["metrics"]["use_ai"] else initial.copy())
+    valid = get("valid_mask", True) if "valid_mask" in report["artifacts"] else None
+    if valid is not None and valid.shape != traditional.shape[:2]:
+        raise ValueError("全景覆盖掩膜与画布尺寸不同。")
     poisson = get("06_poisson") if "06_poisson" in report["artifacts"] else None
     region = get("repair_region",True) if "repair_region" in report["artifacts"] else reg.overlap_mask
     sources = [get(name) for name in sorted(report["artifacts"]) if name.startswith("sequence_")]
@@ -179,4 +191,4 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
         if any(v.shape[:2] != traditional.shape[:2] for v in pair):
             raise ValueError("配准源图与拼接画布尺寸不同。")
     return StitchResult(traditional, final, reg, mask, report["metrics"], poisson, region, sources,
-                        initial, line, heat, overlay, auto_mask, pair), report
+                        initial, line, heat, overlay, auto_mask, pair, valid), report

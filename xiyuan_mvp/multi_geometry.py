@@ -19,6 +19,75 @@ import numpy as np
 from .errors import CancelledError, RegistrationError
 
 
+def _wave_plan(valid_mask):
+    """Fit a low-frequency centerline to robust bins of real camera coverage.
+
+    A quadratic can describe roll and a shallow arch, but cannot track every
+    notch in a camera footprint. Accept it only if *all* supported samples fit
+    into a strictly shorter vertical extent after translation.
+    """
+    h, w = valid_mask.shape
+    identity = np.zeros(w, np.int32), h
+    if w <= h or w < 16:
+        return identity
+    valid = valid_mask != 0
+    occupied = np.flatnonzero(valid.any(axis=0))
+    if len(occupied) < 16:
+        return identity
+    top = np.argmax(valid, axis=0)
+    bottom = h - 1 - np.argmax(valid[::-1], axis=0)
+    span = bottom - top + 1
+    # Ignore slivers at the corners of individual camera frames during
+    # estimation, never during the subsequent copy.
+    sample = occupied[span[occupied] >= .45 * np.median(span[occupied])]
+    if len(sample) < 8:
+        return identity
+    x = np.linspace(-1., 1., w)
+    bins = np.array_split(sample, min(41, max(5, len(sample)//8)))
+    centers = np.array([np.median(x[b]) for b in bins])
+    mids = np.array([np.median((top[b]+bottom[b]) / 2) for b in bins])
+    weights = np.ones_like(centers)
+    for _ in range(3):
+        coefs = np.polynomial.polynomial.polyfit(centers, mids, 2, w=weights)
+        residual = np.abs(mids - np.polynomial.polynomial.polyval(centers, coefs))
+        weights = np.minimum(1., max(1., 2.5*np.median(residual)) / np.maximum(1., residual))
+    curve = np.polynomial.polynomial.polyval(x, coefs)
+    # Never extrapolate a large distortion based on an ambiguous outline.
+    curve *= min(1., min(.35*h, .18*w) / max(1., np.ptp(curve[occupied])))
+    dy = np.rint(np.median(curve[occupied]) - curve).astype(np.int32)
+    lo = int(np.min((top+dy)[occupied]))
+    height = int(np.max((bottom+dy)[occupied])) - lo + 1
+    if height >= int(bottom[occupied].max()-top[occupied].min()+1):
+        return identity
+    return dy-lo, height
+
+
+def _translate_columns(image, dy, height):
+    """Integer gathers in constant-shift strips; no interpolation or wrapping."""
+    out = np.zeros((height, image.shape[1], *image.shape[2:]), image.dtype)
+    edges = np.r_[0, np.flatnonzero(np.diff(dy))+1, len(dy)]
+    for left, right in zip(edges[:-1], edges[1:]):
+        shift = int(dy[left])
+        y0, y1 = max(0, -shift), min(image.shape[0], height-shift)
+        if y1 > y0:
+            out[y0+shift:y1+shift, left:right] = image[y0:y1, left:right]
+    return out
+
+
+def straighten_panorama(pano_bgr, valid_mask):
+    """Level gentle tilt/arch on a wide panorama without losing a real pixel.
+
+    Returns BGR and mask on the same new grid. The optional coordinate change
+    precedes border editing; photographed samples are translated, not resampled.
+    """
+    if (pano_bgr.dtype != np.uint8 or pano_bgr.ndim != 3 or pano_bgr.shape[2] != 3
+            or valid_mask.shape != pano_bgr.shape[:2] or valid_mask.dtype != np.uint8
+            or not valid_mask.size):
+        raise ValueError("Expected a uint8 BGR panorama and matching uint8 support mask")
+    dy, h = _wave_plan(valid_mask)
+    return _translate_columns(pano_bgr, dy, h), _translate_columns(valid_mask, dy, h)
+
+
 def _translate(x, y):
     return np.array([[1., 0., x], [0., 1., y], [0., 0., 1.]])
 

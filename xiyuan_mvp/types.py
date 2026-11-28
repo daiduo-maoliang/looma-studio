@@ -54,3 +54,9 @@ class StitchResult:
     # N-camera panoramas: original registered pixels of the two contributors
     # wherever the pair is unambiguous, plus their joint validity.
     router_source_pair: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+    # True acquisition support before border synthesis (all cameras, not a preview pair).
+    valid_mask: np.ndarray | None = None
+
+    @property
+    def has_processed_output(self):
+        return bool(self.metrics.get("use_ai") or self.metrics.get("outpainting"))

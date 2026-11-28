@@ -22,6 +22,32 @@ from .types import MaskResult, StitchResult
 ProgressCallback = Callable[[str, int], None]
 
 
+def _check_outpaint_consent(config, confirmed):
+    if config.get("outpainting", {}).get("mode") == "cloud_gpt26" and not confirmed:
+        raise StitchError("云端去黑边需单次确认（CLI: --allow-cloud）；未发送图片。")
+
+
+def _apply_outpainting(result, config, *, progress=None, cancelled=None):
+    """Final stage, after any seam repair. Never derive support from pixel color."""
+    options = config.get("outpainting", {})
+    mode = options.get("mode", "off")
+    if mode == "off":
+        return
+    from .outpaint_borders import outpaint_borders
+    if result.metrics.get("sequence_count", 2) > 2:
+        if result.valid_mask is None or result.metrics.get("sequence_crop_mode") != "full_support":
+            raise StitchError("此多图结果已裁剪，启用去黑边后请重新生成全景。")
+    elif result.valid_mask is None:
+        result.valid_mask = cv2.bitwise_or(result.registration.mask_a, result.registration.mask_b)
+    kwargs = {"checkpoint_dir": options.get("checkpoint_dir")}
+    if mode == "local_sdxl":
+        from .sdxl_inpainting import sdxl_options
+        kwargs["sdxl_options"] = sdxl_options(config["inpainting"])
+    result.final_image, audit = outpaint_borders(result.final_image, result.valid_mask, mode,
+                                                progress=progress, cancelled=cancelled, **kwargs)
+    result.metrics["outpainting"] = audit
+
+
 class StitchPipeline:
     def __init__(self, config: dict | None = None):
         self.config = config if config is not None else load_config()
@@ -33,6 +59,19 @@ class StitchPipeline:
         if callback:
             callback(message, percent)
 
+    def _finish_borders(self, result, *, progress, cancelled):
+        # The border engine owns a tile-lifetime SDXL instance. A previous
+        # seam stage may still have a GPU-resident legacy UNet or VAE.
+        if self.config.get("outpainting", {}).get("mode") == "local_sdxl":
+            if self._square_engine is not None:
+                self._square_engine.close()
+                self._square_engine = None
+            if self._inpainter is not None:
+                import gc
+                self._inpainter = None
+                gc.collect()
+        _apply_outpainting(result, self.config, progress=progress, cancelled=cancelled)
+
     def run(self, image_a: str | Path | np.ndarray, image_b: str | Path | np.ndarray, *,
             use_ai: bool = False, custom_mask: np.ndarray | None = None,
             progress: ProgressCallback | None = None, prepared: StitchResult | None = None,
@@ -42,6 +81,7 @@ class StitchPipeline:
             cloud_confirmed: bool = False) -> StitchResult:
         started = time.perf_counter()
         validate_config(self.config)
+        _check_outpaint_consent(self.config, cloud_confirmed)
         router = self.config.get("auto_router", {})
         auto = router.get("enabled", False)
         if use_ai and not auto and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
@@ -140,7 +180,8 @@ class StitchPipeline:
                 # pairs, not the arbitrary MST edge that the GUI previews.
                 pair = prepared.router_source_pair
                 source_a, source_b, pair_valid = pair if pair is not None else (None, None, None)
-                base_valid = np.full(repair_base.shape[:2], 255, dtype=np.uint8)
+                base_valid = (prepared.valid_mask if prepared.valid_mask is not None else
+                              np.full(repair_base.shape[:2], 255, dtype=np.uint8))
                 source_mode = "registered_pair_mosaic" if pair is not None else "legacy_panorama_without_pair_map"
             defect = detect_seam_defects(repair_base, source_a, source_b,
                                          seam_line if seam_line is not None else mask_result.binary_mask,
@@ -329,7 +370,8 @@ class StitchPipeline:
             raise CancelledError("已取消。")
         # Old saved runs reconstructed registration.metrics from the entire
         # report. Never attribute a prior inspection or verdict to this run.
-        base_metrics = {k: v for k, v in registration.metrics.items() if not k.startswith("auto_router_")}
+        base_metrics = {k: v for k, v in registration.metrics.items()
+                        if not k.startswith("auto_router_") and k != "outpainting"}
         if auto:
             for key in ("model_id", "repair_engine", "repair_skip_reason", "cloud_repair",
                         "diffusion_executed", "diffusion_skipped"):
@@ -348,13 +390,17 @@ class StitchPipeline:
                 metrics['diffusion_policy'] = self.config['inpainting'].get('hybrid_diffusion_policy', 'always')
         if prepared is not None:
             metrics.update({k:v for k,v in prepared.metrics.items() if k.startswith("sequence_")})
-        self._notify(progress, "完成", 100)
-        return StitchResult(traditional, final, registration, mask_result, metrics, poisson, allowed,
+        result = StitchResult(traditional, final, registration, mask_result, metrics, poisson, allowed,
                             prepared.source_images if prepared is not None else [], repair_base, seam_line,
                             defect["defect_heatmap"] if defect is not None else None,
                             defect["defect_overlay"] if defect is not None else None,
                             defect["auto_repair_mask"] if defect is not None else None,
-                            prepared.router_source_pair if prepared is not None else None)
+                            prepared.router_source_pair if prepared is not None else None,
+                            prepared.valid_mask if prepared is not None else None)
+        self._finish_borders(result, progress=progress, cancelled=cancelled)
+        metrics["total_seconds"] = time.perf_counter() - started
+        self._notify(progress, "完成", 100)
+        return result
 
     def run_many(self, images, *, use_ai=False, custom_mask=None, progress=None,
                  cancelled=None, cloud_confirmed=False):
@@ -369,9 +415,10 @@ class StitchPipeline:
             result.metrics.update(sequence_count=2, sequence_total_seconds=result.metrics["total_seconds"])
             return result
 
-        from .multi_stitch import stitch_many
+        from .multi_stitch import _stitch_many_base
 
         validate_config(self.config)
+        _check_outpaint_consent(self.config, cloud_confirmed)
         router = self.config.get("auto_router", {})
         if use_ai and not router.get("enabled") and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
             raise StitchError("云端重绘需在桌面端单次确认；未发送图片。")
@@ -382,11 +429,14 @@ class StitchPipeline:
                 return None
             return lambda message, percent: progress(message, start + int((stop - start) * percent / 100))
 
-        result = stitch_many(images, self.config, progress=stage_progress(0, 70) if needs_repair else progress,
-                             cancelled=cancelled)
+        borders = self.config.get("outpainting", {}).get("mode", "off") != "off"
+        result = _stitch_many_base(images, self.config, cancelled=cancelled, keep_borders=borders,
+                                   progress=stage_progress(0, 70) if needs_repair or borders else progress)
         if needs_repair:
             result = self.run(images[0], images[-1], prepared=result, use_ai=use_ai, custom_mask=custom_mask,
                               cancelled=cancelled, progress=stage_progress(70, 100), cloud_confirmed=cloud_confirmed)
+        else:
+            self._finish_borders(result, progress=stage_progress(70, 100), cancelled=cancelled)
         elapsed = time.perf_counter() - started
         result.metrics.update(sequence_total_seconds=elapsed, total_seconds=elapsed)
         return result
