@@ -38,6 +38,9 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    hdr = config.get("hdr_color_harmony", False)
+    if type(hdr) is not bool:
+        raise ValueError("hdr_color_harmony 必须是布尔值。")
     router = config.get("auto_router", {})
     if not isinstance(router, dict) or router.get("policy", "hybrid_auto") not in ("hybrid_auto", "local_only"):
         raise ValueError("auto_router.policy 必须是 hybrid_auto 或 local_only。")
@@ -122,7 +125,7 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if clear.get("mode") == "optimal_multiband" or router.get("enabled"):
+    if clear.get("mode") == "optimal_multiband" or router.get("enabled") or hdr:
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:
             raise ValueError("clear_fusion.multiband_levels must be an integer from 4 to 6")

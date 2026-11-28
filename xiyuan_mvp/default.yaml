@@ -21,6 +21,8 @@ registration:
   min_inlier_ratio: 0.25
   min_overlap_ratio: 0.10
   seed: 2026
+# Two registered frames: use seam-guided exposure fusion instead of the legacy base.
+hdr_color_harmony: false
 multi_stitch:
   # 3–8 unordered frames. These bounds apply before allocating a canvas.
   projection: auto             # auto | planar | cylindrical

@@ -127,19 +127,27 @@ class StitchPipeline:
                 registration, self.config["registration"], valid_mask_a)
         refinement_metrics={}
         mask_registration=registration
-        seam_line = prepared.seam_mask if prepared is not None else None
+        is_pair = prepared is None or prepared.metrics.get("sequence_count", 2) <= 2
+        hdr = is_pair and self.config.get("hdr_color_harmony", False)
+        # Reuse geometry across an HDR toggle, but never the old photometric base or its cut.
+        reuse_base = prepared is not None and prepared.metrics.get("hdr_color_harmony", False) == hdr
+        seam_line = prepared.seam_mask if reuse_base else None
         # Auto repairs are always measured against a content-aware ownership cut,
         # even when switching from a previously prepared feather/Poisson result.
-        needs_cut = auto and (prepared is None or
-                               (prepared.metrics.get("sequence_count", 2) <= 2 and
-                                (seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband")))
+        cut_method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
+        needs_cut = (auto or hdr) and (
+            not reuse_base or (is_pair and (seam_line is None or prepared.metrics.get("clear_fusion_method") != cut_method)))
         if needs_cut:
-            from .clear_fusion import fuse_optimal
-            self._notify(progress, "计算智能路由的避障切缝底图", 60)
-            repair_base, seam_line, clear_metrics = fuse_optimal(registration, self.config["clear_fusion"])
+            if hdr:
+                from .hdr_exposure_fusion import fuse_hdr_pair as build_base
+                self._notify(progress, "避障切缝 · 白平衡对齐与 HDR 曝光融合", 60)
+            else:
+                from .clear_fusion import fuse_optimal as build_base
+                self._notify(progress, "计算智能路由的避障切缝底图", 60)
+            repair_base, seam_line, clear_metrics = build_base(registration, self.config["clear_fusion"])
             refinement_metrics = {"clear_" + k: v for k, v in clear_metrics.items()}
             refinement_metrics["clear_fusion_enabled"] = True
-        elif prepared is not None:
+        elif reuse_base:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
         elif self.config.get('clear_fusion',{}).get('enabled',False):
@@ -157,7 +165,7 @@ class StitchPipeline:
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
-        if prepared is not None and not needs_cut:
+        if reuse_base and not needs_cut:
             mask_result = prepared.mask
         elif seam_line is not None:
             mask_result = repair_mask_from_line(seam_line, allowed, self.config["mask"], "optimal_multiband")
@@ -170,8 +178,7 @@ class StitchPipeline:
             from .auto_seam_router import detect_seam_defects, route_seam_repair
             self._notify(progress, "扫描局部接缝缺陷", 65)
             t = time.perf_counter()
-            multi = prepared is not None and prepared.metrics.get("sequence_count", 2) > 2
-            if not multi:
+            if is_pair:
                 source_a, source_b, pair_valid = registration.canvas_a, registration.canvas_b, registration.overlap_mask
                 base_valid = cv2.bitwise_or(registration.mask_a, registration.mask_b)
                 source_mode = "registered_pair"
@@ -371,14 +378,14 @@ class StitchPipeline:
         # Old saved runs reconstructed registration.metrics from the entire
         # report. Never attribute a prior inspection or verdict to this run.
         base_metrics = {k: v for k, v in registration.metrics.items()
-                        if not k.startswith("auto_router_") and k != "outpainting"}
+                        if not k.startswith(("auto_router_", "clear_")) and k != "outpainting"}
         if auto:
             for key in ("model_id", "repair_engine", "repair_skip_reason", "cloud_repair",
                         "diffusion_executed", "diffusion_skipped"):
                 base_metrics.pop(key, None)
         metrics = {
             **base_metrics, **timings, **ai_metrics, **refinement_metrics, **routing_metrics,
-            "use_ai": use_ai, "ai_seconds": ai_seconds,
+            "use_ai": use_ai, "ai_seconds": ai_seconds, "hdr_color_harmony": hdr,
             "total_seconds": time.perf_counter() - started,
             "reused_registration": prepared is not None,
             "seam_method": mask_result.method,

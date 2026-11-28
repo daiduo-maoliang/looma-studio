@@ -516,6 +516,10 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode.currentIndexChanged.connect(self._warp_changed)
         controls.addWidget(self.warp_mode)
         controls.addWidget(self.fusion_mode)
+        self.hdr_color_harmony = QCheckBox("大光比色彩与曝光融合（HDR）")
+        self.hdr_color_harmony.setToolTip("双图模式：用避障切缝、重叠区白平衡与多曝光细节融合替代上面的融合模式。")
+        self.hdr_color_harmony.toggled.connect(self._fusion_changed)
+        controls.addWidget(self.hdr_color_harmony)
         self.outpaint_mode = QComboBox()
         self.outpaint_mode.setAccessibleName("一键去黑边（Outpainting）")
         for label, mode in (("关闭", "off"), ("极速本地", "fast_local"),
@@ -921,6 +925,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.auto_router.blockSignals(True)
         self.auto_router.setChecked(router.get("enabled", False))
         self.auto_router.blockSignals(False)
+        self.hdr_color_harmony.blockSignals(True)
+        self.hdr_color_harmony.setChecked(self.config.get("hdr_color_harmony", False))
+        self.hdr_color_harmony.blockSignals(False)
         self.router_policy.setCurrentIndex(max(0, self.router_policy.findData(router.get("policy", "hybrid_auto"))))
         self.defect_preview.setChecked(router.get("preview_overlay", False))
         self.multi_projection.blockSignals(True)
@@ -944,7 +951,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.fusion_mode.addItem(f"导入方案 · {fusion}", fusion)
         self.fusion_mode.blockSignals(True)
         self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband" if self.auto_router.isChecked() else fusion))
-        self.fusion_mode.setEnabled(not self.auto_router.isChecked())
+        self.fusion_mode.setEnabled(not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
         self.fusion_mode.blockSignals(False)
         self.repair_engine.blockSignals(True)
         self.protect_detail.setChecked(self.config.get('neural_alignment',{}).get('preserve_detail',True))
@@ -973,7 +980,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.use_lcm.blockSignals(False)
         self._refresh_step_label()
         self.refinement.setChecked(self.config["refinement"]["enabled"])
-        self.refinement.setEnabled(fusion == "feather")
+        self.refinement.setEnabled(fusion == "feather" and not self.hdr_color_harmony.isChecked())
         self.ai_opacity.setValue(self.config["blend"]["ai_opacity"])
         self.ai_boundary_guard.setChecked(bool(self.config["blend"].get("ai_boundary_guard", False)))
         self._update_engine_controls()
@@ -1016,7 +1023,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband"))
         if self.result is not None:
             self._sequence_reordered()
-        self.fusion_mode.setEnabled(not enabled)
+        self.fusion_mode.setEnabled(not (enabled or self.hdr_color_harmony.isChecked()))
         self._update_engine_controls()
 
     def _update_controlnet_mask_control(self):
@@ -1064,7 +1071,9 @@ class MainWindow(StudioActions, QMainWindow):
             self._commit()
 
     def _fusion_changed(self):
-        allow_refinement = self.fusion_mode.currentData() == "feather"
+        hdr = self.hdr_color_harmony.isChecked()
+        self.fusion_mode.setEnabled(not (hdr or self.auto_router.isChecked()))
+        allow_refinement = not hdr and self.fusion_mode.currentData() == "feather"
         if not allow_refinement:
             self.refinement.setChecked(False)
         self.refinement.setEnabled(allow_refinement)
@@ -1108,6 +1117,7 @@ class MainWindow(StudioActions, QMainWindow):
         )
 
     def _sync_config(self):
+        self.config["hdr_color_harmony"] = self.hdr_color_harmony.isChecked() and self._editor_mode != "multi"
         self.config.setdefault("outpainting", {})["mode"] = self.outpaint_mode.currentData()
         self.config.setdefault("multi_stitch", {})["straighten"] = self.straighten.isChecked()
         self.config["auto_router"].update(enabled=self.auto_router.isChecked(),
@@ -1237,11 +1247,13 @@ class MainWindow(StudioActions, QMainWindow):
         self.redo_button.setEnabled(not busy and self.work_mode.currentData() != "batch" and self.history.can_redo)
         self.sequence_group.setVisible(multi)
         self.fusion_mode.setVisible(not multi)
+        self.hdr_color_harmony.setVisible(not multi)
+        self.hdr_color_harmony.setEnabled(not busy and not multi)
         self.warp_mode.setVisible(not multi)
         self.run_button.setText("生成全景" if multi else "开始配准")
         self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
         self.cross_check.setEnabled(not multi)
-        self.refinement.setEnabled(not multi and self.fusion_mode.currentData() == "feather")
+        self.refinement.setEnabled(not multi and not self.hdr_color_harmony.isChecked() and self.fusion_mode.currentData() == "feather")
         # RAFT-only workflows consume a pair of aligned source frames, not an N-frame ownership map.
         for engine in ("neural_alignment", "hybrid"):
             self.repair_engine.model().item(self.repair_engine.findData(engine)).setEnabled(not multi)
@@ -1254,7 +1266,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.quick_export_button.setEnabled(not busy and self.result is not None)
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
-        self.fusion_mode.setEnabled(not busy and not self.auto_router.isChecked())
+        self.fusion_mode.setEnabled(not busy and not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
         self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
         self.outpaint_mode.setEnabled(not busy)
@@ -1414,7 +1426,9 @@ class MainWindow(StudioActions, QMainWindow):
             mode = ("APAP 局部配准" if result.metrics.get("warp_mode_applied") == "apap"
                     else "APAP 已回退：使用全局单应性")
             self.status_label.setText(self.status_label.text() + " · " + mode)
-        if result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
+        if result.metrics.get("hdr_color_harmony"):
+            self.status_label.setText(self.status_label.text() + " · HDR 曝光融合与白平衡对齐")
+        elif result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
             self.status_label.setText(self.status_label.text() + " · 避障切缝 + 多频段融合")
         elif result.metrics.get('clear_fusion_enabled') and not result.metrics['use_ai']:
             selection=result.metrics.get('clear_selection')

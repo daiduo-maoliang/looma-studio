@@ -187,3 +187,13 @@ blind_eval_results*.json
 !/outputs/order11-v2-release/SHA256SUMS.txt
 !/outputs/order11-v2-release/studio-self-check.png
 !/outputs/order11-v2-release/pytest.log
+
+# Order 15: reproducible HDR evaluation and final comparison plates.
+!/outputs/order15-hdr-exposure-20261128/
+/outputs/order15-hdr-exposure-20261128/*
+!/outputs/order15-hdr-exposure-20261128/eval_hdr_exposure.py
+!/outputs/order15-hdr-exposure-20261128/summary.csv
+!/outputs/order15-hdr-exposure-20261128/summary.json
+!/outputs/order15-hdr-exposure-20261128/hdr_exposure_6_overview.png
+!/outputs/order15-hdr-exposure-20261128/charts/
+!/outputs/order15-hdr-exposure-20261128/pytest.log
