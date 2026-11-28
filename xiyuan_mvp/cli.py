@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import yaml
 
@@ -84,8 +86,46 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     write_json(report, {"metrics": result.metrics, "cameras": result.cameras})
 
 
+def _audit_main(argv: list[str]) -> int:
+    import cv2
+    from .pano_quality_audit import audit_panorama, export_audit_report_html, render_audit_card_png
+
+    parser = argparse.ArgumentParser(prog="xiyuan-stitch audit", description="离线全景质量体检（无需参考图）")
+    parser.add_argument("image_path")
+    parser.add_argument("--output-dir", default="outputs/audit")
+    parser.add_argument("--valid-mask", help="当前成片的有效画幅，非零为有效")
+    parser.add_argument("--seam-mask", help="当前成片的拼缝位置，非零为待检查区域")
+    args = parser.parse_args(argv)
+    output = Path(args.output_dir)
+    try:
+        output.mkdir(parents=True, exist_ok=True)
+        if any(output.iterdir()):
+            print("体检输出目录非空，请另选目录。", file=sys.stderr)
+            return 2
+        image = read_image(args.image_path)
+        valid = read_image(args.valid_mask)[:, :, 0] if args.valid_mask else None
+        seam = read_image(args.seam_mask)[:, :, 0] if args.seam_mask else None
+        result = audit_panorama(image, valid_mask=valid, seam_mask=seam)
+        with TemporaryDirectory(dir=output) as staging:
+            folder = Path(staging)
+            (folder / "quality_audit.json").write_text(
+                json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+            render_audit_card_png(image, result, folder / "quality_audit_card.png")
+            export_audit_report_html(image, result, folder / "quality_certificate.html")
+            for file in folder.iterdir():
+                file.replace(output / file.name)
+    except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+        print(f"体检失败：{exc}", file=sys.stderr)
+        return 2
+    print(f"体检完成：{result['overall_score']:.2f} / 100，等级 {result['grade']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    # Keep the original intermixed positional/flag parser for all stitch calls.
+    if argv[:1] == ["audit"]:
+        return _audit_main(argv[1:])
     if argv[:1] == ["postprocess"]:
         from .finish_cli import main as finish
         return finish(argv[1:])
@@ -109,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         return 0
     parser = argparse.ArgumentParser(description="曦源 · 双图 / 多图宽幅 / 360° 球面 / 手机摇拍视频全景 / 无序二维拼图",
-                                     epilog="另见：serve --help（画笔工作台）、postprocess --help（成片后期）")
+                                     epilog="另见：serve --help（画笔工作台）、audit --help, postprocess --help（成片后期）")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("image_a", nargs="?")
     parser.add_argument("image_b", nargs="?")

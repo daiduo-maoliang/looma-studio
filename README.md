@@ -63,6 +63,10 @@ XiyuanStudio.exe --cli postprocess mosaic/mosaic.png --upright-mode auto_full --
 
 白色移除区按**原输入图**坐标给出；扶正与裁剪时蒙版跟随同一变换。生成 `finished.png` 和 `postprocess.json`，不覆盖原图。擦除默认离线；显式选择 `--eraser-backend cloud_gpt26 --allow-cloud` 才允许发送目标裁窗。擦除的掩膜外零漂移在后续调色前测量。建筑扶正只适用于平面透视图，不要用在整张球面图上。
 
+## 全景成片质量体检（Order 25）
+
+`python -m xiyuan_mvp audit 成片.png --output-dir outputs/audit` 会生成六维体检卡、可离线打印的 HTML 证书与 JSON 记录。体检不修改成片，也不自动调用修复服务。参见[用法、掩膜约定与实测报告](docs/order25_quality_audit.md)。
+
 ## 答辩与验收
 
 - [8K 拼接与变形区细节补偿（Order 17）](docs/order17-perf-superres.md)：源码配置开关、按阶段测量工作集的 CPU 基准、清晰度及锚区零漂移审计。三个开关默认关闭。
