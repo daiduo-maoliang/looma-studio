@@ -1,0 +1,58 @@
+{
+  "rules": [
+    "bare_11_digit_id",
+    "bearer",
+    "cn_mobile",
+    "labelled_phone",
+    "labelled_student_id",
+    "legacy_kaggle_key",
+    "private_key",
+    "provider_key",
+    "secret_assignment"
+  ],
+  "scope": "Tracked and nonignored worktree files plus outputs text/logs (except this receipt); ZIP members, nested archives, frozen Python literals and native printable strings. No OCR or Git history scan.",
+  "repository": {
+    "counts": {
+      "repository_files": 1160,
+      "repository_bytes": 430040972,
+      "text_members": 982,
+      "png_metadata_scans": 329,
+      "binary_members": 97,
+      "inline_assets": 7,
+      "archive_members": 270
+    },
+    "reviewed_nonsecrets": {
+      "runtime provider property reference": 1,
+      "public Flickr image identifier": 2,
+      "offline provider fixture": 7
+    },
+    "violation_count": 0,
+    "violations": [],
+    "corpus_sha256": "56f61caf0019853ad0220d0f88a6d67c35e9fb78f7b952c19724881a1b9b06f0"
+  },
+  "portable_zip": {
+    "sha256": "622c0d5cd3d47e26dee7e46b6dcb74fc8a20b7ce70726ddabb0b9ce1c034f96d",
+    "counts": {
+      "outer_zip_members": 443,
+      "binary_members": 298,
+      "archive_members": 155,
+      "pyc_members": 155,
+      "text_members": 106,
+      "png_metadata_scans": 40,
+      "inline_assets": 2,
+      "exe_entries": 12,
+      "pyz_modules": 1116
+    },
+    "reviewed_nonsecrets": {
+      "public CA subject/issuer organization identifier": 2,
+      "digit runs in native lookup tables, numeric format templates or codec data": 178,
+      "Pillow 12.3.0 font renderer: three printable digit runs among native numeric tables at byte offsets 1854203, 1936815, 1938939 (one ASCII, two UTF-16BE). File matched both the installed extension and its wheel RECORD.": 3,
+      "mangled native HiGHS optimization symbol": 1,
+      "Pillow 12.3.0: base64-encoded Aileron Regular font in load_default; source verified against wheel RECORD": 1,
+      "public numerical examples in scientific library docstrings": 3
+    },
+    "violation_count": 0,
+    "violations": []
+  },
+  "status": "passed"
+}
