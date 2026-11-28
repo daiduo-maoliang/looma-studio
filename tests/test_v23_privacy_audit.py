@@ -20,7 +20,8 @@ from scripts.audit_v23_release import Audit
     ("联系电话：" + "138" + "-2468" + "-0864", "cn_mobile"),
     ("学号：" + "xy" + "203" * 3, "labelled_student_id"),
     ("ident=" + "02" * 5 + "1", "bare_11_digit_id"),
-])
+], ids=("provider-format", "oauth-format", "auth-header", "kaggle-format", "env-assignment",
+        "legacy-json", "mobile", "student", "unlabelled-id"))
 def test_matching_release_signatures_never_echo_values(text, rule):
     audit = Audit()
     audit.content("example.log", text.encode("utf-16"))
