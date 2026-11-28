@@ -35,6 +35,8 @@ def read_json(path):
 
 def local_request(method, path, **kwargs):
     # Only a fixed loopback origin; never accept an upstream URL from a visitor.
+    # A share must never implicitly use the private interactive project's credential.
+    kwargs["headers"] = {**kwargs.get("headers", {}), "X-Fusion-Guest": "1"}
     with requests.Session() as session:
         session.trust_env = False
         return session.request(method, UPSTREAM + path, timeout=(5, 60), allow_redirects=False, **kwargs)

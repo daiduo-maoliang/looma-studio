@@ -33,31 +33,35 @@ def _center_seam(overlap: np.ndarray) -> np.ndarray:
 def generate_seam_mask(
     registration: RegistrationResult, config: dict
 ) -> MaskResult:
-    seam_width = max(3, int(config.get("seam_width", 64)))
     method = str(config.get("method", "center"))
     line = _minimum_cost_seam(registration) if method == "min_cost" else None
     actual_method = "min_cost" if line is not None else "center"
     if line is None:
         line = _center_seam(registration.overlap_mask)
+    return repair_mask_from_line(line, registration.overlap_mask, config, actual_method)
+
+
+def repair_mask_from_line(line: np.ndarray, overlap: np.ndarray, config: dict, method: str) -> MaskResult:
+    """Widen the actual ownership boundary for downstream local repair."""
+    if not np.any(line):
+        return MaskResult(np.zeros_like(line), np.zeros_like(line), (0, 0, 0, 0), method)
+    seam_width = max(3, int(config.get("seam_width", 64)))
     kernel = cv2.getStructuringElement(
         cv2.MORPH_ELLIPSE, (seam_width | 1, seam_width | 1)
     )
     binary = cv2.dilate(line, kernel)
-    binary = cv2.bitwise_and(binary, registration.overlap_mask)
+    binary = cv2.bitwise_and(binary, overlap)
     binary = cv2.morphologyEx(
         binary, cv2.MORPH_CLOSE, np.ones((7, 7), dtype=np.uint8)
     )
-    binary = cv2.bitwise_and(binary, registration.overlap_mask)
+    binary = cv2.bitwise_and(binary, overlap)
     feather = max(1, int(config.get("feather_radius", 24)))
     kernel_size = feather * 2 + 1
     soft = cv2.GaussianBlur(binary, (kernel_size, kernel_size), 0)
-    soft = cv2.bitwise_and(soft, registration.overlap_mask)
+    soft = cv2.bitwise_and(soft, overlap)
 
-    ys, xs = np.where(binary > 0)
-    if len(xs) == 0:
-        raise StitchError("无法生成有效接缝 Mask。")
-    bbox = (int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1))
-    return MaskResult(binary_mask=binary, soft_mask=soft, bbox=bbox, method=actual_method)
+    x, y, w, h = cv2.boundingRect(binary)
+    return MaskResult(binary, soft, (x, y, x + w, y + h), method)
 
 
 def mask_from_binary(binary, allowed, feather_radius=24, method="custom"):

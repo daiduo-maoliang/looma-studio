@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from PIL import Image, ImageOps
 
-from .core import LIBRARY, MODEL, MAINLINE_MODEL, PROMPT, ROOT, RUNS, list_runs, load_provider, run_fusion
+from .core import LIBRARY, PROMPT, RUNS, list_runs, load_provider, run_fusion
 from .materials import get_case, get_manifest
 
 TOKEN = secrets.token_urlsafe(32)
@@ -24,6 +24,16 @@ BUSY = threading.Lock()
 STATIC = Path(__file__).parent / "web"
 UPLOADS = RUNS / "uploads"
 ALLOWED_ASSETS = {"left.png", "right.png", "left.jpg", "right.jpg", "left.jpeg", "right.jpeg", "reference.png", "result.png", "prompt.txt", "run.json"}
+
+
+def provider_state(*, guest: bool = False) -> dict:
+    try:
+        provider = load_provider(legacy_only=guest)
+    except Exception as exc:
+        return {"provider": {"configured": False, "error": str(exc)}, "model": None,
+                "image_models": [], "mainline_model": None, "route": None}
+    return {"provider": provider.public(), "model": provider.image_model, "image_models": provider.image_models,
+            "mainline_model": provider.fusion_mainline, "route": provider.route}
 
 
 def safe_child(root: Path, relative: str) -> Path:
@@ -83,11 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         try:
             if path == "/api/state":
-                try:
-                    provider = load_provider().public()
-                except Exception as exc:
-                    provider = {"configured": False, "error": str(exc)}
-                self.send_json({"app": "gpt-fusion-mvp", "token": TOKEN, "provider": provider, "model": MODEL, "mainline_model": MAINLINE_MODEL, "prompt": PROMPT,
+                self.send_json({"app": "gpt-fusion-mvp", "token": TOKEN, **provider_state(guest=self.headers.get("X-Fusion-Guest") == "1"), "prompt": PROMPT,
                                 "manifest": get_manifest(), "runs": [public_run(r) for r in list_runs()], "busy": BUSY.locked()})
                 return
             if path == "/api/runs":
@@ -154,7 +160,8 @@ class Handler(BaseHTTPRequestHandler):
                 truth, cid = LIBRARY / case["reference"] if case.get("reference") else None, case["id"]
                 default_prompt = case.get("prompt", PROMPT)
             kwargs = {"case_id": cid, "truth": truth, "prompt": data.get("prompt", default_prompt),
-                      "model": data.get("model", MODEL), "quality": data.get("quality", "high"),
+                      "model": data.get("model"), "quality": data.get("quality", "high"),
+                      "legacy_only": self.headers.get("X-Fusion-Guest") == "1",
                       "size": data.get("size", "1536x1024"), "dry_run": bool(data.get("dry_run")), "run_id": rid}
 
             def work():

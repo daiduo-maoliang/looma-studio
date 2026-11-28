@@ -65,9 +65,13 @@ def events(lines):
 
 
 def generate(provider, payload: dict, output: Path) -> dict:
-    from .core import sanitize, validate_image
+    from .core import PROJECT_SOURCE, sanitize, validate_image
+    from .local_provider import validate_base
 
     base = provider.base_url.rstrip("/")
+    project = provider.source == PROJECT_SOURCE
+    if project:
+        base = validate_base(provider.base_url)
     if not base.endswith("/v1"):
         base += "/v1"
     headers = {"Authorization": "Bearer " + provider.api_key, "Content-Type": "application/json", "Accept": "text/event-stream"}
@@ -102,9 +106,12 @@ def generate(provider, payload: dict, output: Path) -> dict:
 
     start = time.monotonic()
     try:
-        with requests.post(base + "/responses", headers=headers, json=payload, stream=True, timeout=(20, 360)) as response:
+        with requests.post(base + "/responses", headers=headers, json=payload, stream=True, timeout=(20, 360),
+                           allow_redirects=not project) as response:
             result["http_status"] = response.status_code
             result["request_id"] = response.headers.get("x-request-id")
+            if project and 300 <= response.status_code < 400:
+                raise RuntimeError(f"HTTP {response.status_code}: 项目服务商返回重定向，请求已停止。")
             if not response.ok:
                 detail = response.raw.read(8192, decode_content=True).decode("utf-8", errors="replace")
                 raise RuntimeError(f"HTTP {response.status_code}: " + sanitize(detail, provider))

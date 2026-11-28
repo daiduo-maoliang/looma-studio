@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "edition": "31b6d6d5c7f05514",
+  "questions": {
+    "q01": {
+      "group": "实拍去重影",
+      "case": "rew-apap-railtracks-76259972",
+      "crop_xyxy": [
+        1269,
+        454,
+        1909,
+        934
+      ],
+      "images": {
+        "images/aa6e213b630ffb3d.png": {
+          "method": "传统羽化",
+          "role": "baseline",
+          "source": "outputs/midterm-survey/rew-apap-railtracks-76259972/06_traditional.png"
+        },
+        "images/f06a8385eacba76d.png": {
+          "method": "避障切缝＋多频段",
+          "role": "candidate",
+          "source": "outputs/order1-seam-cut-20261127/cases/rew-apap-railtracks-76259972/08_optimal_multiband.png"
+        }
+      }
+    },
+    "q02": {
+      "group": "实拍去重影",
+      "case": "ges-ges-22-wandaindoor-1-e6cdae8f",
+      "crop_xyxy": [
+        1559,
+        2113,
+        2199,
+        2593
+      ],
+      "images": {
+        "images/f51fa6786fdcdd45.png": {
+          "method": "传统羽化",
+          "role": "baseline",
+          "source": "outputs/midterm-survey/ges-ges-22-wandaindoor-1-e6cdae8f/06_traditional.png"
+        },
+        "images/5806b03fa9da54ed.png": {
+          "method": "避障切缝＋多频段",
+          "role": "candidate",
+          "source": "outputs/order1-seam-cut-20261127/cases/ges-ges-22-wandaindoor-1-e6cdae8f/08_optimal_multiband.png"
+        }
+      }
+    },
+    "q03": {
+      "group": "实拍去重影",
+      "case": "rew-fcase-guardbar-e6936384",
+      "crop_xyxy": [
+        629,
+        268,
+        1269,
+        748
+      ],
+      "images": {
+        "images/3f8c0de251a851e0.png": {
+          "method": "传统羽化",
+          "role": "baseline",
+          "source": "outputs/midterm-survey/rew-fcase-guardbar-e6936384/06_traditional.png"
+        },
+        "images/f69bf1d69390546f.png": {
+          "method": "避障切缝＋多频段",
+          "role": "candidate",
+          "source": "outputs/order1-seam-cut-20261127/cases/rew-fcase-guardbar-e6936384/08_optimal_multiband.png"
+        }
+      }
+    },
+    "q04": {
+      "group": "实拍去重影",
+      "case": "ges-ges-18-railstation-1-3afa9293",
+      "crop_xyxy": [
+        1535,
+        3580,
+        2175,
+        4060
+      ],
+      "images": {
+        "images/e9abddb59a484e8f.png": {
+          "method": "传统羽化",
+          "role": "baseline",
+          "source": "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/06_traditional.png"
+        },
+        "images/fa7e845cb95c4743.png": {
+          "method": "避障切缝＋多频段",
+          "role": "candidate",
+          "source": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png"
+        }
+      }
+    },
+    "q05": {
+      "group": "硬断缝纹理",
+      "case": "brick_wall_003",
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "images": {
+        "images/fa95c9d8bc6a1212.png": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/poisson.png"
+        },
+        "images/6a6862cc0e97da26.png": {
+          "method": "GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/gpt26.png"
+        }
+      }
+    },
+    "q06": {
+      "group": "硬断缝纹理",
+      "case": "brick_wall_005",
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "images": {
+        "images/bba826f9b139c13e.png": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/poisson.png"
+        },
+        "images/61e80313f2a2211c.png": {
+          "method": "SD1.5＋Canny＋LCM8",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_canny_ctx_lcm8.png"
+        }
+      }
+    },
+    "q07": {
+      "group": "硬断缝纹理",
+      "case": "dark_wooden_planks",
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "images": {
+        "images/db996a57618161dc.png": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/poisson.png"
+        },
+        "images/b5670055627a341c.png": {
+          "method": "GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/gpt26.png"
+        }
+      }
+    },
+    "q08": {
+      "group": "硬断缝纹理",
+      "case": "fine_grained_wood",
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "images": {
+        "images/08b099c245a468ab.png": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/poisson.png"
+        },
+        "images/77bb59cb944fd410.png": {
+          "method": "SD1.5＋Canny＋LCM8",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/sd15_canny_ctx_lcm8.png"
+        }
+      }
+    },
+    "q09": {
+      "group": "实拍局部修缝",
+      "case": "ges-ges-18-railstation-1-3afa9293",
+      "crop_xyxy": [
+        1741,
+        2244,
+        2129,
+        2524
+      ],
+      "images": {
+        "images/7bb7f7bbcaa04598.png": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png"
+        },
+        "images/6cf7835ab705d954.png": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/ges-ges-18-railstation-1-3afa9293/gpt26_repaired.png"
+        }
+      }
+    },
+    "q10": {
+      "group": "实拍局部修缝",
+      "case": "ges-apap-01-garden-b6f9916a",
+      "crop_xyxy": [
+        1317,
+        2546,
+        1687,
+        2814
+      ],
+      "images": {
+        "images/00ac7e3415a2d5db.png": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/ges-apap-01-garden-b6f9916a/08_optimal_multiband.png"
+        },
+        "images/a15856edcd9f29c3.png": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/ges-apap-01-garden-b6f9916a/gpt26_repaired.png"
+        }
+      }
+    },
+    "q11": {
+      "group": "实拍局部修缝",
+      "case": "rew-rew-wall-de776f7d",
+      "crop_xyxy": [
+        800,
+        1016,
+        1162,
+        1286
+      ],
+      "images": {
+        "images/bc0306deeb310542.png": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/rew-rew-wall-de776f7d/08_optimal_multiband.png"
+        },
+        "images/a8c45232b1288f0f.png": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/rew-rew-wall-de776f7d/gpt26_repaired.png"
+        }
+      }
+    },
+    "q12": {
+      "group": "实拍局部修缝",
+      "case": "openpano-example-data-cmu0-ca577bf1",
+      "crop_xyxy": [
+        965,
+        55,
+        1595,
+        705
+      ],
+      "images": {
+        "images/56780e35d55c4ac9.png": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/openpano-example-data-cmu0-ca577bf1/08_optimal_multiband.png"
+        },
+        "images/7656d3a5845753b6.png": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/openpano-example-data-cmu0-ca577bf1/gpt26_repaired.png"
+        }
+      }
+    }
+  }
+}

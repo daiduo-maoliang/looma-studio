@@ -163,8 +163,30 @@ def detail_compose(registration,a,b,masks,scale=5,alpha=None):
     return np.clip(np.rint(lo+texture),0,255).astype(np.uint8)
 
 
+def fuse_optimal(registration, config):
+    """Return the image, native binary cut line and JSON-safe metrics."""
+    from .optimal_seam import optimal_seam
+    from .multiband import multiband_blend
+
+    start = time.perf_counter()
+    a, b = registration.canvas_a, registration.canvas_b
+    ma, mb = registration.mask_a, registration.mask_b
+    owner, owner_b, seam = optimal_seam(a, b, ma, mb)
+    del owner_b
+    cut_seconds = time.perf_counter() - start
+    levels = config.get("multiband_levels", 5)
+    result = multiband_blend(a, b, ma, mb, owner, levels=levels)
+    return result, seam.view(np.uint8) * 255, {
+        "fusion_method": "optimal_multiband", "algorithm_revision": "optimal-multiband-v1",
+        "seam_seconds": cut_seconds, "bands": levels, "fusion_seconds": time.perf_counter() - start,
+    }
+
+
 def fuse(registration,config=None,*,masks=None):
     cfg=config or {};started=time.perf_counter()
+    if cfg.get("mode") == "optimal_multiband":
+        image, _, metrics = fuse_optimal(registration, cfg)
+        return image, metrics
     a,b=registration.canvas_a,registration.canvas_b
     metrics={'fusion_method':cfg.get('mode','graphcut'),'algorithm_revision':'adaptive-noise-photometric-v4'}
     agreement=structural_agreement(a,b,registration.overlap_mask)

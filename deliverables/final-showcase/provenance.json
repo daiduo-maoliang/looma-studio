@@ -1,0 +1,378 @@
+{
+  "note": "原始资产路径相对于项目根目录；SHA-256 对应裁切前源文件。页面独立离线，不需访问来源目录。",
+  "measurements": [
+    "outputs/order1-seam-cut-20261127/summary.json",
+    "outputs/order2-gpt26-seam-20261127/visual_qc.json",
+    "outputs/order3-full-eval-20261128/order2_backfill.json",
+    "outputs/order3-full-eval-20261128/master_metrics.csv",
+    "outputs/order3-full-eval-20261128/vram_scaling.csv"
+  ],
+  "assets": {
+    "assets/rail-feather.png": {
+      "file": "outputs/midterm-survey/rew-apap-railtracks-76259972/06_traditional.png",
+      "sha256": "25dd5728b630aba28b4c373293b1718687a8563063ac786e345ec69ea3bf9dcc",
+      "xyxy": [
+        1269,
+        454,
+        1909,
+        934
+      ]
+    },
+    "assets/rail-clear.png": {
+      "file": "outputs/midterm-survey/rew-apap-railtracks-76259972/06_initial.png",
+      "sha256": "5eb38eb75ea33a6924ed91ad7f2bb627615d4f933aef7359f15a538e333e449e",
+      "xyxy": [
+        1269,
+        454,
+        1909,
+        934
+      ]
+    },
+    "assets/rail-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/rew-apap-railtracks-76259972/08_optimal_multiband.png",
+      "sha256": "8dd33dbc8832aacd59985e11ebe2c7315b4ca158d4acbbdc935c15cf6479d38a",
+      "xyxy": [
+        1269,
+        454,
+        1909,
+        934
+      ]
+    },
+    "assets/wanda-feather.png": {
+      "file": "outputs/midterm-survey/ges-ges-22-wandaindoor-1-e6cdae8f/06_traditional.png",
+      "sha256": "270a1876222d8db8f69157a68096e4dae40839dd5e2509dbb8b07244741fac39",
+      "xyxy": [
+        1559,
+        2113,
+        2199,
+        2593
+      ]
+    },
+    "assets/wanda-clear.png": {
+      "file": "outputs/midterm-survey/ges-ges-22-wandaindoor-1-e6cdae8f/06_initial.png",
+      "sha256": "e0f04178091ac83234ef48da6fceb0a052fb70fd392f459b79efc7d5dfcaa870",
+      "xyxy": [
+        1559,
+        2113,
+        2199,
+        2593
+      ]
+    },
+    "assets/wanda-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/ges-ges-22-wandaindoor-1-e6cdae8f/08_optimal_multiband.png",
+      "sha256": "3f81e7c7a6f9a72a4de477bcdda6eef2252811698454de562af2a08674a935cc",
+      "xyxy": [
+        1559,
+        2113,
+        2199,
+        2593
+      ]
+    },
+    "assets/posts-feather.png": {
+      "file": "outputs/midterm-survey/rew-fcase-guardbar-e6936384/06_traditional.png",
+      "sha256": "da3c6dea5a99c57cb90d6c018bd39459f968c8b25b2eb1eb77368acfdbd69e3c",
+      "xyxy": [
+        629,
+        268,
+        1269,
+        748
+      ]
+    },
+    "assets/posts-clear.png": {
+      "file": "outputs/midterm-survey/rew-fcase-guardbar-e6936384/06_initial.png",
+      "sha256": "fbb416d8cbf9967bb773e4a96db0d8ce9ca7ffa92fc1ce80bac217d2f3b58c30",
+      "xyxy": [
+        629,
+        268,
+        1269,
+        748
+      ]
+    },
+    "assets/posts-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/rew-fcase-guardbar-e6936384/08_optimal_multiband.png",
+      "sha256": "0d69c6254bbd3a02888e21a657da41f8dc9bc88b51ff385a28082663eebbf72f",
+      "xyxy": [
+        629,
+        268,
+        1269,
+        748
+      ]
+    },
+    "assets/tiles-feather.png": {
+      "file": "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/06_traditional.png",
+      "sha256": "197ec0e10349825d283578cbff12c3c6fe2b126495cd4f697063012aa7689fa9",
+      "xyxy": [
+        1535,
+        3580,
+        2175,
+        4060
+      ]
+    },
+    "assets/tiles-clear.png": {
+      "file": "outputs/midterm-survey/ges-ges-18-railstation-1-3afa9293/06_initial.png",
+      "sha256": "0b042edf597f24be541433ba0befe7dd59b13c4a7b0d75cbd0fdd31c1bd616d7",
+      "xyxy": [
+        1535,
+        3580,
+        2175,
+        4060
+      ]
+    },
+    "assets/tiles-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png",
+      "sha256": "2adefbfdd9c3bae6d8d7514422b739d6b730a75920c2f6faa494766ccfc22d41",
+      "xyxy": [
+        1535,
+        3580,
+        2175,
+        4060
+      ]
+    },
+    "assets/cup-feather.png": {
+      "file": "outputs/midterm-survey/lpc-cup-e95e0f77/06_traditional.png",
+      "sha256": "c1c8b4fadc80851d9b176948b45b1a899fee7b553b2b3f24d80b99df4c938a68",
+      "xyxy": [
+        94,
+        22,
+        590,
+        394
+      ]
+    },
+    "assets/cup-clear.png": {
+      "file": "outputs/midterm-survey/lpc-cup-e95e0f77/06_initial.png",
+      "sha256": "c1c8b4fadc80851d9b176948b45b1a899fee7b553b2b3f24d80b99df4c938a68",
+      "xyxy": [
+        94,
+        22,
+        590,
+        394
+      ]
+    },
+    "assets/cup-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/lpc-cup-e95e0f77/08_optimal_multiband.png",
+      "sha256": "2cae760d102ec6b070517995a9608814f5664c845497e081136b4066ffd8ac37",
+      "xyxy": [
+        94,
+        22,
+        590,
+        394
+      ]
+    },
+    "assets/brick03-poisson.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/poisson.png",
+      "sha256": "19b0070c4f7887b3122ed2918de4ffdeae7a35ede01da15298d84e662462754c",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/brick03-sd.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/sd15_canny_ctx_lcm8.png",
+      "sha256": "0e14e7255e22aa6dfa514db2c128f7b242d889181e3b5b2598e910a5b24b5c27",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/brick03-cloud.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/gpt26.png",
+      "sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/brick05-poisson.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/poisson.png",
+      "sha256": "c0142276ba37f31c41b6be4820255ef748b266d83506909b3cfd51c32b28780d",
+      "xyxy": [
+        224,
+        144,
+        608,
+        432
+      ]
+    },
+    "assets/brick05-sd.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_canny_ctx_lcm8.png",
+      "sha256": "5cf7df64e1bdaf27e5029c594ff92d31a7bb674af53388180d36cec36c8d803d",
+      "xyxy": [
+        224,
+        144,
+        608,
+        432
+      ]
+    },
+    "assets/brick05-cloud.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/gpt26.png",
+      "sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
+      "xyxy": [
+        224,
+        144,
+        608,
+        432
+      ]
+    },
+    "assets/planks-poisson.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/poisson.png",
+      "sha256": "5234099afe2e90abf79394efdd6f42e86d9ec03de492e3d11d0e4d44229a037b",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/planks-sd.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sd15_canny_ctx_lcm8.png",
+      "sha256": "aa22c286a7f1d3ea1a98579ed958bb56d300a5ede08c9816a3066353d490aa80",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/planks-cloud.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/gpt26.png",
+      "sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
+      "xyxy": [
+        220,
+        144,
+        604,
+        432
+      ]
+    },
+    "assets/grain-poisson.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/poisson.png",
+      "sha256": "fbe344d0f7c530f9a9431dd942d4e89006807c3c76e491558be01bf08ddaa833",
+      "xyxy": [
+        222,
+        144,
+        606,
+        432
+      ]
+    },
+    "assets/grain-sd.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/sd15_canny_ctx_lcm8.png",
+      "sha256": "fc74df0b3b8f63111db5fda33f61b29e0849037447a5f27feba35b2fa05a398b",
+      "xyxy": [
+        222,
+        144,
+        606,
+        432
+      ]
+    },
+    "assets/grain-cloud.png": {
+      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/gpt26.png",
+      "sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
+      "xyxy": [
+        222,
+        144,
+        606,
+        432
+      ]
+    },
+    "assets/platform-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png",
+      "sha256": "2adefbfdd9c3bae6d8d7514422b739d6b730a75920c2f6faa494766ccfc22d41",
+      "xyxy": [
+        1741,
+        2244,
+        2129,
+        2524
+      ]
+    },
+    "assets/platform-refine.png": {
+      "file": "outputs/order2-gpt26-seam-20261127/cases/ges-ges-18-railstation-1-3afa9293/gpt26_repaired.png",
+      "sha256": "fc63b83c402d154952bf1935395230d0c83286f30934cadffc962651d45584cc",
+      "xyxy": [
+        1741,
+        2244,
+        2129,
+        2524
+      ]
+    },
+    "assets/garden-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/ges-apap-01-garden-b6f9916a/08_optimal_multiband.png",
+      "sha256": "80f4392b5eae9e2c4919867883983c085e0ff776760b0fe322bce9f6bb392462",
+      "xyxy": [
+        1317,
+        2546,
+        1687,
+        2814
+      ]
+    },
+    "assets/garden-refine.png": {
+      "file": "outputs/order2-gpt26-seam-20261127/cases/ges-apap-01-garden-b6f9916a/gpt26_repaired.png",
+      "sha256": "faac2e3a4a464cd03849e0863ff4a2c772ed49e4d1a1002c36fe5302aa0f4890",
+      "xyxy": [
+        1317,
+        2546,
+        1687,
+        2814
+      ]
+    },
+    "assets/stone-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/rew-rew-wall-de776f7d/08_optimal_multiband.png",
+      "sha256": "edab3cbeaf70388d703b949fa74dc35c574ac019dbb2ca218f3445f3022259f5",
+      "xyxy": [
+        800,
+        1016,
+        1162,
+        1286
+      ]
+    },
+    "assets/stone-refine.png": {
+      "file": "outputs/order2-gpt26-seam-20261127/cases/rew-rew-wall-de776f7d/gpt26_repaired.png",
+      "sha256": "208c551f1ebc75abc137619cb3e0c255d490ff1ecc5e32fd4f5940ff209ce219",
+      "xyxy": [
+        800,
+        1016,
+        1162,
+        1286
+      ]
+    },
+    "assets/cmu-seam.png": {
+      "file": "outputs/order1-seam-cut-20261127/cases/openpano-example-data-cmu0-ca577bf1/08_optimal_multiband.png",
+      "sha256": "186ddb0ed885d077974c783f9e3baaa36c1f1f3d7879f5fd1b2b7fa3d6c2170b",
+      "xyxy": [
+        965,
+        55,
+        1595,
+        705
+      ]
+    },
+    "assets/cmu-refine.png": {
+      "file": "outputs/order2-gpt26-seam-20261127/cases/openpano-example-data-cmu0-ca577bf1/gpt26_repaired.png",
+      "sha256": "0bc99a37576c7e6b7a8abf16d0045fdf72ac35480f594ec83a592da132ea1ffb",
+      "xyxy": [
+        965,
+        55,
+        1595,
+        705
+      ]
+    },
+    "assets/chart_lpips_ssim.png": {
+      "file": "outputs/order3-full-eval-20261128/charts/chart_lpips_ssim.png",
+      "sha256": "8f1ee9fe6db1fa82d92451cbb0f48c0266c231fad9a474db16847ded07108318"
+    },
+    "assets/chart_ablation.png": {
+      "file": "outputs/order3-full-eval-20261128/charts/chart_ablation.png",
+      "sha256": "5d920fe8978a15b369fcc972daece5b01be34f29e2a8b1defd591a2ed38e6e72"
+    },
+    "assets/chart_speed_quality.png": {
+      "file": "outputs/order3-full-eval-20261128/charts/chart_speed_quality.png",
+      "sha256": "bb8959c17b8cc81c7ddd1a67eaace441a902921fbf22447dd3eb97a974d0c19f"
+    },
+    "assets/chart_vram_scaling.png": {
+      "file": "outputs/order3-full-eval-20261128/charts/chart_vram_scaling.png",
+      "sha256": "0f07dcb30df1af2c02e48ad449f14033ec0654974ab1ffe19e28d673f4571afd"
+    }
+  }
+}

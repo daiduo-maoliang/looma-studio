@@ -8,7 +8,10 @@ import shutil
 import sqlite3
 import subprocess
 import time
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 desktop installations
+    import tomli as tomllib
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -17,11 +20,15 @@ from urllib.parse import urlsplit
 
 from PIL import Image, ImageOps
 
+from . import local_provider
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "data" / "gpt-fusion-library"
 RUNS = ROOT / "outputs" / "gpt-fusion"
 MODEL = "gpt-image-2.5-sunburst"
 MAINLINE_MODEL = "gpt-6-astra"
+LEGACY_IMAGE_MODELS = (MODEL, "gpt-image-2.5-flare")
+PROJECT_SOURCE = "项目本机配置"
 PROMPT = """These are two overlapping photographs of the SAME scene, not separate scenes.
 Image 1 is the left view; Image 2 is the right view. Produce ONE continuous photographic panorama covering the union of both views. Identify the shared overlap and include every shared object only once. Match the viewpoint and exposure as needed, and make the join visually seamless.
 Preserve the original scene, object identities, object counts, relative positions, straight lines, texture patterns, and all existing text exactly. Preserve the outer content of both views. Do not invent or remove scene content, beautify, restyle, add labels, frames, borders, or make a side-by-side collage. Change as little as possible outside the join. Return only the final stitched image."""
@@ -51,19 +58,38 @@ def file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-@dataclass(repr=False)
+@dataclass(repr=False, frozen=True)
 class Provider:
     id: str
     name: str
     base_url: str = field(repr=False)
     api_key: str = field(repr=False)
     mainline_model: str = "gpt-5.5"
+    image_model: str = MODEL
+    source: str = "CC Switch"
+    route: str = "responses"
+
+    @property
+    def image_models(self) -> tuple[str, ...]:
+        return local_provider.IMAGE_MODELS if self.source == PROJECT_SOURCE else LEGACY_IMAGE_MODELS
+
+    @property
+    def fusion_mainline(self) -> str:
+        # The historical experiment used Astra, independently of the Codex model in CC Switch.
+        return self.mainline_model if self.source == PROJECT_SOURCE else MAINLINE_MODEL
 
     def public(self) -> dict:
-        return {"id": self.id, "name": self.name, "source": "CC Switch", "configured": bool(self.api_key), "mainline_model": self.mainline_model}
+        return {"id": self.id, "name": self.name, "source": self.source, "configured": bool(self.api_key),
+                "mainline_model": self.mainline_model, "image_model": self.image_model}
 
 
-def load_provider(provider_id: str | None = None, db_path: Path | None = None) -> Provider:
+def load_provider(provider_id: str | None = None, db_path: Path | None = None, *, legacy_only: bool = False) -> Provider:
+    if not legacy_only and db_path is None and provider_id in (None, local_provider.PROFILE_ID):
+        settings = local_provider.read_settings()
+        if settings is not None:
+            return Provider(**settings, api_key=local_provider.read_credential(), source=PROJECT_SOURCE)
+        if provider_id == local_provider.PROFILE_ID:
+            raise ValueError("未找到指定的项目服务商配置。")
     db = (db_path or Path.home() / ".cc-switch" / "cc-switch.db").resolve()
     if not db.is_file():
         raise ValueError("未找到 CC Switch 配置库。")
@@ -139,14 +165,10 @@ def evaluate(output: Path, truth: Path | None) -> dict:
 
 
 def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str = PROMPT,
-               model: str = MODEL, quality: str = "high", size: str = "1536x1024",
+               model: str | None = None, quality: str = "high", size: str = "1536x1024",
                truth: Path | None = None, provider_id: str | None = None,
-               dry_run: bool = False, run_id: str | None = None, route: str = "responses",
-               mainline_model: str = MAINLINE_MODEL) -> dict:
-    if route not in ("responses", "images"):
-        raise ValueError("不支持的调用通道。")
-    if model not in ("gpt-image-2.5-sunburst", "gpt-image-2.5-flare"):
-        raise ValueError("本实验只允许 GPT Image 2.5，避免静默换用其他模型。")
+               dry_run: bool = False, run_id: str | None = None, route: str | None = None,
+               mainline_model: str | None = None, legacy_only: bool = False) -> dict:
     if quality not in ("low", "medium", "high"):
         raise ValueError("当前图像 helper 支持 low / medium / high。")
     if size not in ("1536x1024", "1024x1024", "2048x1024"):
@@ -157,9 +179,16 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
         validate_image(path)
     if truth:
         validate_image(truth)
-    provider = load_provider(provider_id)
-    helper = helper_path()
-    if route == "images" and not helper.is_file():
+    provider = load_provider(provider_id, legacy_only=True) if legacy_only else load_provider(provider_id)
+    route = provider.route if route is None else route
+    if route not in ("responses", "images"):
+        raise ValueError("不支持的调用通道。")
+    model = provider.image_model if model is None else model
+    mainline_model = provider.fusion_mainline if mainline_model is None else mainline_model
+    if model not in provider.image_models:
+        raise ValueError("请选择当前服务商支持的图像模型：" + "、".join(provider.image_models))
+    via_helper = route == "images" and provider.source != PROJECT_SOURCE
+    if via_helper and not helper_path().is_file():
         raise ValueError("未安装 openai-codex-image-skills 图像 helper。")
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", run_id):
@@ -178,17 +207,6 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
     (folder / "prompt.txt").write_text(prompt, encoding="utf-8")
     artifact_root().mkdir(parents=True, exist_ok=True)
     output = artifact_root() / ("xiyuan-gpt-fusion-" + run_id + ".png")
-    env = os.environ.copy()
-    env["XIYUAN_IMAGE_BASE_URL"] = provider.base_url
-    env["XIYUAN_IMAGE_API_KEY"] = provider.api_key
-    cmd = [str(helper), "--prompt-file", str(folder / "prompt.txt"), "--model", model,
-           "--quality", quality, "--size", size, "--out", str(output),
-           "--base-url-env", "XIYUAN_IMAGE_BASE_URL", "--api-key-env", "XIYUAN_IMAGE_API_KEY",
-           "--allow-provider-override", "--max-retries", "0", "--timeout", "300", "--quiet"]
-    for path in inputs:
-        cmd += ["--image", str(path)]
-    if dry_run:
-        cmd.append("--dry-run")
     metadata = {
         "id": run_id, "case_id": case_id, "status": "running", "created_at": datetime.now(timezone.utc).isoformat(),
         "provider": provider.public(), "model_requested": model, "model_returned": None,
@@ -218,11 +236,27 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
                 response_meta = generate(provider, payload, output)
                 metadata.update(response_meta)
                 metadata["accounting_note"] = "usage 来自 Responses 返回值；第三方实际扣费须以服务商账单为准。上游身份无法独立验证。"
+        elif not via_helper:
+            from . import project_image_api
+            write_json(folder / "request-preview.json", project_image_api.preview(model, quality, size))
+            if dry_run:
+                metadata["status"] = "dry_run"
+            else:
+                metadata.update(project_image_api.generate(provider, *inputs, prompt, model, quality, size, output))
         else:
+            env = {**os.environ, "XIYUAN_IMAGE_BASE_URL": provider.base_url, "XIYUAN_IMAGE_API_KEY": provider.api_key}
+            cmd = [str(helper_path()), "--prompt-file", str(folder / "prompt.txt"), "--model", model,
+                   "--quality", quality, "--size", size, "--out", str(output),
+                   "--base-url-env", "XIYUAN_IMAGE_BASE_URL", "--api-key-env", "XIYUAN_IMAGE_API_KEY",
+                   "--allow-provider-override", "--max-retries", "0", "--timeout", "300", "--quiet"]
+            for path in inputs:
+                cmd += ["--image", str(path)]
+            if dry_run:
+                cmd.append("--dry-run")
             completed = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                        timeout=330, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
             raw = (completed.stdout + "\n" + completed.stderr).strip()
-        if dry_run and route == "images":
+        if dry_run and via_helper:
             payload, _ = json.JSONDecoder().raw_decode(completed.stdout.lstrip())
             if payload.get("endpoint") != "/images/edits" or len(payload.get("files", [])) != 2:
                 raise ValueError("dry-run 未确认两个图片输入。")
@@ -243,7 +277,7 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
             if any(q and q != quality for q in metadata["quality_returned"]):
                 metadata["warnings"].append("图像工具回报的质量档位与请求不同。")
             if not metadata["model_returned"]:
-                metadata["warnings"].append("返回值没有声明图像模型名，不能核实是否使用了请求的 GPT Image 2.5。")
+                metadata["warnings"].append("返回值没有声明图像模型名，不能核实是否使用了请求的 " + model + "。")
             for i, extra in enumerate(metadata.get("artifacts", [])[1:], start=2):
                 shutil.copyfile(extra, folder / f"result-{i}.png")
             try:
@@ -251,7 +285,7 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
             except Exception as exc:
                 metadata["evaluation_error"] = sanitize(str(exc), provider)
         elif not dry_run:
-            raise RuntimeError(sanitize((raw if route == "images" else "") or "图像服务未返回可用图片。", provider))
+            raise RuntimeError(sanitize((raw if via_helper else "") or "图像服务未返回可用图片。", provider))
     except Exception as exc:
         metadata["status"] = "failed"
         metadata["error"] = sanitize(str(exc), provider)

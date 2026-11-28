@@ -14,9 +14,9 @@ from .config import load_config, validate_config
 from .errors import CancelledError, StitchError
 from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
-from .registration import register_images
+from .registration import register_images, check_registration_divergence, cross_check_registration
 from .refinement import prepare_structural_base
-from .seam_mask import generate_seam_mask, mask_from_binary
+from .seam_mask import generate_seam_mask, mask_from_binary, repair_mask_from_line
 from .types import MaskResult, StitchResult
 
 ProgressCallback = Callable[[str, int], None]
@@ -36,9 +36,13 @@ class StitchPipeline:
             use_ai: bool = False, custom_mask: np.ndarray | None = None,
             progress: ProgressCallback | None = None, prepared: StitchResult | None = None,
             cancelled: Callable[[], bool] | None = None,
-            valid_mask_a: np.ndarray | None = None) -> StitchResult:
+            valid_mask_a: np.ndarray | None = None,
+            comparison_homography_b_to_a: np.ndarray | None = None,
+            cloud_confirmed: bool = False) -> StitchResult:
         started = time.perf_counter()
         validate_config(self.config)
+        if use_ai and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
+            raise StitchError("云端重绘需在桌面端单次确认；未发送图片。")
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
@@ -64,22 +68,43 @@ class StitchPipeline:
             timings = {k: v for k, v in prepared.metrics.items() if k in (
                 "registration_seconds", "feather_seconds", "poisson_seconds")}
         self._notify(progress, "生成接缝区域", 60)
+        if comparison_homography_b_to_a is not None:
+            timings["registration_divergence"] = check_registration_divergence(
+                registration.homography_b_to_a, comparison_homography_b_to_a,
+                registration.image_b.shape, self.config["registration"].get("divergence_threshold_px", 3.0))
+        elif prepared is not None and "registration_divergence" in prepared.metrics:
+            timings["registration_divergence"] = prepared.metrics["registration_divergence"]
+        elif prepared is None and self.config["registration"].get("cross_check", False):
+            self._notify(progress, "独立核验配准偏移", 60)
+            timings["registration_divergence"] = cross_check_registration(
+                registration, self.config["registration"], valid_mask_a)
         refinement_metrics={}
         mask_registration=registration
+        seam_line = prepared.seam_mask if prepared is not None else None
         if prepared is not None:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
         elif self.config.get('clear_fusion',{}).get('enabled',False):
-            self._notify(progress,'比较原图清晰度并融合纹理',55)
-            from .clear_fusion import fuse
-            repair_base,clear_metrics=fuse(registration,self.config['clear_fusion'])
+            from .clear_fusion import fuse, fuse_optimal
+            clear_config = self.config['clear_fusion']
+            if clear_config.get("mode") == "optimal_multiband":
+                self._notify(progress, '计算避障切缝并融合多频段', 60)
+                repair_base, seam_line, clear_metrics = fuse_optimal(registration, clear_config)
+            else:
+                self._notify(progress,'比较原图清晰度并融合纹理',60)
+                repair_base,clear_metrics=fuse(registration,clear_config)
             refinement_metrics={**{'clear_'+k:v for k,v in clear_metrics.items()},'clear_fusion_enabled':True}
         elif self.config.get("refinement",{}).get("enabled",False):
             repair_base,mask_registration,refinement_metrics=prepare_structural_base(registration,self.config["refinement"])
         else:
-            repair_base=traditional
+            repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
-        mask_result = prepared.mask if prepared is not None else generate_seam_mask(mask_registration, self.config["mask"])
+        if prepared is not None:
+            mask_result = prepared.mask
+        elif seam_line is not None:
+            mask_result = repair_mask_from_line(seam_line, allowed, self.config["mask"], "optimal_multiband")
+        else:
+            mask_result = generate_seam_mask(mask_registration, self.config["mask"])
         if custom_mask is not None:
             if custom_mask.shape != traditional.shape[:2]:
                 raise StitchError("Mask 尺寸与当前画布不同，请重新生成接缝区域。")
@@ -98,7 +123,16 @@ class StitchPipeline:
         ai_metrics = {}
         ai_overall_started = time.perf_counter()
         engine = self.config['inpainting'].get('engine','diffusion')
-        if use_ai and engine in ('neural_alignment','hybrid'):
+        have_repair = mask_result.bbox != (0, 0, 0, 0)
+        if use_ai and not have_repair:
+            ai_metrics["repair_skip_reason"] = "no_ownership_boundary"
+        if use_ai and have_repair and engine == "cloud":
+            from .cloud_seam_repair import MODEL, repair_seam
+            self._notify(progress, "云端局部重绘 · 方窗裁切与像素锁", 70)
+            final, diagnostics = repair_seam(repair_base, mask_result.binary_mask, mask_result.soft_mask)
+            ai_seconds = time.perf_counter() - ai_overall_started
+            ai_metrics.update(repair_engine="cloud", model_id=MODEL, cloud_repair=diagnostics)
+        if use_ai and have_repair and engine in ('neural_alignment','hybrid'):
             if prepared is not None and prepared.metrics.get('sequence_count',2)>2:
                 raise StitchError('本机结构修复暂支持两图。多图接缝请使用生成修复或分对处理。')
             self._notify(progress, '神经网络估计局部错位', 70)
@@ -112,7 +146,7 @@ class StitchPipeline:
             if engine == 'hybrid':
                 repair_base = final.copy()
                 ai_metrics['neural_repair_seconds'] = ai_seconds
-        diffusion_allowed = use_ai and engine in ('diffusion', 'hybrid')
+        diffusion_allowed = use_ai and have_repair and engine in ('diffusion', 'hybrid')
         diffusion_skip_reason = None
         if diffusion_allowed and engine == 'hybrid' and self.config['inpainting'].get('hybrid_diffusion_policy', 'always') == 'on_structural_gain':
             residual = ai_metrics.get('structural_error_after')
@@ -189,7 +223,7 @@ class StitchPipeline:
             metrics.update({k:v for k,v in prepared.metrics.items() if k.startswith("sequence_")})
         self._notify(progress, "完成", 100)
         return StitchResult(traditional, final, registration, mask_result, metrics, poisson, allowed,
-                            prepared.source_images if prepared is not None else [], repair_base)
+                            prepared.source_images if prepared is not None else [], repair_base, seam_line)
 
     def run_many(self, images, *, use_ai=False, progress=None, cancelled=None):
         """Incremental planar stitching in the supplied overlap order, preserving valid pixels."""
@@ -202,6 +236,7 @@ class StitchPipeline:
         valid = None
         accumulated_overlap = None
         accumulated_binary = None
+        accumulated_line = None
         stages = []
         result = None
         for index, image in enumerate(sources[1:], 1):
@@ -214,6 +249,10 @@ class StitchPipeline:
                               cancelled=cancelled, valid_mask_a=valid)
             reg = result.registration
             h, w = result.final_image.shape[:2]
+            if result.seam_mask is not None:
+                accumulated_line = (result.seam_mask.copy() if accumulated_line is None else
+                    cv2.bitwise_or(result.seam_mask, cv2.warpPerspective(accumulated_line,
+                        reg.canvas_transform, (w, h), flags=cv2.INTER_NEAREST)))
             if accumulated_overlap is not None:
                 old_region = cv2.warpPerspective(accumulated_overlap,reg.canvas_transform,(w,h),flags=cv2.INTER_NEAREST)
                 old_binary = cv2.warpPerspective(accumulated_binary,reg.canvas_transform,(w,h),flags=cv2.INTER_NEAREST)
@@ -226,7 +265,9 @@ class StitchPipeline:
             valid = cv2.bitwise_or(reg.mask_a,reg.mask_b)
             current = result.final_image
         result.repair_region = accumulated_overlap
-        result.mask = mask_from_binary(accumulated_binary,accumulated_overlap,self.config["mask"]["feather_radius"],"multi_image_union")
+        if np.any(accumulated_binary):
+            result.mask = mask_from_binary(accumulated_binary,accumulated_overlap,self.config["mask"]["feather_radius"],"multi_image_union")
+        result.seam_mask = accumulated_line
         result.metrics.update(sequence_count=len(images), sequence_stages=stages,
                               sequence_total_seconds=time.perf_counter()-started)
         result.source_images = sources

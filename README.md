@@ -1,16 +1,25 @@
-# 曦源图像拼接 · 0.5.1
+# 曦源图像拼接 · 1.0.0
 
-Windows 桌面图像拼接研究原型。支持 SIFT / LoFTR 配准、接缝画笔、羽化 / 泊松对照、清晰融合、RAFT 结构修复与原尺寸 PNG 导出；扩散、ControlNet 和 LCM 通过可选 GPU 实验运行。
+Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融合，可用滑块对照羽化 / 泊松，或切回经典 0.5.1。支持 SIFT / LoFTR 配准、独立错配预警、接缝画笔、原尺寸导出，以及本地扩散、云端局部重绘和 RAFT 光流修复。CLI 和历史运行记录保留原默认行为。
 
-## 当前冻结版本
+## 答辩与验收
 
-**0.5.1** 是当前源码与软件交付基线，Git 标签为 `v0.5.1`。唯一版本定义在 `xiyuan_mvp/__init__.py`，wheel、窗口和验收记录读取同一版本。
+- [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`，双击即可比较 13 个样本和 4 张图表。
+- [匿名盲评](deliverables/final-blind-eval/index.html)：给评审只发页面和 `images/`；主持人用 [统计脚本](scripts/summarize_blind_eval.py) 配合私留的 `answer_key.json` 揭盲。
+- [两分钟录屏清单](docs/软件演示录屏脚本.md)：从导入、对比、导出到播放实测结果。
+- 8 GiB 验收：先运行 `.venv/Scripts/python.exe scripts/run_8gb_acceptance.py --dry-run`。按报告补齐离线模型缓存后，在 CUDA 主机去掉 `--dry-run` 实跑；`--controlnet canny` 可切换默认 Tile 分支。结果保存在 `outputs/order4-8gb-acceptance/`，预检不产生 GPU 测量值。
+
+验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
+
+## 历史冻结版本（0.5.1）
+
+**0.5.1** 是上一版已发布的软件交付基线，Git 标签为 `v0.5.1`。当前源码的唯一版本定义在 `xiyuan_mvp/__init__.py`，wheel、窗口和命令行读取同一版本。
 
 [GitHub Releases](https://github.com/patimaheira283-hash/xiyuan-stitch/releases) 提供源码 ZIP、wheel、Windows CPU AI 免安装包、验收记录和 SHA256 校验清单。该仓库为私有仓库，需要相应账号权限。
 
 本次冻结统一已有实现和发布证据；历史 0.3 / 0.4 / 0.5 实验成绩仍属于原快照，不作为 0.5.1 的新质量评估。真人外机验收、人工盲评和原生 8 GB 显卡验证仍待完成。
 
-## 使用免安装版
+## 使用历史免安装版（0.5.1）
 
 解压 `xiyuan-windows-ai-0.5.1.zip`，双击 `XiyuanAI/XiyuanAI.exe`，保留整个文件夹。包内含 LoFTR / RAFT CPU 运行依赖和权重。
 
@@ -54,6 +63,6 @@ GitHub Actions 从干净检出安装测试依赖，运行同一套测试和 whee
 - [模型和第三方材料](docs/delivery/模型与第三方材料.md)
 - [变更记录](CHANGELOG.md)
 
-`gpt_fusion_mvp/` 是另行保留的云端融合实验代码，使用自己的依赖和账号配置，不包含在桌面 wheel 中。仓库不保存凭据、用户申请书、模型权重、大型照片库和历史运行输出。示例出处见 [examples/README.md](examples/README.md)。
+1.0 桌面 wheel 包含用于云端修缝的 `gpt_fusion_mvp` Python 模块，不附凭据、模型权重或历史运行输出；云端操作需要单次确认。示例出处见 [examples/README.md](examples/README.md)。
 
 真实照片的大视差、运动物体和弱纹理仍可能失败；保护策略会在没有确认收益时保留底图。代码测试通过不等于画质普遍优于传统算法。

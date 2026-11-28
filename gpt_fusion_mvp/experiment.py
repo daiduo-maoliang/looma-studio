@@ -56,7 +56,8 @@ def prepare():
                         "kind": case["kind"], "scene": case.get("scene", case["source_id"]), "inputs": inputs,
                         "prompt": case.get("prompt", PROMPT), "reference": "reference.png" if case.get("reference") else None,
                         "tags": case.get("tags", ["受控参考"]), "folder": f"{i:02d}", "run_id": f"bench-{stamp}-{i:02d}"})
-    spec = {"id": stamp, "created_at": datetime.now().astimezone().isoformat(), "provider": load_provider().public(),
+    # This benchmark freezes the historical Responses model pair, not the interactive defaults.
+    spec = {"id": stamp, "created_at": datetime.now().astimezone().isoformat(), "provider": load_provider(legacy_only=True).public(),
             "model_requested": MODEL, "mainline_model": MAINLINE_MODEL, "quality": "high", "size": "1536x1024",
             "input_preparation": "EXIF orientation + RGB PNG; longest side <=1600 without upscaling; identical prepared pixels for both methods",
             "selection": "20 diverse real scene folders from the 25-case recommended suite (remove 3 redundant SPW outdoor views, LPC school, REW wall); 3 controlled cases appended before outcomes",

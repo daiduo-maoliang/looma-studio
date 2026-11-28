@@ -12,11 +12,23 @@
 
 浏览器打开 `http://127.0.0.1:18767`。选择素材后可以检查请求、开始融合、下载原始结果，并在结果与参考图之间滑动对照。也可以上传自己的左右两张图片。
 
-每次点击“开始融合”都会调用 CC Switch 当前 Codex 服务商，可能产生用量费用；程序不会自动重试失败的生成请求。
+每次点击“开始融合”都会调用界面顶部显示的服务商，可能产生用量费用；“仅检查请求”不上传图片。程序不会自动重试失败的生成请求。
 
 临时给同学试用的入口使用独立的邀请网关与 Cloudflare Tunnel，默认 24 小时、合计 30 次生成额度。可双击 `关闭临时公网访问.bat` 提前关闭。详见 `docs/临时公网试用.md`。
 
-## 实际链路
+## 本机项目配置（可选）
+
+本机网页和 `run` 优先使用 `%LOCALAPPDATA%\Xiyuan\fusion-provider.json`。此文件只保存公开配置，示例如下：
+
+```json
+{"id":"xiyuan-ailzd","name":"Xiyuan image","base_url":"https://x.ailzd.com","mainline_model":"gpt-5.5","image_model":"gpt-image-2.6-sunburst","route":"images"}
+```
+
+密钥从 Windows 凭据管理器的通用凭据 `Xiyuan.Fusion/x.ailzd.com` 读取；地址绑定至该 HTTPS 站点。两张原图通过 `POST /v1/images/edits` 提交。默认请求 Sunburst；需要 Flare 可在网页选择，或指定 `--model gpt-image-2.6-flare`。此接口直接调用图像模型，不调用配置中的 `gpt-5.5` 文本模型。`doctor` 可检查当前选择，不发送生成请求。
+
+没有项目配置文件时，使用原有 CC Switch 配置；若项目配置已存在但有误或缺少凭据，会报告错误，不会自动换服务商。共享邀请网关和历史基准实验仍使用 CC Switch，不使用本机项目凭据。上述设置不改变 Codex 或 CC Switch 的全局配置。
+
+## 原有 CC Switch 链路
 
 ```text
 本机读取 CC Switch 当前 Codex Provider 的地址和 key
@@ -27,11 +39,11 @@
   → 保存原始图片，再用完整参考图评估
 ```
 
-选择 `gpt-6-astra` 的依据是本次实测：同一服务商上的 `gpt-5.5` 纯文本成功，但携带图片返回 404；`gpt-6-astra` 看图和调用图像工具都成功。没有修改 CC Switch 或 Codex 的全局配置。
+原实验选择 `gpt-6-astra` 的依据是当时的实测：原服务商上的 `gpt-5.5` 纯文本成功，但携带图片返回 404；`gpt-6-astra` 看图和调用图像工具都成功。
 
 `gpt-image-2.5-sunburst` 是请求值。第三方可能改写模型、质量或尺寸；本次返回的图像工具没有声明模型名。因此不能独立确认实际图像模型，也不能把请求的 `high` 当作实际执行档位。界面显示工具回报的质量与实测尺寸。
 
-原来的 Images API 通道仍可用 `--route images` 显式测试：它通过 openai-codex-image-skills 的 helper 执行。默认 Responses 通道按照用户明确指定的 Codex 接口实现。
+在 CC Switch 服务商上，显式选择 `--route images` 仍通过 openai-codex-image-skills 的 helper 执行；默认走 Responses。
 
 ## 素材库
 
@@ -65,7 +77,7 @@
 .\.venv\Scripts\python.exe -m gpt_fusion_mvp run --left "left.jpg" --right "right.jpg"
 ```
 
-`--mainline-model` 调整 Responses 主模型，`--model` 调整请求的图像模型。默认使用当前 CC Switch Provider；可用 `--provider-id` 显式选择配置库中的另一项。密钥不会写进项目文件、日志、命令参数或网页。
+`--mainline-model` 仅调整 Responses 主模型，`--model` 调整请求的图像模型。`--provider-id` 可显式选择历史 CC Switch 配置项。密钥不会写进项目文件、日志、命令参数或网页。
 
 如果迁移环境，使用 Python 3.11/3.12 并安装本目录 `requirements.txt`。现有项目环境已具备依赖。
 
@@ -84,7 +96,7 @@
 ## 验证
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_gpt_fusion.py -q
+.\.venv\Scripts\python.exe -m pytest tests/test_gpt_fusion.py tests/test_gpt_fusion_local_provider.py -q
 ```
 
 测试覆盖只读配置选择、密钥不泄露、两张原图正确提交且参考图不泄露、SSE 流解析、重复完成事件去重、成功后断流仍保留图片、无图片不误报成功、路径穿越防护与 dry-run 不调用 API。

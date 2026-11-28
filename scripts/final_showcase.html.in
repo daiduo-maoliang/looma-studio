@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>曦源 · 接缝观察室</title>
+<style>
+:root{--bg:#0c151c;--panel:#14212b;--edge:#30404b;--hi:#75e4ca;--sub:#b5c5ce;--muted:#92a8b5;--amber:#f4bf77;--ink:#f3f8f8;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#19322f88,transparent 40rem),var(--bg);min-height:100vh}
+h1,h2,h3,p,figure{margin:0}button,input{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}button{transition:background .15s,border-color .15s}button:hover{border-color:#88a4b3}svg{display:block}main,.top,.foot{width:min(1440px,calc(100% - clamp(28px,7vw,104px)));margin:auto}
+header{border-bottom:1px solid #293a42}.top{height:60px;display:flex;align-items:center;justify-content:space-between}.brand,.flags,.flag{display:flex;align-items:center;gap:10px}.brand strong{font-size:1.25rem;letter-spacing:.15em}.mark{color:var(--hi)}.divider{width:1px;height:17px;background:#46535b;margin:0 4px}.lab{font-size:.88rem;color:var(--sub)}.flags{gap:15px}.flag{font-size:.8rem;color:var(--hi);gap:6px}.flag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.ver,.eyebrow,.count,.mono,.foot b{font-family:var(--mono);font-variant-numeric:tabular-nums}.ver{font-size:.8rem;letter-spacing:.07em;color:var(--muted)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:clamp(18px,3.5vh,40px) 0 22px}.eyebrow,.sectiontag{font-size:.78rem;letter-spacing:.12em;color:var(--hi);font-weight:600}.eyebrow{display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:25px;height:2px;background:var(--hi)}h1{font-size:clamp(2rem,3.2vw,3rem);line-height:1.25;letter-spacing:.025em;margin:.22em 0 .18em;font-weight:700}.hero p,.guide,.meta,.foot,.units{color:var(--sub)}.hero p{font-size:.99rem}.heroaside{font-size:.88rem;display:flex;gap:28px}.heroaside div{padding-left:15px;border-left:1px solid #41605c;color:var(--muted)}.heroaside b{display:block;color:var(--ink);font:600 1.75rem/1.25 var(--mono)}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--edge);border-radius:12px;background:#15222a;padding:5px;gap:4px}.nav button{background:transparent;border:1px solid transparent;border-radius:7px;color:var(--sub);text-align:center;padding:10px 4px;font-size:.98rem;font-weight:600}.nav button span{font:500 .77rem var(--mono);color:#9baeb7;margin-right:9px}.nav button:hover{background:#203039}.nav button[aria-pressed=true]{background:#22413d;color:#c3f7e7;border-color:#47766a}.nav button[aria-pressed=true] span{color:var(--hi)}
+.workbench{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(286px,.88fr);gap:16px;margin-top:16px}.viewer,.side{min-width:0;border:1px solid var(--edge);border-radius:14px;background:var(--panel);overflow:hidden}.viewhead{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 18px;border-bottom:1px solid var(--edge)}.viewhead h2{font-size:1.14rem}.meta,.count,.units{font-size:.8rem}.count{border:1px solid #3f535d;color:var(--sub);border-radius:5px;padding:2px 7px}.stage{background-color:#0c141a;background-image:radial-gradient(#3f535c7a .8px,transparent .8px);background-size:12px 12px;min-height:240px;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden}
+.compare{--pos:50%;--ratio:1.3333;width:min(100%,calc(var(--ratio) * clamp(265px,43vh,520px)));aspect-ratio:var(--ratio);position:relative;isolation:isolate;box-shadow:0 4px 20px #0006}
+.compare img{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;user-select:none}.compare .left{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}.line{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 3px #000;pointer-events:none}.handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#f2fcf7;border:1px solid #b9cecb;color:#1b3635;width:39px;height:39px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 12px #0005}.compare:focus-within .handle{outline:3px solid var(--amber);outline-offset:3px}
+#range{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 18px;border-top:1px solid var(--edge);font-size:.88rem}.legend>span{display:flex;align-items:center;gap:8px}.sideletter{display:inline-grid;place-items:center;width:20px;height:20px;color:var(--amber);background:#3a3227;border-radius:4px;font:600 .8rem var(--mono)}.cool{color:var(--hi);background:#23403a}.position{font:.8rem var(--mono);color:var(--muted)}.viewopts{padding:11px 18px 13px;border-top:1px solid var(--edge);display:flex;align-items:center;flex-wrap:wrap;gap:8px}.viewopts .meta{margin-right:3px}
+.pick,.choice,.zoom{background:#192933;border:1px solid var(--edge);border-radius:7px;padding:6px 11px;font-size:.88rem;color:var(--sub)}.pick:hover,.choice:hover,.zoom:hover{background:#263a43}.pick[aria-pressed=true],.choice[aria-pressed=true]{border-color:#5b9e91;background:#213c39;color:#bff6e6}
+.side{padding:19px;display:flex;flex-flow:column;gap:16px}.side h3{font-size:.94rem;margin:0 0 7px}.choices{display:flex;flex-wrap:wrap;gap:6px}.block{border-top:1px solid var(--edge);padding-top:14px}.metricbox{border-radius:9px;background:#102326;border:1px solid #2e4e4c;padding:12px 15px}.metricbox .lead{margin:5px 0;font:600 clamp(1.65rem,2.7vw,2.5rem)/1.15 var(--mono);color:var(--hi);letter-spacing:-.04em}.metricbox .lead small{font-size:.46em;letter-spacing:0}.metricbox h3{margin-bottom:1px;color:#c8ddd9}.metricbox .sub{font-size:.86rem;color:#b4cdca}.measure{border-collapse:collapse;width:100%;margin-top:8px;font-size:.9rem}.measure th{font-weight:500;color:var(--sub);text-align:left}.measure td,.measure thead th:not(:first-child){text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}.measure td,.measure th{padding:5px 0;border-bottom:1px solid #32424a}.measure td:last-child{color:var(--hi)}.measure thead th{font-size:.8rem}.measure tbody tr:last-child>*{border:0}.insight{font-size:.93rem;color:#d0dbdf}.hint{display:flex;gap:10px;align-items:flex-start}.hint:before{content:"";width:3px;align-self:stretch;border-radius:1px;background:var(--amber);flex-shrink:0}.fine{font-size:.8rem;color:var(--muted)}.chartarea{background:#fdfdfd;padding:8px;cursor:zoom-in;width:100%;display:block;border:0}.chartarea img{width:100%;display:block;object-fit:contain;max-height:min(52vh,590px)}.chartnote{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}.zoom{flex-shrink:0}.foot{font-size:.8rem;display:flex;justify-content:space-between;gap:15px;margin-top:18px;padding-bottom:18px;color:var(--muted)}.foot b{font-weight:500;letter-spacing:.08em}.nowrap{white-space:nowrap}
+dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:0}dialog::backdrop{background:#02070dd9}dialog .viewhead{position:sticky;top:0;background:var(--panel)}dialog img{width:100%;display:block}.chartarea:focus-visible{outline-offset:-4px}
+[hidden]{display:none!important}
+@media(max-width:940px){.workbench{grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr)}.side{padding:14px;gap:12px}.heroaside{gap:14px}.legend{padding:8px 12px}.compare{width:min(100%,calc(var(--ratio)*42vh))}.nav button span{margin-right:4px}}
+@media(max-width:740px){.heroaside,.foot b{display:none}.nav{grid-template-columns:repeat(2,1fr)}.workbench{grid-template-columns:1fr}.top{height:51px}.viewhead{padding:11px 14px}.hero{padding:18px 0}.foot{display:block}.brand,.flags{gap:6px}.viewopts{padding:10px}.legend{font-size:.8rem}.position{font-size:.74rem}.stage{min-height:190px}.compare{width:min(100%,calc(var(--ratio) * 47vh))}.side{padding:16px}.hero p{font-size:.9rem}.lab{font-size:.78rem}}
+@media(max-width:400px){.lab,.divider,.ver{display:none}.nav button{font-size:.87rem}.legend{gap:4px}.legend>span{gap:4px}.choice,.pick{font-size:.82rem}.position{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header><div class="top"><div class="brand">
+<svg class="mark" width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M2 21L12 4h8L10 21H2Z" fill="currentColor"/><path d="M11 27l10-17h8L19 27h-8Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+<strong>曦源</strong><span class="divider"></span><span class="lab">计算摄影实验室</span></div><div class="flags"><span class="flag">离线展板</span><span class="ver">V1.0</span></div></div></header>
+<main><section class="hero"><div><div class="eyebrow" lang="en">SEAM OBSERVATORY</div><h1>接缝观察室</h1><p>在同一处像素上，比较去重影、语义修复与分块渲染的实测结果。</p></div><div class="heroaside"><div><b>13</b>对比样本</div><div><b>04</b>实验图表</div></div></section>
+<nav class="nav" aria-label="实验板块"><button type="button"><span>01</span>重影杀手</button><button type="button"><span>02</span>硬断缝语义重建</button><button type="button"><span>03</span>真实街拍精修</button><button type="button"><span>04</span>消融与 4K 显存</button></nav>
+<div class="workbench"><section class="viewer" aria-label="对比画布"><div class="viewhead"><div><div class="sectiontag" id="order"></div><h2 id="title"></h2></div><span class="count" id="count"></span></div>
+<div id="compareview"><div class="stage"><div class="compare" id="compare">
+<img id="rhs" src="assets/rail-seam.png" alt="新切缝局部"><img id="lhs" class="left" src="assets/rail-feather.png" alt="羽化局部">
+<div class="line"><div class="handle"><svg width="25" height="20" viewBox="0 0 25 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-4 4 4 4m11-8 4 4-4 4M12.5 4v12"/></svg></div></div>
+<input type="range" id="range" min="0" max="100" value="50" aria-label="对比分割线：向右展开左图" aria-describedby="guidance">
+</div></div>
+<div class="legend"><span><b class="sideletter">L</b><strong id="leftlabel"></strong></span><output class="position" for="range" id="position">50%</output><span><strong id="rightlabel"></strong><b class="sideletter cool">R</b></span></div>
+<div class="viewopts" id="modes"></div></div>
+<div id="chartview" hidden><button class="chartarea" id="openchart" type="button" aria-label="放大当前图表"><img id="chart" src="assets/chart_vram_scaling.png" alt="当前实验图表"></button><div class="chartnote"><span class="fine">论文原图 · PNG / 300 DPI</span><button type="button" class="zoom" id="zoom">放大图表</button></div></div>
+</section>
+<aside class="side" aria-label="样本选择与测量记录"><div><h3 id="chooserlabel">选择观察样本</h3><div class="choices" id="cases"></div></div>
+<div class="metricbox" id="kpi" aria-live="polite"></div><div id="fields"></div><div class="block"><h3 id="notetitle">观察提示</h3><p class="hint insight" id="note"></p></div><p class="fine" id="source"></p></aside></div>
+</main><div class="foot"><span id="guidance">操作：在图中拖动分割线；聚焦后按 ← / → 微调，Home / End 查看整幅。</span><b>XIYUAN &nbsp;/&nbsp; RESEARCH EXHIBIT</b></div>
+<dialog id="lightbox" aria-label="高清实验图表"><div class="viewhead"><strong id="lighttitle"></strong><button type="button" class="zoom" id="closebox" autofocus>关闭（Esc）</button></div><img id="lightimg" src="assets/chart_vram_scaling.png" alt="放大的实验图表"></dialog>
+<noscript>请启用浏览器原生 JavaScript 体验离线交互。</noscript>
+<script id="exhibit-data" type="application/json">__EXHIBIT_DATA__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('exhibit-data').textContent);
+const $ = id=>document.getElementById(id);
+const names={feather:'传统羽化',clear:'旧版 0.5.1',seam:'避障切缝 + 多频段',poisson:'传统泊松',sd:'本地 SD + LCM',cloud:'云端 GPT-2.6',refine:'切缝 + GPT-2.6 精修'};
+const pairs=[
+ [['feather','seam','传统羽化'],['clear','seam','经典 0.5.1']],
+ [['poisson','cloud','泊松 / 云端'],['poisson','sd','泊松 / 本地'],['sd','cloud','本地 / 云端']],
+ [['seam','refine','避障切缝 / 云端精修']]
+];
+const groups=['ORDER 01 · 实拍去重影','ORDER 02 / 03 · 有真值纹理','ORDER 02 · 实拍无真值','ORDER 03 · GPU 实验档案'];
+const nav=Array.from(document.querySelectorAll('.nav button')), sel=[0,0,0,3], mode=[0,0,0];
+let g=0;
+const choice=(label,active,fn,kind)=>{const b=document.createElement('button'); b.type='button'; b.className=kind; b.textContent=label; b.setAttribute('aria-pressed',String(active)); b.onclick=fn; return b};
+const card=(heading,lead,detail)=>{const h=document.createElement('h3'),n=document.createElement('div'),p=document.createElement('p');h.textContent=heading;n.className='lead';n.innerHTML=lead;p.className='sub';p.textContent=detail;$('kpi').replaceChildren(h,n,p)};
+function metrics(rows,headers){const t=document.createElement('table');t.className='measure';const r=t.createTHead().insertRow();headers.forEach(v=>{const h=document.createElement('th');h.scope='col';h.textContent=v;r.append(h)});const body=t.createTBody();rows.forEach(parts=>{const row=body.insertRow();parts.forEach((v,i)=>{const cell=i===0?document.createElement('th'):document.createElement('td');if(!i)cell.scope='row';cell.textContent=v;row.append(cell)})});$('fields').replaceChildren(t)}
+function position(value){const v=Math.max(0,Math.min(100,Math.round(value)));$('range').value=v;$('position').value=v+'%';$('compare').style.setProperty('--pos',v+'%');$('range').setAttribute('aria-valuetext','左侧展示 '+v+'%')}
+$('range').oninput=e=>position(e.target.value);
+function pointer(e){const r=$('range').getBoundingClientRect();position((e.clientX-r.left)*100/r.width)}
+$('range').onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();e.target.focus({preventScroll:true});e.target.setPointerCapture(e.pointerId);pointer(e)};
+$('range').onpointermove=e=>{if(e.target.hasPointerCapture(e.pointerId))pointer(e)};
+$('range').onpointerup=e=>{if(e.target.hasPointerCapture(e.pointerId)){pointer(e);e.target.releasePointerCapture(e.pointerId)}};
+function setSection(i){g=i;position(50);render()}
+nav.forEach((b,i)=>b.onclick=()=>setSection(i));
+function showChart(){const c=data.charts[sel[3]];$('lighttitle').textContent=c.title;$('lightimg').src=c.path;$('lightimg').alt=c.title;$('lightbox').showModal()}
+$('openchart').onclick=$('zoom').onclick=showChart;$('closebox').onclick=()=>$('lightbox').close();
+$('lightbox').addEventListener('click',e=>{if(e.target===$('lightbox')){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close()}});
+function render(){
+ const graph=g===3, entries=graph?data.charts:data.groups[g], idx=sel[g], item=entries[idx];
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===g)));$('order').textContent=groups[g];
+ $('title').textContent=item.title;$('count').textContent=String(idx+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
+ $('chooserlabel').textContent=graph?'选择实验图表':'选择观察样本';$('notetitle').textContent=graph?'如何读图':g===2?'实拍复核':'观察提示';
+ $('note').textContent=item.note;$('compareview').hidden=graph;$('chartview').hidden=!graph;
+ $('cases').replaceChildren(...entries.map((c,i)=>choice(graph?c.label:c.title,i===idx,()=>{sel[g]=i;position(50);render();$('cases').children[i].focus({preventScroll:true})},'choice')));
+ if(graph){const s=data.stress;$('chart').src=item.path;$('chart').alt=item.title;
+  card('4K 分块峰值分配显存',Math.round(s.peak_vram_mb)+' <small>MiB &lt; 8 GiB</small>','512 至 4K 四档画布实测恒定 · Tesla T4');
+  metrics([['画布尺寸','4096 × 2304'],['512 px 分块',s.tiles+' 块'],['4K 分块热态耗时',s.elapsed_s.toFixed(2)+' s']],['压力实验','4K 实测']);
+  $('source').textContent='Order 03 · PyTorch max_memory_allocated，非整卡占用；计时不含加载与磁盘 I/O。';
+  $('guidance').textContent='操作：点选图表切换；点击图像放大原图，按 Esc 返回。';return}
+ const [left,right]=pairs[g][mode[g]];$('lhs').src=item.paths[left];$('rhs').src=item.paths[right];$('lhs').alt=item.title+'，'+names[left];$('rhs').alt=item.title+'，'+names[right];
+ $('compare').style.setProperty('--ratio',item.size[0]/item.size[1]);$('leftlabel').textContent=names[left];$('rightlabel').textContent=names[right];
+ const text=document.createElement('span');text.className='meta';text.textContent=g===0?'左侧基线':g===1?'对比组合':'局部裁窗';
+ $('modes').replaceChildren(text);
+ if(pairs[g].length===1){let v=document.createElement('span');v.className='fine';v.textContent=item.size.join(' × ')+' px · 同坐标无损裁切';$('modes').append(v)}
+ else pairs[g].forEach((p,i)=>$('modes').append(choice(p[2],i===mode[g],()=>{mode[g]=i;render();$('modes').children[i+1].focus({preventScroll:true})},'pick')));
+ $('guidance').textContent='操作：在图中拖动分割线；聚焦后按 ← / → 微调，Home / End 查看整幅。';
+ if(g===0){const a=data.aggregate, drop=100*(1-a.ghost_optimal/a.ghost_clear);
+  card('全组平均梯度残差下降','≈ '+drop.toFixed(0)+'<small>%</small>',a.cases+' 例等权均值 · 对照旧版 0.5.1（'+a.ghost_clear.toFixed(3)+' → '+a.ghost_optimal.toFixed(3)+'）');
+  metrics([['残差 ↓',item.metrics[left].toFixed(3),item.metrics[right].toFixed(3)]],['当前样本','L','R']);
+  $('source').textContent='Order 01 · 全重叠区 Sobel 梯度残差；这是重影代理量，不是语义正确率。';
+ } else if(g===1){
+  card('同一真值区域评分',item.pixels.toLocaleString('en-US')+' <small>px</small>','Tesla T4 冻结评价区 · '+item.id);
+  metrics([['LPIPS ↓','lpips',3],['SSIM ↑','ssim',3],['MAE ↓','mae',2]].map(([label,k,n])=>[label,item.metrics[left][k].toFixed(n),item.metrics[right][k].toFixed(n)]),['指标','L','R']);
+  $('source').textContent='Order 03 · LPIPS-Alex / SSIM / MAE 为冻结掩膜内指标，不是显示裁窗均值。本地为 SD1.5 + Canny / LCM（名义 8 步，实际 6 步）。';
+ } else {
+  card('保护区域改动',item.locked+' <small>px</small>','原尺寸全幅核对 · 修补仅发生在可编辑区域');
+  metrics([['可编辑区改动',item.edits.toLocaleString('en-US')+' px'],['显示裁窗',item.size.join(' × ')+' px']],['像素锁核查','实测']);
+  $('source').textContent='Order 02 · 同一原图裁窗，实拍无独立真值，不报告 LPIPS / SSIM。';
+ }
+}
+render();position(50);
+</script></body></html>
+

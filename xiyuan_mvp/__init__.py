@@ -1,7 +1,7 @@
 """Core package for the Xiyuan image-stitching MVP."""
 
 __all__ = ["StitchPipeline"]
-__version__ = "0.5.1"
+__version__ = "1.0.0"
 
 
 def __getattr__(name):

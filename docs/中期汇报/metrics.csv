@@ -1,0 +1,31 @@
+﻿id,title,source,status,seconds,inliers,inlier_ratio,overlap_ratio,agreement,clarity_ratio,selection,canvas,repair_applied,repair_reason,model_executed,repair_seconds,fusion_vs_repair_mae
+controlled-brick,受控·砖墙局部扰动,controlled,ok,6.11,1035,0.5529,0.523,0.248,1.3036,a,788x789,False,clear_source_already_selected,False,0.45,0.0
+controlled-planks,受控·木板亮度变化,controlled,ok,3.34,1824,0.9388,0.5307,0.9773,1.0569,a,769x770,False,clear_source_already_selected,False,0.38,0.0
+controlled-wood,受控·细木纹局部扰动,controlled,ok,3.16,962,0.5098,0.5366,0.4795,1.3284,a,766x768,False,clear_source_already_selected,False,0.46,0.0
+controlled-coffee,受控·咖啡裁剪,controlled,ok,1.5,632,0.9798,0.4,0.919,1.1333,a,601x402,False,clear_source_already_selected,False,0.16,0.0
+controlled-text,受控·文字格,controlled,ok,4.49,2045,0.8464,0.8908,0.6879,1.0851,a,1067x1025,False,clear_source_already_selected,False,0.4,0.0
+spw-0-904e5904,SPW · 0 · 0_l + 0_r,spw,ok,4.02,1622,0.9765,0.4696,0.8178,1.157,a,1706x1192,False,clear_source_already_selected,False,0.82,0.0
+spw-1-1e56632e,SPW · 1 · 1_l + 1_r,spw,ok,3.98,2098,0.9708,0.6674,0.6536,1.2666,a,1556x1045,False,clear_source_already_selected,False,0.76,0.0
+spw-10-efab8e6e,SPW · 10 · 10_l + 10_r,spw,ok,4.07,953,0.6035,0.546,0.4005,1.2819,a,2000x1307,False,clear_source_already_selected,False,1.02,0.0
+spw-11-631df5c6,SPW · 11 · 11_l + 11_r,spw,ok,3.89,2000,0.8525,0.753,0.5447,1.2025,a,1337x919,False,clear_source_already_selected,False,0.6,0.0
+spw-12-f66932e8,SPW · 12 · 12_l + 12_r,spw,ok,3.77,2131,0.9963,0.757,0.8104,1.2201,a,1340x919,False,clear_source_already_selected,False,0.61,0.0
+lpc-cup-e95e0f77,LPC · cup · candidate + reference,lpc,ok,2.53,700,0.3638,0.8808,0.2241,1.0059,balanced; preserve feather,692x437,True,accepted,True,4.78,0.163
+lpc-library-dd718dea,LPC · library · 1 + 2,lpc,ok,3.13,1088,0.7913,0.6135,0.6482,0.9057,balanced; preserve feather,800x1111,True,accepted,True,2.05,0.075
+lpc-dfw-shelf-b9b2ab9a,LPC · DFW_shelf · IMG_2976 + IMG_2977,lpc,ok,4.15,1558,0.7751,0.7354,0.3418,1.1434,a,882x786,False,clear_source_already_selected,False,0.42,0.0
+lpc-school-0c1c5210,LPC · school · 01 + 02,lpc,ok,4.95,1403,0.8857,0.4491,0.462,1.1862,a,2074x1391,False,clear_source_already_selected,False,1.16,0.0
+lpc-potberry-5525b368,LPC · Potberry · ESCF2457_r + ESCF2458_r,lpc,ok,3.77,762,0.6816,0.4019,0.3154,1.1535,a,1748x750,False,clear_source_already_selected,False,0.66,0.0
+rew-apap-railtracks-76259972,REW · APAP-railtracks · railtracks_01 + railtracks_02,rew,ok,7.63,826,0.5592,0.4283,0.404,1.3377,a,3414x1868,False,clear_source_already_selected,False,2.97,0.0
+rew-anap-intersection-88514d1e,REW · ANAP-intersection · intersection_01 + intersection_02,rew,ok,5.37,654,0.3849,0.5716,0.1198,1.1688,a,2399x1387,False,clear_source_already_selected,False,1.34,0.0
+rew-fcase-guardbar-e6936384,REW · fcase_guardbar · guardbar_01 + guardbar_02,rew,ok,5.5,1073,0.429,0.7157,0.0904,1.2502,a,1899x1186,False,clear_source_already_selected,False,1.11,0.0
+rew-rew-wall-de776f7d,REW · REW_wall · wall_01 + wall_02,rew,ok,6.24,869,0.4608,0.4928,0.3929,1.999,b,2564x1662,False,clear_source_already_selected,False,1.99,0.0
+rew-dfw-cabinet-4440b597,REW · DFW_cabinet · IMG_2720 + IMG_2721,rew,ok,4.0,1010,0.7751,0.7744,0.818,1.2191,balanced; preserve feather,1002x708,True,accepted,True,3.56,0.056
+ges-cave-01-atrium-bad372c8,GES · CAVE-01_atrium · 00 + 01,ges,ok,4.25,2664,0.9705,0.7286,0.5221,1.4724,a,802x508,False,clear_source_already_selected,False,0.28,0.0
+ges-cave-04-times-square-3d73aa8a,GES · CAVE-04_times_square · 00 + 01,ges,ok,4.27,2180,0.9545,0.7349,0.5374,1.1943,a,713x632,False,clear_source_already_selected,False,0.29,0.0
+ges-ges-22-wandaindoor-1-e6cdae8f,GES · GES-22_WandaIndoor-1 · 00 + 01,ges,ok,13.73,593,0.7093,0.4917,0.1757,1.195,a,3801x4999,False,clear_source_already_selected,False,7.94,0.0
+ges-apap-01-garden-b6f9916a,GES · APAP-01_garden · DSC02930 + DSC02931,ges,ok,15.69,1149,0.6634,0.6247,0.1273,1.6818,a,6054x3375,False,clear_source_already_selected,False,8.56,0.0
+ges-ges-18-railstation-1-3afa9293,GES · GES-18_RailStation-1 · 05 + 06,ges,ok,13.12,405,0.3792,0.5055,0.2009,1.1143,a,3786x4812,False,clear_source_already_selected,False,7.95,0.0
+openpano-example-data-myself-3780a5b9,OPENPANO · myself · medium01 + medium02,openpano,ok,4.41,767,0.8608,0.5056,0.2992,1.3868,a,2134x1170,False,clear_source_already_selected,False,1.07,0.0
+openpano-example-data-uav-e3723c60,OPENPANO · uav · medium01 + medium02,openpano,ok,9.6,1736,0.9677,0.5152,0.7202,1.2282,a,3634x3022,False,clear_source_already_selected,False,5.41,0.0
+openpano-example-data-nsh-71056b61,OPENPANO · NSH · medium00 + medium01,openpano,ok,7.15,2123,0.9703,0.6873,0.862,1.198,balanced; preserve feather,1933x1212,True,accepted,True,7.96,0.027
+openpano-example-data-cmu0-ca577bf1,OPENPANO · CMU0 · medium00 + medium01,openpano,ok,7.07,743,0.8237,0.7273,0.2735,1.3288,a,1785x1087,False,clear_source_already_selected,False,1.7,0.0
+openpano-example-data-flower-05dec28f,OPENPANO · flower · 1 + 2,openpano,ok,8.6,704,0.3977,0.7611,0.5056,1.2453,balanced; preserve feather,1538x861,False,insufficient_alignment_gain,True,5.52,0.0

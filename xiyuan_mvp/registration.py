@@ -7,6 +7,50 @@ from .errors import RegistrationError
 from .types import RegistrationResult
 
 
+def check_registration_divergence(
+    h_first: np.ndarray, h_second: np.ndarray, image_shape: tuple[int, ...],
+    threshold_px: float = 3.0, *, overlap_mask_b: np.ndarray | None = None,
+) -> dict:
+    """Compare two B→A estimates in native pixel coordinates (not canvas H's).
+
+    Sample a 5×5 lattice in the central 80% of B. An optional mask is also
+    in *B* coordinates. No feature extractor or second registration is run.
+    Invalid estimates/empty evidence are warnings, not zero disagreement.
+    """
+    h, w = image_shape[:2]
+    if min(h, w) < 1 or not np.isfinite(threshold_px) or threshold_px < 0:
+        raise ValueError("expected positive image dimensions and a nonnegative finite threshold")
+    x, y = np.meshgrid(np.linspace(.1, .9, 5) * (w - 1),
+                       np.linspace(.1, .9, 5) * (h - 1))
+    if overlap_mask_b is not None:
+        if overlap_mask_b.shape != (h, w):
+            raise ValueError("overlap_mask_b must match the right image")
+        keep = overlap_mask_b[np.rint(y).astype(int), np.rint(x).astype(int)] != 0
+        x, y = x[keep], y[keep]
+    points = np.column_stack((x.ravel(), y.ravel(), np.ones(x.size)))
+    report = dict(warning=True, reason="no_overlap_samples", sample_count=len(points),
+                  median_divergence_px=None, threshold_px=float(threshold_px))
+    if not len(points):
+        return report
+    projections = []
+    for matrix in (h_first, h_second):
+        matrix = np.asarray(matrix, dtype=np.float64)
+        if matrix.shape != (3, 3):
+            raise ValueError("expected two 3x3 homographies")
+        if not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix) != 3:
+            return {**report, "reason": "invalid_homography"}
+        # Normalize homogeneous scale before checking for poles.
+        projected = points @ (matrix / np.abs(matrix).max()).T
+        z = projected[:, 2:]
+        if np.any(np.abs(z) < 1e-12):
+            return {**report, "reason": "point_at_infinity"}
+        projections.append(projected[:, :2] / z)
+    median = float(np.median(np.linalg.norm(projections[0] - projections[1], axis=1)))
+    warned = median > threshold_px
+    return {**report, "warning": bool(warned), "median_divergence_px": median,
+            "reason": "divergent" if warned else "consistent"}
+
+
 def _resize_for_features(image: np.ndarray, max_size: int) -> tuple[np.ndarray, np.ndarray]:
     height, width = image.shape[:2]
     scale = min(1.0, max_size / max(height, width))
@@ -21,12 +65,12 @@ def _resize_for_features(image: np.ndarray, max_size: int) -> tuple[np.ndarray, 
 
 
 def _detect_matches(
-    image_a: np.ndarray, image_b: np.ndarray, ratio_test: float
+    image_a: np.ndarray, image_b: np.ndarray, ratio_test: float, *, orb=False
 ) -> tuple[list[cv2.KeyPoint], list[cv2.KeyPoint], list[cv2.DMatch], str]:
     gray_a = cv2.cvtColor(image_a, cv2.COLOR_BGR2GRAY)
     gray_b = cv2.cvtColor(image_b, cv2.COLOR_BGR2GRAY)
 
-    if hasattr(cv2, "SIFT_create"):
+    if not orb and hasattr(cv2, "SIFT_create"):
         detector = cv2.SIFT_create(nfeatures=8000)
         norm = cv2.NORM_L2
         method = "SIFT"
@@ -75,7 +119,8 @@ def _build_canvas(
 def _register_images(
     image_a: np.ndarray, image_b: np.ndarray, config: dict,
     valid_mask_a: np.ndarray | None = None, valid_mask_b: np.ndarray | None = None,
-) -> RegistrationResult:
+    *, estimate_only=False,
+) -> RegistrationResult | np.ndarray:
     cv2.setRNGSeed(int(config.get("seed", 2026)) % (2**31 - 1))
     max_size = int(config.get("max_feature_size", 1600))
     small_a, scale_a = _resize_for_features(image_a, max_size)
@@ -85,7 +130,7 @@ def _register_images(
         keypoints_a, keypoints_b, matches, method = detect_matches(small_a, small_b, config)
     else:
         keypoints_a, keypoints_b, matches, method = _detect_matches(
-            small_a, small_b, float(config.get("ratio_test", 0.75))
+            small_a, small_b, float(config.get("ratio_test", 0.75)), orb=config.get("method") == "orb"
         )
     for mask, scale, points, is_a in ((valid_mask_a, scale_a, keypoints_a, True),
                                       (valid_mask_b, scale_b, keypoints_b, False)):
@@ -123,6 +168,8 @@ def _register_images(
     if not np.isfinite(homography).all() or abs(homography[2, 2]) < 1e-10:
         raise RegistrationError("单应矩阵异常，无法构建画布。")
     homography /= homography[2, 2]
+    if estimate_only:
+        return homography
     translation, canvas_size = _build_canvas(image_a, image_b, homography)
     canvas_a = cv2.warpPerspective(image_a, translation, canvas_size)
     canvas_b = cv2.warpPerspective(image_b, translation @ homography, canvas_size)
@@ -174,6 +221,26 @@ def _register_images(
         match_image=match_image,
         metrics=metrics,
     )
+
+
+def cross_check_registration(reg, config, valid_mask_a=None):
+    """Compare independent estimates, without downloading a second matcher or making another panorama."""
+    primary = reg.metrics.get("feature_method")
+    other = "sift" if primary == "LoFTR" else "orb"
+    detail = {"primary_method": primary, "comparison_method": other.upper()}
+    if primary == "ORB" and not hasattr(cv2, "SIFT_create"):
+        return {**detail, "warning": True, "reason": "independent_method_unavailable",
+                "median_divergence_px": None}
+    try:
+        h2 = _register_images(reg.image_a, reg.image_b, {**config, "method": other},
+                              valid_mask_a, estimate_only=True)
+        # Map the primary overlap to B's native grid; canvas coordinates must not be sampled as B.
+        native_mask = cv2.warpPerspective(reg.overlap_mask, reg.canvas_transform @ reg.homography_b_to_a,
+                                          reg.image_b.shape[1::-1], flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+        return {**detail, **check_registration_divergence(reg.homography_b_to_a, h2, reg.image_b.shape,
+                config.get("divergence_threshold_px", 3.), overlap_mask_b=native_mask)}
+    except (RegistrationError, cv2.error, np.linalg.LinAlgError):
+        return {**detail, "warning": True, "reason": "comparison_failed", "median_divergence_px": None}
 
 
 def register_images(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None):

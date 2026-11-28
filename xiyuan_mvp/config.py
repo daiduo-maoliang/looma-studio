@@ -75,6 +75,10 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
+    if clear.get("mode") == "optimal_multiband":
+        levels = clear.get("multiband_levels", 5)
+        if type(levels) is not int or not 4 <= levels <= 6:
+            raise ValueError("clear_fusion.multiband_levels must be an integer from 4 to 6")
     if clear.get('enabled') and config.get('refinement',{}).get('enabled'):
         raise ValueError('清晰融合与实验性颜色/几何校正请选择一种。')
     for key,lo,hi in [('detail_scale',1,32),('guard_threshold',0,1),('clarity_margin',1.01,4),('transition_width',2,128),('min_clarity_energy',0,100000)]:
@@ -83,8 +87,10 @@ def validate_config(config: dict) -> None:
     for key,lo,hi in [('photometric_fraction_threshold',0,1),('photometric_magnitude_threshold',0,128),('photometric_agreement_threshold',0,1)]:
         if key in clear and (not isinstance(clear[key],(int,float)) or not lo<=clear[key]<=hi):
             raise ValueError(f'clear_fusion.{key} 必须在 {lo} 到 {hi} 之间。')
-    if ai.get('engine','diffusion') not in ('diffusion','neural_alignment','hybrid'):
-        raise ValueError('AI engine must be diffusion, neural_alignment or hybrid.')
+    if config['blend'].get('baseline', 'feather') not in ('feather', 'poisson'):
+        raise ValueError('blend.baseline 必须是 feather 或 poisson。')
+    if ai.get('engine','diffusion') not in ('diffusion','neural_alignment','hybrid','cloud'):
+        raise ValueError('AI engine must be diffusion, neural_alignment, hybrid or cloud.')
     if config['neural_alignment']['method'] not in ('raft','raft_large','raft_refined'):
         raise ValueError('神经修复方法必须是 raft、raft_large 或 raft_refined。')
     if ai["patch_size"] not in (256, 512, 768):

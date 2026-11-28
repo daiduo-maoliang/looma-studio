@@ -3,7 +3,6 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import datetime
 import json
-import importlib.util
 import os
 from pathlib import Path
 import sys
@@ -17,12 +16,12 @@ from . import __version__
 from .config import load_config, validate_config
 from .image_io import read_image, write_image
 from .pipeline import StitchPipeline
-from .run_io import load_run, save_failure, save_run, write_json
-from .seam_mask import generate_seam_mask
+from .run_io import load_run, save_failure, save_run
+from .seam_mask import generate_seam_mask, repair_mask_from_line
 
 try:
-    from PySide6.QtCore import Qt, QThread, Signal
-    from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPixmap, QKeySequence, QFont, QFontDatabase
+    from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
+    from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPen, QPixmap, QKeySequence, QFont, QFontDatabase
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
         QGraphicsScene, QGraphicsView, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
@@ -38,6 +37,15 @@ def _to_qimage(image_bgr):
     rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     h, w = rgb.shape[:2]
     return QImage(rgb.data, w, h, rgb.strides[0], QImage.Format_RGB888).copy()
+
+
+def cloud_available():
+    """Local-only credential preflight; never copy credentials into UI/config/logs."""
+    try:
+        from gpt_fusion_mvp.local_provider import read_settings, read_credential
+        return read_settings() is not None and bool(read_credential())
+    except (ImportError, OSError, ValueError):
+        return False
 
 
 class ImageView(QGraphicsView):
@@ -190,17 +198,103 @@ class ImageView(QGraphicsView):
             self.fit_image()
 
 
+class ComparisonView(ImageView):
+    """Draw both native-resolution pixmaps on one scene transform; dragging never recomposes arrays."""
+    def __init__(self):
+        super().__init__()
+        self.split_ratio = .5
+        self._left = None
+        self._dragging = False
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def set_image(self, image, mask=None):
+        self.set_comparison(None)
+        super().set_image(image, mask)
+
+    def set_comparison(self, baseline):
+        if baseline is not None and (self._image is None or baseline.shape != self._image.shape):
+            raise ValueError("对比图必须与当前画布尺寸一致。")
+        self._left = None if baseline is None else QPixmap.fromImage(_to_qimage(baseline))
+        self._dragging = False
+        self.viewport().setCursor(Qt.SplitHCursor if self._left is not None else Qt.ArrowCursor)
+        self.viewport().update()
+
+    def set_split_ratio(self, ratio):
+        self.split_ratio = max(0., min(1., float(ratio)))
+        self.viewport().update()
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        if self._left is None:
+            return
+        w, h = self._left.width(), self._left.height()
+        x = self.split_ratio * w
+        painter.save()
+        # Clipping draws from the cached pixmap, without allocating a 4K crop on every move.
+        painter.setClipRect(QRectF(0, 0, x, h), Qt.IntersectClip)
+        painter.drawPixmap(0, 0, self._left)
+        painter.restore()
+        painter.save()
+        pen = QPen(QColor("#60f3d9"), 2)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.drawLine(QPointF(x, 0), QPointF(x, h))
+        r = 12 / self.transform().m11()
+        y = np.clip(self.mapToScene(self.viewport().rect().center()).y(), 0., h)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setBrush(QColor("#18394a"))
+        painter.drawEllipse(QPointF(x, y), r, r)
+        for side in (-1, 1):
+            a, b = x + side*r*.6, x + side*r*.25
+            painter.drawLine(QPointF(b, y-r*.32), QPointF(a, y))
+            painter.drawLine(QPointF(a, y), QPointF(b, y+r*.32))
+        painter.restore()
+
+    def _move_split(self, event):
+        self.set_split_ratio(self.mapToScene(event.position().toPoint()).x() / self._left.width())
+        event.accept()
+
+    def mousePressEvent(self, event):
+        if self._left is not None and event.button() == Qt.LeftButton:
+            self._dragging = True
+            self._move_split(event)
+        else:
+            super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._dragging:
+            self._move_split(event)
+        else:
+            super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._dragging and event.button() == Qt.LeftButton:
+            self._move_split(event)
+            self._dragging = False
+        else:
+            super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):
+        if self._left is not None and event.key() in (Qt.Key_Left, Qt.Key_Right):
+            self.set_split_ratio(self.split_ratio + (.02 if event.key() == Qt.Key_Right else -.02))
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+
 class PipelineWorker(QThread):
     progress = Signal(str, int)
     succeeded = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, pipeline, image_a, image_b, use_ai, custom_mask, prepared=None, output=None, sequence=None):
+    def __init__(self, pipeline, image_a, image_b, use_ai, custom_mask, prepared=None, output=None, sequence=None,
+                 cloud_confirmed=False):
         super().__init__()
         self.pipeline, self.image_a, self.image_b = pipeline, image_a, image_b
         self.use_ai, self.custom_mask, self.prepared = use_ai, custom_mask, prepared
         self.output = output
         self.sequence = sequence
+        self.cloud_confirmed = cloud_confirmed
         self.config_snapshot = deepcopy(pipeline.config)
 
     def run(self):
@@ -212,6 +306,7 @@ class PipelineWorker(QThread):
                 result = self.pipeline.run(
                     self.image_a, self.image_b, use_ai=self.use_ai, custom_mask=self.custom_mask,
                     prepared=self.prepared, cancelled=self.isInterruptionRequested,
+                    cloud_confirmed=self.cloud_confirmed,
                     progress=lambda message, value: self.progress.emit(message, value),
                 )
             if self.output:
@@ -239,9 +334,12 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"曦源 {__version__} · 图像无缝拼接")
         self.resize(1380, 900)
         self.config = load_config()
-        self.config['clear_fusion']['enabled']=True
-        if importlib.util.find_spec('torchvision') is not None:
-            self.config['inpainting']['engine']='neural_alignment'
+        # Flagship presets apply to *new desktop sessions*, never to historical CLI runs/configs.
+        self.config['clear_fusion'].update(enabled=True, mode='optimal_multiband')
+        self.config['registration']['cross_check'] = True
+        self.config['inpainting'].update(engine='diffusion', controlnet='tile', use_lcm=True, steps=8, strength=1.,
+                                        guidance_scale=1., patch_layout='native_tiled', local_files_only=True)
+        self.config['blend']['ai_boundary_guard'] = True
         if getattr(sys,'frozen',False) and (Path(sys._MEIPASS)/'model_cache').is_dir():
             self.config['inpainting']['engine']='neural_alignment'
             if (Path(sys._MEIPASS)/'model_cache/hub/checkpoints/loftr_outdoor.ckpt').is_file():
@@ -337,10 +435,14 @@ class MainWindow(QMainWindow):
         fusion_heading = QLabel("01  ·  输入与融合")
         fusion_heading.setObjectName("sectionHeading")
         controls.addWidget(fusion_heading)
-        self.clear_fusion = QCheckBox('清晰融合：优先保留原图细节')
-        self.clear_fusion.setObjectName("featureCheck")
-        self.clear_fusion.setToolTip('本机图像算法，无需 GPU。比较两图清晰度，仅在差异明确时选择更清楚的纹理；影响整个重叠区域。更改后重新配准。')
-        controls.addWidget(self.clear_fusion)
+        self.fusion_mode = QComboBox()
+        for label, value in (("最优避障切缝 + 多频段融合 (推荐)", "optimal_multiband"),
+                             ("经典清晰融合 (0.5.1)", "adaptive_detail"), ("传统羽化", "feather"),
+                             ("传统泊松", "poisson")):
+            self.fusion_mode.addItem(label, value)
+        self.fusion_mode.setAccessibleName("融合模式")
+        self.fusion_mode.setToolTip("选择配准后使用的融合底图。切换后需重新配准。")
+        controls.addWidget(self.fusion_mode)
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
         self.run_button = QPushButton("开始配准")
@@ -368,12 +470,19 @@ class MainWindow(QMainWindow):
         controls.addWidget(settings_heading)
         self.settings_group = QGroupBox("修复参数")
         form = QFormLayout(self.settings_group)
+        self.settings_form = form
         self.mode = QComboBox()
         self.repair_engine = QComboBox()
-        self.repair_engine.addItem('生成修复（GPU）','diffusion')
-        self.repair_engine.addItem('结构修复（本机，两图）','neural_alignment')
+        self.repair_engine.addItem('本地轻量扩散 (SD1.5 + ControlNet + LCM 8步 · 离线 4GB 显存)', 'diffusion')
+        self.repair_engine.addItem('云端高精语义重绘 (GPT-Image-2.6 · 1:1 裁窗 + 色度锚定 + 像素锁)', 'cloud')
+        self.repair_engine.addItem('轻量结构光流修复 (RAFT)','neural_alignment')
         self.repair_engine.addItem('结构＋生成（GPU，两图）','hybrid')
-        self.repair_engine.setToolTip('结构修复通过神经网络对齐原有纹理；生成修复使用扩散模型补绘内容。')
+        self.repair_engine.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.repair_engine.setMinimumContentsLength(9)
+        self.repair_engine.view().setMinimumWidth(445)
+        self.engine_hint = QLabel()
+        self.engine_hint.setWordWrap(True)
+        self.engine_hint.setObjectName("helpCard")
         self.hybrid_policy = QComboBox()
         self.hybrid_policy.addItem('始终生成（对照）', 'always')
         self.hybrid_policy.addItem('仅结构有收益时生成（推荐）', 'on_structural_gain')
@@ -384,15 +493,18 @@ class MainWindow(QMainWindow):
         self.hybrid_min_residual.setSingleStep(.5)
         self.protect_detail=QCheckBox('保护清晰细节')
         self.protect_detail.setToolTip('根据两图清晰度共同校正错位；已有可靠清晰纹理或无法确认改善时保留底图。关闭后可对照旧版 RAFT 修复。')
-        self.mode.addItems(["质量（20 步）", "预览（10 步）"])
-        self.mode.currentIndexChanged.connect(lambda i: self.steps.setValue(10 if i else 20))
+        for label, n in (("LCM 快速（8 步）", 8), ("质量（20 步）", 20), ("预览（10 步）", 10), ("自定义", None)):
+            self.mode.addItem(label, n)
         self.steps = QSpinBox()
         self.steps.setRange(2, 150)
+        self.mode.currentIndexChanged.connect(self._set_step_preset)
+        self.steps.valueChanged.connect(self._refresh_step_label)
         self.seed = QSpinBox()
         self.seed.setRange(0, 2147483647)
         self.strength = QDoubleSpinBox()
         self.strength.setRange(0.1, 1.0)
         self.strength.setSingleStep(0.05)
+        self.strength.setToolTip("实际去噪步数 = 向下取整（设置步数 × 重绘强度）。旗舰预设 8 × 1.0 = 8 步；调低可保留更多底图。")
         self.seam_width = QSpinBox()
         self.seam_width.setRange(3, 512)
         self.patch_size = QComboBox()
@@ -416,8 +528,9 @@ class MainWindow(QMainWindow):
         self.controlnet_mask_mode.addItem("渐弱接缝边缘", "faded_edges")
         self.use_lcm = QCheckBox("LCM 快速预览（8 步）")
         self.refinement = QCheckBox("实验性颜色 / 局部几何校正（需重新配准）")
-        self.clear_fusion.toggled.connect(lambda checked:self.refinement.setChecked(False) if checked else None)
-        self.refinement.toggled.connect(lambda checked:self.clear_fusion.setChecked(False) if checked else None)
+        self.cross_check = QCheckBox("独立核验配准偏移（推荐）")
+        self.cross_check.setToolTip("LoFTR 对照 SIFT；SIFT 对照快速 ORB。只在真实重叠区域测量偏移。")
+        self.fusion_mode.currentIndexChanged.connect(self._fusion_changed)
         self.ai_opacity = QDoubleSpinBox()
         self.ai_opacity.setRange(0, 1)
         self.ai_opacity.setSingleStep(0.1)
@@ -434,9 +547,11 @@ class MainWindow(QMainWindow):
             form.addRow(label, widget)
         form.addRow(self.allow_cpu)
         form.insertRow(0,'修复方式',self.repair_engine)
-        form.insertRow(1,'结构修复',self.protect_detail)
-        form.insertRow(2,'结构＋生成策略',self.hybrid_policy)
-        form.insertRow(3,'生成最低残差',self.hybrid_min_residual)
+        form.insertRow(1,self.engine_hint)
+        form.insertRow(2,'结构修复',self.protect_detail)
+        form.insertRow(3,'结构＋生成策略',self.hybrid_policy)
+        form.insertRow(4,'生成最低残差',self.hybrid_min_residual)
+        form.addRow(self.cross_check)
         form.addRow(self.use_lcm)
         form.addRow(self.refinement)
         form.addRow("AI 混合比例", self.ai_opacity)
@@ -504,24 +619,42 @@ class MainWindow(QMainWindow):
         self.tabs.setUsesScrollButtons(True)
         self.source_a_view, self.source_b_view = ImageView(), ImageView()
         self.traditional_view, self.poisson_view = ImageView(), ImageView()
-        self.initial_view = ImageView()
-        self.mask_view, self.final_view = ImageView(True), ImageView()
+        self.initial_view = ComparisonView()
+        self.mask_view, self.final_view = ImageView(True), ComparisonView()
         tab_help = {
             "原图 A": "输入图片 A。双击画布适应窗口，滚轮缩放。",
             "原图 B": "输入图片 B。双击画布适应窗口，滚轮缩放。",
             "羽化融合": "快速、平滑的传统融合基线。",
             "泊松融合": "颜色连续性优先的传统融合基线。",
-            "清晰融合 / 修复底图": "当前送入结构修复或生成修复的底图。",
+            "融合底图": "当前送入结构修复或生成修复的底图。",
             "接缝编辑": "用画笔添加、橡皮擦除需要处理的接缝区域。",
             "AI 结果": "当前 AI 修复结果；导出时使用原始画布尺寸。",
         }
         for view, label in ((self.source_a_view, "原图 A"), (self.source_b_view, "原图 B"),
                             (self.traditional_view, "羽化融合"), (self.poisson_view, "泊松融合"),
-                            (self.initial_view, "清晰融合 / 修复底图"), (self.mask_view, "接缝编辑"), (self.final_view, "AI 结果")):
+                            (self.initial_view, "融合底图"), (self.mask_view, "接缝编辑"), (self.final_view, "AI 结果")):
             self.tabs.addTab(view, label)
             self.tabs.setTabToolTip(self.tabs.count() - 1, tab_help[label])
         split.addWidget(scroll)
-        split.addWidget(self.tabs)
+        canvas = QWidget()
+        canvas_layout = QVBoxLayout(canvas)
+        canvas_layout.setContentsMargins(4, 0, 0, 0)
+        compare_bar = QHBoxLayout()
+        self.comparison_toggle = QCheckBox("滑块对比模式")
+        self.comparison_toggle.setObjectName("featureCheck")
+        self.comparison_baseline = QComboBox()
+        self.comparison_baseline.addItem("左 · 传统羽化", "feather")
+        self.comparison_baseline.addItem("左 · 传统泊松", "poisson")
+        compare_bar.addWidget(self.comparison_toggle)
+        compare_bar.addWidget(self.comparison_baseline)
+        compare_bar.addWidget(QLabel("右 · 当前结果    /    拖动分割线或按 ← →"))
+        compare_bar.addStretch()
+        canvas_layout.addLayout(compare_bar)
+        canvas_layout.addWidget(self.tabs)
+        self.comparison_toggle.toggled.connect(self._refresh_comparison)
+        self.comparison_baseline.currentIndexChanged.connect(self._refresh_comparison)
+        self.tabs.currentChanged.connect(self._comparison_tab_changed)
+        split.addWidget(canvas)
         split.setStretchFactor(1, 1)
         split.setSizes([320, 1020])
         layout.addWidget(split, 1)
@@ -638,9 +771,18 @@ class MainWindow(QMainWindow):
 
     def _load_controls(self):
         ai = self.config["inpainting"]
-        self.clear_fusion.setChecked(self.config.get('clear_fusion',{}).get('enabled',False))
+        clear = self.config["clear_fusion"]
+        fusion = clear.get("mode", "adaptive_detail") if clear["enabled"] else self.config["blend"].get("baseline", "feather")
+        # A 0.5.x experiment can contain a custom fusion mode not in the four presentation presets.
+        if self.fusion_mode.findData(fusion) < 0:
+            self.fusion_mode.addItem(f"导入方案 · {fusion}", fusion)
+        self.fusion_mode.blockSignals(True)
+        self.fusion_mode.setCurrentIndex(self.fusion_mode.findData(fusion))
+        self.fusion_mode.blockSignals(False)
+        self.repair_engine.blockSignals(True)
         self.protect_detail.setChecked(self.config.get('neural_alignment',{}).get('preserve_detail',True))
         self.repair_engine.setCurrentIndex(max(0,self.repair_engine.findData(ai.get('engine','diffusion'))))
+        self.repair_engine.blockSignals(False)
         self.hybrid_policy.setCurrentIndex(max(0, self.hybrid_policy.findData(ai.get('hybrid_diffusion_policy', 'always'))))
         self.hybrid_min_residual.setValue(float(ai.get('hybrid_min_residual_error', 2.0)))
         self.steps.setValue(ai["steps"])
@@ -653,40 +795,113 @@ class MainWindow(QMainWindow):
         self.model_path.setText(ai["model_id"])
         self.allow_cpu.setChecked(bool(ai["allow_cpu"]))
         self.registration_method.setCurrentText(self.config["registration"].get("method","sift"))
+        self.cross_check.setChecked(bool(self.config["registration"].get("cross_check", False)))
         self.controlnet.setCurrentText(ai.get("controlnet","none"))
         self.controlnet_mask_mode.setCurrentIndex(max(0, self.controlnet_mask_mode.findData(ai.get("controlnet_mask_mode", "none"))))
         self.use_lcm.blockSignals(True)
         self.use_lcm.setChecked(bool(ai.get("use_lcm",False)))
         self.use_lcm.blockSignals(False)
+        self._refresh_step_label()
         self.refinement.setChecked(self.config["refinement"]["enabled"])
+        self.refinement.setEnabled(fusion == "feather")
         self.ai_opacity.setValue(self.config["blend"]["ai_opacity"])
         self.ai_boundary_guard.setChecked(bool(self.config["blend"].get("ai_boundary_guard", False)))
         self._update_engine_controls()
 
     def _update_engine_controls(self):
-        diffusion = self.repair_engine.currentData() != 'neural_alignment'
-        self.protect_detail.setEnabled(self.repair_engine.currentData()!='diffusion')
+        engine = self.repair_engine.currentData()
+        diffusion = engine in ('diffusion', 'hybrid')
+        self.repair_engine.setToolTip(self.repair_engine.currentText())
+        self.engine_hint.setText({
+            "diffusion": "离线预设 · SD1.5 / ControlNet / LCM 8 步。切换 Tile 或 Canny，可开启边界保护。",
+            "cloud": "在线选项 · GPT-Image-2.6。仅提交 1:1 局部裁窗；色度锚定，蒙版外像素锁定。单次确认后才发送。",
+            "neural_alignment": "本机 RAFT · 从两张输入估计局部光流，不生成新纹理。",
+            "hybrid": "兼容模式 · RAFT 校正后，按策略决定是否运行扩散。",
+        }[engine])
+        self.protect_detail.setEnabled(engine in ('neural_alignment','hybrid'))
         for control in (self.controlnet,self.controlnet_mask_mode,self.mode,self.steps,self.seed,self.strength,self.patch_size,self.patch_layout,
                         self.prompt,self.model_path,self.allow_cpu,self.use_lcm,self.ai_opacity,self.ai_boundary_guard):
             control.setEnabled(diffusion)
+            self.settings_form.setRowVisible(control, diffusion)
         hybrid = self.repair_engine.currentData() == 'hybrid'
         self.hybrid_policy.setEnabled(hybrid)
+        self.settings_form.setRowVisible(self.protect_detail, self.protect_detail.isEnabled())
+        self.settings_form.setRowVisible(self.hybrid_policy, hybrid)
+        self.settings_form.setRowVisible(self.hybrid_min_residual, hybrid)
         self.hybrid_min_residual.setEnabled(hybrid and self.hybrid_policy.currentData() == 'on_structural_gain')
         self._update_controlnet_mask_control()
 
     def _update_controlnet_mask_control(self):
         self.controlnet_mask_mode.setEnabled(
-            self.repair_engine.currentData() != 'neural_alignment'
+            self.repair_engine.currentData() in ('diffusion', 'hybrid')
             and self.controlnet.currentText() == 'canny'
         )
 
     def _engine_changed(self):
         self._update_engine_controls()
-        if self.repair_engine.currentData() == 'hybrid':
+        if self.repair_engine.currentData() == 'diffusion':
+            self.config['inpainting']['local_files_only'] = True
+            self.controlnet.setCurrentText('tile')
+            self.use_lcm.setChecked(True)
+            self.steps.setValue(8)
+            self.patch_layout.setCurrentIndex(self.patch_layout.findData("native_tiled"))
+            self.ai_boundary_guard.setChecked(True)
+            self.strength.setValue(1.)
+            self.ai_opacity.setValue(1.)
+            self._refresh_step_label()
+        elif self.repair_engine.currentData() == 'hybrid':
             self.controlnet.setCurrentText('canny')
+            self.use_lcm.setChecked(False)
             self.steps.setValue(20)
             self.strength.setValue(.25)
             self.ai_opacity.setValue(.05)
+
+    def _set_step_preset(self):
+        n = self.mode.currentData()
+        if n:
+            self.use_lcm.setChecked(n == 8)
+            self.steps.setValue(n)
+
+    def _refresh_step_label(self):
+        n = self.steps.value()
+        preset = 8 if self.use_lcm.isChecked() and n == 8 else n if n in (10, 20) and not self.use_lcm.isChecked() else None
+        self.mode.blockSignals(True)
+        self.mode.setCurrentIndex(self.mode.findData(preset) if preset else self.mode.count()-1)
+        self.mode.blockSignals(False)
+
+    def _fusion_changed(self):
+        allow_refinement = self.fusion_mode.currentData() == "feather"
+        if not allow_refinement:
+            self.refinement.setChecked(False)
+        self.refinement.setEnabled(allow_refinement)
+        if self.result is not None:
+            self._sequence_reordered()
+            self.status_label.setText("融合模式已更改，请点击「开始配准」生成新底图。")
+
+    def _refresh_comparison(self):
+        enabled = self.comparison_toggle.isChecked() and self.result is not None
+        self.comparison_baseline.setEnabled(enabled)
+        # Only cache the additional native pixmap while the comparison is active.
+        target = self.final_view if self.result is not None and self.result.metrics["use_ai"] else self.initial_view
+        other = self.initial_view if target is self.final_view else self.final_view
+        other.set_comparison(None)
+        if not enabled:
+            target.set_comparison(None)
+            return
+        left = self.result.traditional_image if self.comparison_baseline.currentData() == "feather" else self.result.poisson_image
+        if left is None:  # Some early archives have only a feather baseline.
+            self.comparison_baseline.setCurrentIndex(0)
+            return
+        target.set_comparison(left)
+        self.tabs.setCurrentWidget(target)
+        target.setFocus()
+
+    def _comparison_tab_changed(self):
+        if self.result is None or not self.comparison_toggle.isChecked():
+            return
+        target = self.final_view if self.result.metrics["use_ai"] else self.initial_view
+        if self.tabs.currentWidget() is not target:
+            self.comparison_toggle.setChecked(False)
 
     def _hybrid_policy_changed(self):
         self.hybrid_min_residual.setEnabled(
@@ -709,8 +924,13 @@ class MainWindow(QMainWindow):
         )
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
+        self.config["registration"]["cross_check"] = self.cross_check.isChecked()
         self.config["refinement"]["enabled"] = self.refinement.isChecked()
-        self.config['clear_fusion']['enabled']=self.clear_fusion.isChecked()
+        fusion = self.fusion_mode.currentData()
+        self.config['clear_fusion']['enabled'] = fusion not in ('feather', 'poisson')
+        if self.config['clear_fusion']['enabled']:
+            self.config['clear_fusion']['mode'] = fusion
+        self.config['blend']['baseline'] = 'poisson' if fusion == 'poisson' else 'feather'
         self.config['neural_alignment']['preserve_detail']=self.protect_detail.isChecked()
         self.config["blend"]["ai_opacity"] = self.ai_opacity.value()
         self.config["blend"]["ai_boundary_guard"] = self.ai_boundary_guard.isChecked()
@@ -777,7 +997,9 @@ class MainWindow(QMainWindow):
         self.quick_export_button.setEnabled(not busy and self.result is not None)
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
-        self.clear_fusion.setEnabled(not busy)
+        self.fusion_mode.setEnabled(not busy)
+        self.comparison_toggle.setEnabled(self.result is not None)
+        self.comparison_baseline.setEnabled(self.result is not None and self.comparison_toggle.isChecked())
         self.mask_group.setEnabled(not busy and self.result is not None)
         self.mask_view.setEnabled(not busy)
         self.sequence_group.setEnabled(not busy)
@@ -795,9 +1017,20 @@ class MainWindow(QMainWindow):
             return
         try:
             self._sync_config()
+            cloud_confirmed = False
             custom = self.mask_view.mask if use_ai else None
             if use_ai and (custom is None or not np.any(custom)):
                 raise ValueError("接缝区域为空，请绘制或重新生成自动区域。")
+            if use_ai and self.repair_engine.currentData() == "cloud":
+                if not cloud_available():
+                    self.status_label.setText("云端未就绪：缺少项目服务商配置或 API Key。请配置本机凭据，或选择本地引擎。")
+                    return
+                answer = QMessageBox.question(self, "单次云端修复", "将局部裁窗和接缝蒙版发送给项目图像服务，可能产生费用。是否继续？",
+                                              QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                if answer != QMessageBox.Yes:
+                    self.status_label.setText("已取消云端修复，未发送图片。")
+                    return
+                cloud_confirmed = True
             self.last_output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             self._set_busy(True)
             self.progress_bar.setValue(0)
@@ -805,6 +1038,7 @@ class MainWindow(QMainWindow):
                 self.pipeline, self.image_a_path, self.image_b_path, use_ai, custom,
                 self.result if use_ai else None, self.last_output,
                 [self.sequence_list.item(i).data(Qt.UserRole) for i in range(self.sequence_list.count())],
+                cloud_confirmed=cloud_confirmed,
             )
             self.worker.progress.connect(self._on_progress)
             self.worker.succeeded.connect(self._on_result)
@@ -839,10 +1073,13 @@ class MainWindow(QMainWindow):
         self.initial_view.set_image(initial)
         self.mask_view.set_image(initial, result.mask.binary_mask)
         self.final_view.set_image(result.final_image if result.metrics["use_ai"] else None)
-        self.tabs.setCurrentWidget(self.final_view if result.metrics["use_ai"] else
-                                   self.initial_view if result.metrics.get('clear_fusion_enabled') else self.mask_view)
+        self.tabs.setCurrentWidget(self.final_view if result.metrics["use_ai"] else self.initial_view)
+        self.comparison_toggle.setEnabled(True)
+        self._refresh_comparison()
         self.status_label.setText(f"完成 · {result.metrics['total_seconds']:.2f} 秒 · {result.final_image.shape[1]}×{result.final_image.shape[0]}")
-        if result.metrics.get('clear_fusion_enabled') and not result.metrics['use_ai']:
+        if result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
+            self.status_label.setText(self.status_label.text() + " · 避障切缝 + 多频段融合")
+        elif result.metrics.get('clear_fusion_enabled') and not result.metrics['use_ai']:
             selection=result.metrics.get('clear_selection')
             detail={'a':'优先保留原图 A 的纹理','b':'优先保留原图 B 的纹理'}.get(selection,'清晰度相近或已经对齐，保持原有融合')
             if result.metrics.get('clear_noise_guard_applied'):detail+=' · 已避开噪点较多的原图'
@@ -859,6 +1096,26 @@ class MainWindow(QMainWindow):
             self.status_label.setText(self.status_label.text()+' · 已保留当前底图，未运行生成修复')
         elif result.metrics.get('diffusion_executed'):
             self.status_label.setText(self.status_label.text()+' · 已运行生成修复，可切换底图比较')
+        if result.metrics.get("repair_engine") == "cloud" and result.metrics.get("cloud_repair"):
+            locked = result.metrics["cloud_repair"]["protected_changed_pixels"]
+            self.status_label.setText(self.status_label.text() + f" · 云端重绘完成 · 保护区变化 {locked} px")
+        reports = [s["registration_divergence"] for s in result.metrics.get("sequence_stages", [])
+                   if s.get("registration_divergence")]
+        if result.metrics.get("registration_divergence"):
+            reports.append(result.metrics["registration_divergence"])
+        if reports:
+            risks = [r for r in reports if r.get("warning")]
+            large = [r for r in risks if r.get("median_divergence_px") is not None]
+            if large:
+                r = max(large, key=lambda report: report["median_divergence_px"])
+                text = f"配准错配预警：两种估计偏移 {r['median_divergence_px']:.1f} px（阈值 {r.get('threshold_px', 3):g} px），请检查重复纹理与边缘。"
+            elif risks:
+                text = "配准风险：独立核验证据不足，不能确认两幅图像对齐；请人工检查。"
+            else:
+                text = "独立配准核验通过"
+            self.status_label.setText(self.status_label.text() + " · " + text)
+            if risks:
+                self.log.appendPlainText(text)
         self.progress_bar.setValue(100)
         if self.last_output:
             self.log.appendPlainText(f"运行记录：{self.last_output.resolve()}")
@@ -871,7 +1128,13 @@ class MainWindow(QMainWindow):
     def _reset_mask(self):
         if self.result:
             self._sync_config()
-            mask = self.result.mask if self.result.metrics.get("sequence_count",2)>2 else generate_seam_mask(self.result.registration, self.config["mask"])
+            if self.result.seam_mask is not None:
+                allowed = self.result.repair_region if self.result.repair_region is not None else self.result.registration.overlap_mask
+                mask = repair_mask_from_line(self.result.seam_mask, allowed, self.config["mask"], "optimal_multiband")
+            elif self.result.metrics.get("sequence_count",2)>2:
+                mask = self.result.mask
+            else:
+                mask = generate_seam_mask(self.result.registration, self.config["mask"])
             self.mask_view.set_image(self.initial_view._image, mask.binary_mask)
 
     def _set_brush_mode(self, erase):
@@ -927,6 +1190,9 @@ class MainWindow(QMainWindow):
                 self.config = load_config(path)
                 self.pipeline.config = self.config
                 self._load_controls()
+                if self.result is not None:
+                    self._sequence_reordered()
+                    self.status_label.setText("已导入配置，请重新配准生成底图。")
             except Exception as exc:
                 self._on_error(str(exc))
 
@@ -941,6 +1207,9 @@ class MainWindow(QMainWindow):
 
     def _export_job(self):
         if self.result is None:
+            return
+        if self.repair_engine.currentData() == "cloud":
+            self.status_label.setText("GPU 任务仅接受本地引擎，请切换至本地扩散后导出。")
             return
         path, _ = QFileDialog.getSaveFileName(self, "导出 GPU 任务", "xiyuan-job.zip", "ZIP (*.zip)")
         if not path:

@@ -40,3 +40,5 @@ class StitchResult:
     repair_region: np.ndarray | None = None
     source_images: list[np.ndarray] = field(default_factory=list)
     repair_base_image: np.ndarray | None = None
+    # Actual 0/255 ownership boundary, independent of the widened repair ROI.
+    seam_mask: np.ndarray | None = None

@@ -1,5 +1,7 @@
 registration:
   method: sift
+  # Compared only when a second native B-to-A estimate is supplied.
+  divergence_threshold_px: 3.0
   loftr_pretrained: outdoor
   loftr_device: cpu
   loftr_max_size: 640
@@ -78,7 +80,9 @@ neural_alignment:
   exposure: true
 clear_fusion:
   enabled: true
+  # Set mode to optimal_multiband for hard ownership and a reusable seam line.
   mode: adaptive_detail
+  multiband_levels: 5
   detail_scale: 9
   guard: true
   guard_threshold: 0.985

@@ -84,7 +84,7 @@ function showRun(r) {
   if(!ok){$('empty-result').textContent=r.error || (r.status==='dry_run'?'已确认两张输入图片；没有调用图像生成服务。':'任务正在运行，请稍候。');return}
   $('result-meta').textContent+=` · ${r.size_actual.join(' × ')} · ${r.elapsed_seconds.toFixed(1)} 秒`;
   const actualQualities=(r.quality_returned||r.image_tool_metadata?.map(x=>x.quality)||[]).filter(Boolean).join(', ');
-  $('output-warnings').textContent=`请求质量：${r.quality}；工具回报：${actualQualities||'未提供'}。${r.size_matches_request?'':'实际尺寸与请求不同。'} ${r.model_returned?'工具声明的图像模型：'+r.model_returned:'图像工具未声明模型名，无法核实上游是否使用 GPT Image 2.5。'}`;
+  $('output-warnings').textContent=`请求质量：${r.quality}；工具回报：${actualQualities||'未提供'}。${r.size_matches_request?'':'实际尺寸与请求不同。'} ${r.model_returned?'工具声明的图像模型：'+r.model_returned:'服务商未声明模型名，无法核实上游实际使用的图像模型。'}`;
   $('result-image').src=runSrc(r,'result.png');$('download').href=runSrc(r,'result.png');
   if(r.reference_file)$('reference-image').src=runSrc(r,r.reference_file);
   $('show-reference').hidden=!r.reference_file;$('show-split').hidden=!r.reference_file;
@@ -98,7 +98,7 @@ function showRun(r) {
 async function refresh() {
   const response=await fetch('/api/runs');if(!response.ok)throw Error('无法读取运行记录。');
   const data=await response.json();state.runs=data.runs;state.busy=data.busy;renderRuns();
-  showShare(data.share);$('generate').disabled=data.busy||state.share?.remaining===0;$('dry-run').disabled=data.busy;
+  showShare(data.share);syncButtons(data.busy);
   if(pending){const r=data.runs.find(r=>r.id===pending);if(r&&r.status!=='running'){pending=null;showRun(r);note(r.status==='failed'?r.error:r.status==='dry_run'?'请求检查通过，没有产生生图用量。':'融合完成，可以查看结果与原图。',r.status==='failed')}}
 }
 async function submit(dryRun) {
@@ -107,7 +107,7 @@ async function submit(dryRun) {
     const body={case_id:selectedCase?.id,uploads,prompt:$('prompt').value,model:$('model').value,quality:$('quality').value,size:$('size').value,dry_run:dryRun};
     const response=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json','X-Fusion-Token':state.token},body:JSON.stringify(body)});
     const data=await response.json();if(!response.ok)throw Error(data.error||'提交失败。');pending=data.id;await refresh();
-  }catch(e){note(e.message,true);$('generate').disabled=false;$('dry-run').disabled=false}
+  }catch(e){note(e.message,true);syncButtons(state.busy)}
 }
 async function fileData(file) {return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('读取图片失败。'));reader.readAsDataURL(file)})}
 $('use-uploads').onclick=async()=>{
@@ -118,4 +118,26 @@ $('case-search').oninput=()=>renderCases(true);$('source-filter').onchange=()=>r
 $('page-prev').onclick=()=>{libraryPage--;renderCases()};$('page-next').onclick=()=>{libraryPage++;renderCases()};
 $('slider').oninput=compare;
 [['show-output','output'],['show-reference','reference'],['show-split','split']].forEach(([id,mode])=>$(id).onclick=()=>{compareMode=mode;compare()});
-(async()=>{try{const response=await fetch('/api/state');state=await response.json();if(!response.ok)throw Error(state.error);if(location.hash.startsWith('#invite='))history.replaceState(null,'',location.pathname);$('connection').textContent=state.provider.configured?`CC Switch · ${state.provider.name} · ${state.mainline_model}`:'CC Switch 配置不可用';$('prompt').value=state.prompt;renderLibrary();renderRuns();showShare(state.share);$('generate').disabled=state.busy||state.share?.remaining===0;setInterval(()=>refresh().catch(e=>note(e.message,true)),3000)}catch(e){note(e.message,true)}})();
+function syncButtons(busy) {
+  const unavailable=busy||!state.provider.configured||!$('model').value;
+  $('generate').disabled=unavailable||state.share?.remaining===0;
+  $('dry-run').disabled=unavailable;
+}
+function renderProvider() {
+  const select=$('model');
+  select.replaceChildren();
+  (state.image_models||[]).forEach(model=>select.add(new Option(model,model)));
+  select.value=state.model||'';
+  const route=state.route==='images'?'Images API':state.mainline_model;
+  $('connection').textContent=state.provider.configured
+    ?[state.provider.source,state.provider.name,route].filter(Boolean).join(' · ')
+    :(state.provider.error||'服务商配置不可用');
+}
+(async()=>{
+  try{
+    const response=await fetch('/api/state');state=await response.json();if(!response.ok)throw Error(state.error);
+    if(location.hash.startsWith('#invite='))history.replaceState(null,'',location.pathname);
+    renderProvider();$('prompt').value=state.prompt;renderLibrary();renderRuns();showShare(state.share);syncButtons(state.busy);
+    setInterval(()=>refresh().catch(e=>note(e.message,true)),3000);
+  }catch(e){note(e.message,true)}
+})();

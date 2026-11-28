@@ -244,7 +244,11 @@ class DiffusersInpainter:
                 "controlnet_conditioning_scale": float(self.config.get("controlnet_scale", 0.65)),
             }
 
+        completed_steps = 0
+
         def on_step(_pipeline, index, _timestep, callback_kwargs):
+            nonlocal completed_steps
+            completed_steps += 1
             if cancelled and cancelled():
                 raise CancelledError("已取消 AI 修复，保留传统结果。")
             if progress:
@@ -253,7 +257,9 @@ class DiffusersInpainter:
             return callback_kwargs
 
         started = time.perf_counter()
-        if self.device == "cuda":
+        # A whole-run profiler must not lose the model-loading peak or peaks
+        # from earlier tiles. Ordinary runs still report patch-local maxima.
+        if self.device == "cuda" and self.config.get("reset_peak_per_patch", True):
             torch.cuda.reset_peak_memory_stats()
         try:
             if cancelled and cancelled():
@@ -285,6 +291,8 @@ class DiffusersInpainter:
                 "use_lcm": bool(self.config.get("use_lcm", False)),
                 "lcm_revision": self.config.get("lcm_revision") if self.config.get("use_lcm") else None,
                 "effective_steps": max(int(steps * strength), 1),
+                "completed_denoising_steps": completed_steps,
+                "scheduler": type(self._pipeline.scheduler).__name__,
                 "model_load_seconds": load_seconds,
                 "inference_seconds": time.perf_counter() - started,
                 "peak_vram_mb": torch.cuda.max_memory_allocated() / 1024**2 if self.device == "cuda" else None,
