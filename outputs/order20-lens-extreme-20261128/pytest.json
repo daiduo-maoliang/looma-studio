@@ -1,0 +1,15 @@
+{
+  "command": "python -m pytest -q --junitxml=.work/verified.xml",
+  "environment": {
+    "QT_QPA_PLATFORM": "offscreen",
+    "PYTHONPATH": "worktree root",
+    "interpreter": "shared project venv"
+  },
+  "tests": 350,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 350,
+  "order20_test_cases": 34,
+  "elapsed_s": 50.194
+}

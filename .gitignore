@@ -259,3 +259,13 @@ blind_eval_results*.json
 !/outputs/v22-mega-integration-20261128/
 /outputs/v22-mega-integration-20261128/*
 !/outputs/v22-mega-integration-20261128/integration_summary.json
+# Order 20: measured tables and rendered plates; no temporary frames or source metadata.
+!/outputs/order20-lens-extreme-20261128/
+/outputs/order20-lens-extreme-20261128/*
+!/outputs/order20-lens-extreme-20261128/lens_extreme_report.json
+!/outputs/order20-lens-extreme-20261128/lens_extreme_metrics.csv
+!/outputs/order20-lens-extreme-20261128/lens_undistort_overview.png
+!/outputs/order20-lens-extreme-20261128/extreme_matching_overview.png
+!/outputs/order20-lens-extreme-20261128/pytest.json
+!/outputs/order20-lens-extreme-20261128/plumb_texture_check.json
+!/outputs/order20-lens-extreme-20261128/pre_guard_audit.json

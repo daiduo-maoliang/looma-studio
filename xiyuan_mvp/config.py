@@ -134,6 +134,9 @@ def validate_config(config: dict) -> None:
     cache = dynamic.get("checkpoint_dir")
     if cache is not None and (not isinstance(cache, str) or not cache.strip() or "\0" in cache or "://" in cache):
         raise ValueError("dynamic_ghost.checkpoint_dir 必须是本地目录路径或 null。")
+    for key in ("auto_lens_undistort", "extreme_matching"):
+        if type(registration.get(key, False)) is not bool:
+            raise ValueError(f"registration.{key} 必须是布尔值。")
     apap = registration.get("apap", {})
     if not isinstance(apap, dict):
         raise ValueError("registration.apap 必须是键值映射。")

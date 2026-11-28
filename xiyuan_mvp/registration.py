@@ -201,6 +201,10 @@ def _estimate_registration(
     *, estimate_only=False,
 ) -> RegistrationEvidence | np.ndarray:
     cv2.setRNGSeed(int(config.get("seed", 2026)) % (2**31 - 1))
+    if config.get("extreme_matching") and config.get("method", "sift") == "sift":
+        from .registration_enhancements import extreme_evidence
+        return extreme_evidence(image_a, image_b, config, valid_mask_a, valid_mask_b,
+                                estimate_only=estimate_only)
     max_size = int(config.get("max_feature_size", 1600))
     small_a, scale_a = _resize_for_features(image_a, max_size)
     small_b, scale_b = _resize_for_features(image_b, max_size)
@@ -295,8 +299,12 @@ def _overlap(mask_a, mask_b):
 
 def warp_registration(image_a, image_b, evidence: RegistrationEvidence, config,
                       valid_mask_a=None, valid_mask_b=None) -> RegistrationResult:
-    """Warp the same evidence with either renderer. No matching occurs here."""
+    """Warp original inputs with frozen evidence (including camera correction, if accepted)."""
     started = perf_counter()
+    if "radial_distortion" in evidence.metrics:
+        from .registration_enhancements import rectify_inputs
+        image_a, image_b, valid_mask_a, valid_mask_b = rectify_inputs(
+            image_a, image_b, evidence.metrics["radial_distortion"], valid_mask_a, valid_mask_b)
     homography = evidence.homography_b_to_a
     translation, canvas_size = _build_canvas(image_a, image_b, homography)
     canvas_a = cv2.warpPerspective(image_a, translation, canvas_size)
@@ -370,7 +378,7 @@ def _register_images(image_a, image_b, config, valid_mask_a=None, valid_mask_b=N
     return warp_registration(image_a, image_b, evidence, config, valid_mask_a, valid_mask_b)
 
 
-def cross_check_registration(reg, config, valid_mask_a=None):
+def cross_check_registration(reg, config, valid_mask_a=None, valid_mask_b=None):
     """Compare independent estimates, without downloading a second matcher or making another panorama."""
     primary = reg.metrics.get("feature_method")
     other = "sift" if primary == "LoFTR" else "orb"
@@ -379,8 +387,16 @@ def cross_check_registration(reg, config, valid_mask_a=None):
         return {**detail, "warning": True, "reason": "independent_method_unavailable",
                 "median_divergence_px": None}
     try:
-        h2 = _register_images(reg.image_a, reg.image_b, {**config, "method": other},
-                              valid_mask_a, estimate_only=True)
+        # reg.image_a/b are the actual camera frames used to compute H.
+        # Never calibrate them twice or compare the extreme matcher to itself.
+        lens = reg.metrics.get("radial_distortion", {})
+        if lens.get("accepted"):
+            from .registration_enhancements import rectify_mask
+            valid_mask_a = rectify_mask(valid_mask_a, reg.image_a.shape, lens["k1"], lens["k2"])
+            valid_mask_b = rectify_mask(valid_mask_b, reg.image_b.shape, lens["k1_b"], lens["k2_b"])
+        h2 = _register_images(reg.image_a, reg.image_b, {**config, "method": other,
+                              "extreme_matching": False, "auto_lens_undistort": False},
+                              valid_mask_a, valid_mask_b, estimate_only=True)
         if reg.apap_model is not None and reg.apap_model.displacement is not None:
             # The overlap mask now lives in a *nonlinearly* warped canvas.
             # Select native B probes through the accepted mesh, then compare
@@ -413,19 +429,32 @@ def _with_matcher_fallback(operation, image_a, image_b, config, valid_mask_a, va
     for image, mask in ((image_a, valid_mask_a), (image_b, valid_mask_b)):
         if mask is not None and mask.shape != image.shape[:2]:
             raise RegistrationError("有效图像区域与输入尺寸不一致。")
+    lens = None
+    if config.get("auto_lens_undistort"):
+        from .registration_enhancements import estimate_camera_model, rectify_inputs
+        lens = estimate_camera_model(image_a, image_b, valid_mask_a, valid_mask_b)
+        image_a, image_b, valid_mask_a, valid_mask_b = rectify_inputs(
+            image_a, image_b, lens, valid_mask_a, valid_mask_b)
     if method != "auto":
-        return operation(image_a, image_b, config, valid_mask_a, valid_mask_b)
-    try:
-        return operation(image_a, image_b, {**config, "method": "sift"}, valid_mask_a, valid_mask_b)
-    except RegistrationError as first_error:
-        result = operation(image_a, image_b, {**config, "method": "loftr"}, valid_mask_a, valid_mask_b)
-        result.metrics["sift_fallback_reason"] = str(first_error)
-        return result
+        result = operation(image_a, image_b, config, valid_mask_a, valid_mask_b)
+    else:
+        try:
+            result = operation(image_a, image_b, {**config, "method": "sift"}, valid_mask_a, valid_mask_b)
+        except RegistrationError as first_error:
+            result = operation(image_a, image_b, {**config, "method": "loftr"}, valid_mask_a, valid_mask_b)
+            result.metrics["sift_fallback_reason"] = str(first_error)
+    if lens is not None:
+        result.metrics["radial_distortion"] = lens
+    if config.get("extreme_matching"):
+        result.metrics["extreme_matching_requested"] = True
+    return result
 
 
 def estimate_registration(image_a, image_b, config, valid_mask_a=None, valid_mask_b=None) -> RegistrationEvidence:
     """Estimate reusable inliers and a shared global H without rendering a canvas.
 
+    With accepted lens correction, points and H refer to the rectified frames;
+    pass the ORIGINAL images to warp_registration to replay the camera maps.
     Select warp_mode=apap when comparing renderers to include the independently
     validated secondary planes in *both* sets of reprojection measurements.
     """

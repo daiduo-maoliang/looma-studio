@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+lens = ["scipy>=1.11"]
 ai = [
   "torch>=2.2",
   "diffusers>=0.30",

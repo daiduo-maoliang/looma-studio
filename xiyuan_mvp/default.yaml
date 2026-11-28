@@ -14,6 +14,9 @@ perf_engine:
 registration:
   method: sift
   # homography | apap | layered_parallax (two depth planes + ownership seam)
+  auto_lens_undistort: false  # rectify both camera frames before matching/rendering
+  extreme_matching: false    # replace SIFT, not an explicitly selected LoFTR
+  # homography preserves the historical renderer. APAP changes geometry only.
   warp_mode: homography
   apap:
     grid_rows: 20

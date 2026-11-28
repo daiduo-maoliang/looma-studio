@@ -99,6 +99,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--warp-mode", choices=("homography", "apap", "layered_parallax"),
                         help="双图配准：全局、局部网格或双平面分层")
     parser.add_argument("--clone-mask", help="仅双图：显式指定要消除分身的全景画布掩膜")
+    parser.add_argument("--auto-lens-undistort", action="store_true",
+                        help="双图：从重叠区域估计并验证共享径向畸变，再配准")
+    parser.add_argument("--extreme-matching", action="store_true",
+                        help="双图：使用渐进式 RootSIFT、光度增强和仿射视图匹配")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--auto-router", action="store_true",
                         help="全自动智能路由（推荐）：使用避障底图，仅对检出的缺陷调度修复")
@@ -141,6 +145,11 @@ def main(argv: list[str] | None = None) -> int:
                               if v is not None},
         }
         config = load_config(args.config, overrides=overrides)
+        if (args.more_images or args.video or args.spherical_360) and (args.auto_lens_undistort or args.extreme_matching):
+            raise ValueError("--auto-lens-undistort 与 --extreme-matching 仅用于双图配准。")
+        for flag in ("auto_lens_undistort", "extreme_matching"):
+            if getattr(args, flag):
+                config["registration"][flag] = True
         if args.spherical_360:
             _spherical(args, output, config)
             print(f"球面全景已写入：{output.resolve()}")

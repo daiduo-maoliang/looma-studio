@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     "xiyuan_mvp/__init__.py", "xiyuan_mvp/types.py", "xiyuan_mvp/errors.py",
     "xiyuan_mvp/config.py", "xiyuan_mvp/image_io.py", "xiyuan_mvp/registration.py",
+    "xiyuan_mvp/registration_enhancements.py", "xiyuan_mvp/extreme_matching.py",
+    "xiyuan_mvp/_extreme_features.py", "xiyuan_mvp/lens_undistort.py",
+    "xiyuan_mvp/lens_evidence.py", "xiyuan_mvp/lens_geometry.py",
     "xiyuan_mvp/seam_mask.py", "xiyuan_mvp/blending.py", "xiyuan_mvp/inpainting.py",
     "xiyuan_mvp/refinement.py", "xiyuan_mvp/loftr.py",
     "xiyuan_mvp/perf_engine.py", "xiyuan_mvp/hierarchical_seam.py",
