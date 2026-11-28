@@ -194,7 +194,7 @@ def _level_patches(patches, dy):
 
 
 def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                      keep_borders=False):
+                      keep_borders=False, native_video=False):
     """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
 
     Returns a workbench-compatible StitchResult. `traditional_image` is a
@@ -214,12 +214,14 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
             progress(msg,percent)
     checkpoint()
     report("读取多图序列",2)
-    sources = read_sources(list(images),cancelled=cancelled)
+    sources = read_sources(list(images), cancelled=cancelled, allow_pair=native_video)
     report("匹配所有图对，求最大生成树与中心基准帧",7)
     geometry = build_geometry(sources, projection=options.get("projection","auto"),
                               registration_config=cfg["registration"], cancelled=cancelled,
                               max_canvas_pixels=options.get("max_canvas_pixels",20_000_000),
                               max_canvas_side=options.get("max_canvas_side",14000))
+    if native_video and geometry.scale < 1.:
+        raise StitchError("原尺寸视频全景超出画布预算；请缩短摇拍范围，或调高 multi_stitch 画布上限。")
     patches = []
     for i,source in enumerate(sources):
         checkpoint()
@@ -307,16 +309,17 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
 
 
 def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                keep_borders=False, cloud_confirmed=False):
+                keep_borders=False, cloud_confirmed=False, native_video=False):
     """Stitch and optionally outpaint. keep_borders exports the raw support bbox
     instead of the legacy safe crop, even when border editing is disabled.
+    native_video permits a short two-keyframe sweep and forbids budget downsampling.
     """
     from .pipeline import _apply_outpainting, _check_outpaint_consent
     cfg = config if config is not None else load_config()
     _check_outpaint_consent(cfg, cloud_confirmed)
     started = perf_counter()
     result = _stitch_many_base(images, cfg, progress=progress, cancelled=cancelled,
-                               measure_quality=measure_quality, keep_borders=keep_borders or
+                               measure_quality=measure_quality, native_video=native_video, keep_borders=keep_borders or
                                cfg.get("outpainting", {}).get("mode", "off") != "off")
     _apply_outpainting(result, cfg, progress=progress, cancelled=cancelled)
     result.metrics["sequence_total_seconds"] = result.metrics["total_seconds"] = perf_counter()-started

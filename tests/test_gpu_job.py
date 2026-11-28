@@ -9,8 +9,8 @@ import pytest
 import yaml
 
 from xiyuan_mvp.config import load_config
-from xiyuan_mvp.image_io import write_image
 from xiyuan_mvp.gpu_job import run_job, safe_extract
+from xiyuan_mvp.image_io import write_image
 from xiyuan_mvp.pipeline import StitchPipeline
 from xiyuan_mvp.run_io import save_run
 from tests.test_pipeline_smoke import _synthetic_pair
