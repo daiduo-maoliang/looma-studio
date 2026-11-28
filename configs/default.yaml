@@ -17,14 +17,28 @@ perf_engine:
   detail_enhance_warped: false
 
 registration:
+  method: sift
+  # homography | apap | layered_parallax (two depth planes + ownership seam)
+  auto_lens_undistort: false  # rectify both camera frames before matching/rendering
+  extreme_matching: false    # replace SIFT, not an explicitly selected LoFTR
+  # homography preserves the historical renderer. APAP changes geometry only.
   warp_mode: homography
+  apap:
+    grid_rows: 20
+    grid_cols: 20
+    sigma: 0      # native A pixels; zero selects an image-scaled bandwidth
+    gamma: 0.005  # positive regularization toward the global homography
   layered_parallax:
     ransac_threshold: 3.0  # native A pixels; independent of the feature thumbnail
     min_secondary: 12      # independent, clustered correspondences
     grid_rows: 32
     grid_cols: 32
-  auto_lens_undistort: false
-  extreme_matching: false
+  # Compared only when a second native B-to-A estimate is supplied.
+  divergence_threshold_px: 3.0
+  loftr_pretrained: outdoor
+  loftr_device: cpu
+  loftr_max_size: 640
+  loftr_confidence: 0.2
   max_feature_size: 1600
   ratio_test: 0.75
   ransac_threshold: 4.0
@@ -32,7 +46,7 @@ registration:
   min_inliers: 8
   min_inlier_ratio: 0.25
   min_overlap_ratio: 0.10
-
+  seed: 2026
 dynamic_ghost:
   motion_aware_seam: false     # Detect overlap motion; never automatically erase a person.
   engine: fast_local           # fast_local | local_sdxl | cloud_gpt26 (explicit clone mask)
@@ -45,15 +59,74 @@ video_panorama:
   reject_blur: true
   straighten: true
   outpaint_mode: fast_local    # video default; photo outpainting stays off
+multi_stitch:
+  # 3–8 unordered frames. These bounds apply before allocating a canvas.
+  projection: auto             # auto | planar | cylindrical
+  straighten: false            # opt-in lossless column shifts for wide panoramas
+  crop: wide                   # wide: near-tie landscape preference; area: maximum supported rectangle
+  max_canvas_pixels: 20000000
+  max_canvas_side: 14000
+outpainting:
+  mode: "off"                  # off | fast_local | local_sdxl | cloud_gpt26
+  checkpoint_dir: null         # optional local tile cache for interrupted AI runs
 mask:
+  method: min_cost
   seam_width: 64
   feather_radius: 24
-
+auto_router:
+  enabled: false              # opt in; keeps existing manual workflows unchanged
+  policy: hybrid_auto         # hybrid_auto | local_only (never contacts a provider)
+  preview_overlay: false      # diagnostics only when enabled is false
+  window_size: 64
+  low_thresh: 0.45
+  high_thresh: 0.72
 inpainting:
+  engine: diffusion
+  # Select engine: sdxl_inpaint for a single native square, Lab anchor and hard lock.
+  # This profile does not inherit the legacy SD1.5 checkpoint, CFG, or LCM settings.
+  sdxl:
+    model_id: diffusers/stable-diffusion-xl-1.0-inpainting-0.1
+    revision: 115134f363124c53c7d878647567d04daf26e41e
+    variant: fp16
+    cpu_offload: true
+    vae_slicing: true
+    vae_tiling: true
+    steps: 25
+    guidance_scale: 7.5
+    strength: 0.95
+    use_lcm: false
+    lcm_model_id: latent-consistency/lcm-lora-sdxl
+    lcm_revision: a18548dd4956b174ec5b0d78d340c8dae0a129cd
+    lcm_steps: 8
+    lcm_guidance_scale: 1.8
+    lcm_strength: 0.90
+  # Generate only after protected structural repair is accepted and its
+  # residual remains large enough to justify repainting.
+  hybrid_diffusion_policy: on_structural_gain
+  hybrid_min_residual_error: 2.0
   model_id: stable-diffusion-v1-5/stable-diffusion-inpainting
+  revision: 8a4288a76071f7280aedbdb3253bdb9e9d5d84bb
+  variant: fp16
+  controlnet: none
+  controlnet_scale: 0.65
+  # none preserves the original full-patch Canny control image. The other
+  # modes are experimental until they pass the GPU comparison suite.
+  controlnet_mask_mode: none
+  controlnet_edge_fade: 8
+  controlnet_edge_floor: 0.15
+  canny_low: 100
+  canny_high: 200
+  use_lcm: false
+  lcm_model_id: latent-consistency/lcm-lora-sdv1-5
+  lcm_revision: cf2fced511dbe7e26c8d1d397e728fbab875db4b
   device: auto
   allow_cpu: false
+  cpu_threads: 8
+  local_files_only: true
+  cache_dir: models/hub
   patch_size: 512
+  patch_layout: single
+  tile_overlap: 128
   context_pixels: 192
   steps: 20
   guidance_scale: 5.0
@@ -61,7 +134,42 @@ inpainting:
   seed: 2026
   prompt: seamless continuation of the surrounding texture, preserve the original structure and lighting
   negative_prompt: visible seam, discontinuity, distorted structure, artifacts, text, watermark
-
 blend:
   feather_radius: 24
   color_match: true
+  ai_opacity: 1.0
+  # Optional runtime guard for experimental diffusion runs. It is off by default
+  # until a GPU comparison confirms that the automatic rollback is beneficial.
+  ai_boundary_guard: false
+  ai_boundary_threshold: 1.15
+refinement:
+  enabled: false
+  exposure: true
+  local_flow: true
+  flow_min_mae: 2.0
+  max_flow_pixels: 16
+  seam_softness: 8
+neural_alignment:
+  method: raft_large
+  preserve_detail: true
+  device: cpu
+  max_size: 512
+  iterations: 12
+  consistency: 1.5
+  max_flow: 24
+  exposure: true
+clear_fusion:
+  enabled: true
+  # Set mode to optimal_multiband for hard ownership and a reusable seam line.
+  mode: adaptive_detail
+  multiband_levels: 5
+  detail_scale: 9
+  guard: true
+  guard_threshold: 0.985
+  clarity_margin: 1.05
+  min_clarity_energy: 0.5
+  photometric_fraction_threshold: 0.9
+  photometric_magnitude_threshold: 2.5
+  photometric_agreement_threshold: 0.95
+  transition_width: 16
+  noise_guard: true

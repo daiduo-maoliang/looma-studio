@@ -52,6 +52,7 @@ def test_packaged_and_example_yaml_describe_every_engine():
         assert cfg["web_studio"] == {"host": "127.0.0.1", "port": 8765}
         assert cfg["mosaic_2d"]["model"] == "auto"
         assert cfg["postprocess"]["upright_mode"] == "off" and cfg["postprocess"]["color_preset"] == "natural"
+    assert yaml_files[0].read_bytes() == yaml_files[1].read_bytes()
     assert load_config(example) == load_config()
 
 

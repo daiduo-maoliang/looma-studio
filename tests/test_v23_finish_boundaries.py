@@ -38,3 +38,22 @@ def test_extreme_matcher_preserves_non_primary_evidence_for_layered_renderer():
     delta = evidence.pts_b - evidence.pts_a
     for y_range, disparity in [(evidence.pts_b[:, 1] < 235, 20), (evidence.pts_b[:, 1] > 285, 40)]:
         assert (np.linalg.norm(delta[y_range] - [disparity, 0], axis=1) < 1).sum() >= 12
+
+
+def test_repeated_hdr_edits_keep_perf_fingerprint_separate_from_registration_options():
+    from xiyuan_mvp.config import load_config
+    from xiyuan_mvp.pipeline import StitchPipeline
+    from tests.test_pipeline_smoke import _synthetic_pair
+
+    a, b = _synthetic_pair()
+    cfg = load_config(overrides={"perf_engine": {"tiled_multiband": True},
+                                 "registration": {"extreme_matching": True}})
+    pipe = StitchPipeline(cfg)
+    base = pipe.run(a, b)
+    for enabled in (True, False):
+        cfg["hdr_color_harmony"] = enabled
+        updated = pipe.run(a, b, prepared=base)
+        assert updated.registration is base.registration
+        assert updated.metrics["perf_engine_flags"] == ["tiled_multiband"]
+        assert updated.metrics["extreme_matching_requested"] and updated.metrics["hdr_color_harmony"] is enabled
+        base = updated

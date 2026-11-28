@@ -131,9 +131,9 @@ class StitchPipeline:
             raise StitchError("配准变形模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2:
             saved = prepared.registration.metrics
-            flags = self.config["registration"]
-            if (bool(flags.get("auto_lens_undistort")) != ("radial_distortion" in saved)
-                    or bool(flags.get("extreme_matching")) != bool(saved.get("extreme_matching_requested"))):
+            registration_options = self.config["registration"]
+            if (bool(registration_options.get("auto_lens_undistort")) != ("radial_distortion" in saved)
+                    or bool(registration_options.get("extreme_matching")) != bool(saved.get("extreme_matching_requested"))):
                 raise StitchError("镜头或特征匹配模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is None:
             self._notify(progress, "读取图片", 5)
