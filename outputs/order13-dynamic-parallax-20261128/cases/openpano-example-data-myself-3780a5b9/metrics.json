@@ -1,0 +1,106 @@
+{
+  "id": "openpano-example-data-myself-3780a5b9",
+  "kind": "dynamic",
+  "width": 2134,
+  "height": 1170,
+  "engine": "cloud_gpt26",
+  "legacy_source": "06_initial.png (archived 0.5.1 clear fusion)",
+  "detection": {
+    "detect_wh": [
+      1400,
+      768
+    ],
+    "candidate_count": 8,
+    "touching_single_side": 4
+  },
+  "motion_pixels": 63510,
+  "seam_in_motion_px": 7,
+  "reviewed_mask_source": "native pose/shadow polygons + 6px safety dilation",
+  "edit_mask_px": 37297,
+  "editable_changed_pixels": 37288,
+  "protected_changed_pixels": 0,
+  "observed_reference_px": 32470,
+  "archived_roi_mae": 14.038435478903603,
+  "seam_roi_mae": 41.058433425726314,
+  "final_roi_mae": 23.36296068165486,
+  "erase_audit": {
+    "engine": "cloud_gpt26",
+    "cached": false,
+    "window": {
+      "xyxy": [
+        795,
+        420,
+        1563,
+        1188
+      ],
+      "side": 768,
+      "valid_xyxy": [
+        795,
+        420,
+        1563,
+        1170
+      ],
+      "pad_ltrb": [
+        0,
+        0,
+        0,
+        18
+      ]
+    },
+    "protected_changed_pixels": 0,
+    "editable_changed_pixels": 37288,
+    "editable_pixels": 37297,
+    "request_size": [
+      1024,
+      1024
+    ],
+    "anchor": {
+      "ring_pixels": 40665,
+      "radius_px": 24,
+      "gain": [
+        0.9510103356342338,
+        0.85,
+        0.8592888717098213
+      ],
+      "mean_delta_lab": [
+        -0.5218246949638043,
+        3.7364487274068594,
+        -3.2605154155908025
+      ]
+    }
+  },
+  "retained_pose_changed_px": 0,
+  "edit_outside_overlap_px": 4827,
+  "reference_note": "MAE vs warped A only inside valid measured overlap. Not pixel-perfect ground truth for B.",
+  "identity_protocol": "Reviewer-selected right pose and cast shadow; untouched left pose.",
+  "source_baseline_hash": "fce417440abcd4374e3beb1eaf6e26b05d20f12619ac50bd15726a701f0ff919",
+  "figure": "figures/openpano-example-data-myself-3780a5b9.png",
+  "requested_model": "gpt-image-2.6-sunburst",
+  "protected_sha256_bgr_before": "f58742301b4eca2fd44a3e31e358af7643c7709d303e026c7c0f032619dcdb52",
+  "protected_sha256_bgr_after": "f58742301b4eca2fd44a3e31e358af7643c7709d303e026c7c0f032619dcdb52",
+  "protected_pixels": 2459483,
+  "protected_hash_protocol": "Uncompressed BGR triplets, row-major, clone_mask==0, full native canvas.",
+  "native_detection_profile": {
+    "input_wh": [
+      2134,
+      1170
+    ],
+    "detections": 7,
+    "analysis_s": 0.652,
+    "resident_before_bytes": 65024000,
+    "process_peak_bytes": 162410496,
+    "peak_before_bytes": 69185536,
+    "scope": "Fresh process; native inputs loaded; measured detect_moving_objects only, no cloud or seam. Peak includes interpreter and inputs."
+  },
+  "identity_review": {
+    "protocol": "Manual review in registered source and three-panel output; count only selected foreground identity, not bystanders; not an automatic people counter.",
+    "tracked_subject": "foreground athlete",
+    "archived_intact": 1,
+    "archived_ghosts": 1,
+    "seam_intact": 2,
+    "seam_partial": 0,
+    "final_intact": 1,
+    "final_partial_or_ghost": 0
+  },
+  "mask_review": "cases/openpano-example-data-myself-3780a5b9/mask_review.png"
+}

@@ -105,13 +105,19 @@ def _cut_cost(a, b, ma, mb, preference=0, bridge_motion=False):
     return cost
 
 
-def _working_labels(a, b, ma, mb, preference=0, bridge_motion=False):
+def _working_labels(a, b, ma, mb, preference=0, bridge_motion=False, motion=None):
     overlap = ma & mb
     if not np.any(overlap) or not np.any(mb > ma):
         return ma
     if not np.any(ma > mb):
         return np.zeros_like(ma)
     cost = _cut_cost(a, b, ma, mb, preference, bridge_motion)
+    if motion is not None:
+        # Penalize changing ownership across a moving silhouette, not owning
+        # it with either particular camera. A guard pixel accommodates label
+        # interpolation on the way back to the native grid.
+        obstacle = cv2.dilate(motion, np.ones((5, 5), np.uint8))
+        cost += 6000.0 * ((obstacle != 0) & (overlap != 0))
     # COST_COLOR puts ||I1(p)-I2(p)|| + ||I1(q)-I2(q)|| on adjacent
     # graph nodes p,q. Encode *our* scalar cost in just one channel.
     field = np.zeros((*ma.shape, 3), np.float32)
@@ -125,6 +131,7 @@ def _working_labels(a, b, ma, mb, preference=0, bridge_motion=False):
 def optimal_seam(
     warped_a: np.ndarray, warped_b: np.ndarray,
     mask_a: np.ndarray, mask_b: np.ndarray, *, max_size: int = 512, bridge_motion: bool = False,
+    motion_mask: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (owns_a, owns_b, seam), three native-resolution boolean masks.
 
@@ -132,6 +139,7 @@ def optimal_seam(
     The seam marks touching A/B ownership inside overlap (both sides of a
     four-neighbor edge); disconnected overlap may have several separate cuts.
     A contained frame needs no cut and the containing frame owns the overlap.
+    An optional native motion mask increases cut costs inside moving objects.
     """
     if (warped_a.shape != warped_b.shape or warped_a.ndim != 3 or warped_a.shape[2] != 3
             or warped_a.dtype != np.uint8 or warped_b.dtype != np.uint8):
@@ -141,6 +149,9 @@ def optimal_seam(
         raise ValueError("expected one non-empty single-channel validity mask per canvas")
     if not isinstance(max_size, (int, np.integer)) or not 16 <= max_size <= 1024:
         raise ValueError("max_size must be an integer in [16, 1024]")
+    if motion_mask is not None and (not isinstance(motion_mask, np.ndarray)
+                                    or motion_mask.shape != (h, w)):
+        raise ValueError("motion_mask must be a single-channel mask on the native canvas")
 
     scale = min(1., max_size / max(h, w))
     size = (max(1, round(w * scale)), max(1, round(h * scale)))
@@ -150,7 +161,13 @@ def optimal_seam(
     ma, mb = (255 * cv2.resize(v.view(np.uint8), size, interpolation=cv2.INTER_NEAREST_EXACT)
               for v in (valid_a, valid_b))
     preference = _preferred_source(warped_a, warped_b, valid_a, valid_b)
-    coarse = _working_labels(a, b, ma, mb, preference, bridge_motion)
+    motion = None
+    if motion_mask is not None:
+        # Area pooling rather than nearest sampling keeps thin moving limbs.
+        motion = cv2.resize(((motion_mask != 0) & valid_a & valid_b).astype(np.float32),
+                            size, interpolation=cv2.INTER_AREA) > 0
+        motion = motion.astype(np.uint8)
+    coarse = _working_labels(a, b, ma, mb, preference, bridge_motion, motion)
 
     # Interpolate the level set rather than replicating blocks. Re-project
     # to exact full-resolution supports (including thin holes/islands which

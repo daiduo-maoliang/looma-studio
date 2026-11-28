@@ -1,0 +1,107 @@
+{
+  "id": "rew-fcase-guardbar-e6936384",
+  "protocol": "Manually picked on raw A/B images with nearest-neighbor zoom and native coordinate grids. No fitted labels, transforms, projected points or panoramas viewed. Small nonrandom diagnostic set, not a RANSAC score.",
+  "coordinates": "Native (x,y), zero-based, top-left origin, pixel-center convention.",
+  "limitations": "Approximate manual localization. Shared light fixtures yield correlated points. Cap summit is mildly viewpoint-dependent.",
+  "source_wh": [
+    [
+      1280,
+      960
+    ],
+    [
+      1280,
+      960
+    ]
+  ],
+  "source_sha256": [
+    "65ad7425852247ea1d9a307c4994329512251b45ff745d9aa044c6adc4bb561e",
+    "8faf83e8ea1ce969c0b74dec0209c4da1ee47a2078ae32aef055cd39bf06782f"
+  ],
+  "points": [
+    {
+      "id": "F1",
+      "plane": "foreground",
+      "description": "Nearest bollard: highest visible cap pixels, midpoint",
+      "a_xy": [
+        1051,
+        398
+      ],
+      "b_xy": [
+        677,
+        377
+      ],
+      "visual_tolerance_px": 3.0
+    },
+    {
+      "id": "F2",
+      "plane": "foreground",
+      "description": "Nearest bollard: left edge of dark chipped spot at concrete base",
+      "a_xy": [
+        1041,
+        860
+      ],
+      "b_xy": [
+        672,
+        810
+      ],
+      "visual_tolerance_px": 3.0
+    },
+    {
+      "id": "F3",
+      "plane": "foreground",
+      "description": "Nearest bollard: light chipped paint inside lower red band",
+      "a_xy": [
+        1040,
+        771
+      ],
+      "b_xy": [
+        668,
+        728
+      ],
+      "visual_tolerance_px": 2.5
+    },
+    {
+      "id": "B1",
+      "plane": "background",
+      "description": "Distant double lamp: upper coupling of right shade",
+      "a_xy": [
+        459,
+        287
+      ],
+      "b_xy": [
+        161,
+        255
+      ],
+      "visual_tolerance_px": 2.0
+    },
+    {
+      "id": "B2",
+      "plane": "background",
+      "description": "Double lamp: Y arms meet shaft",
+      "a_xy": [
+        447,
+        298
+      ],
+      "b_xy": [
+        145,
+        265
+      ],
+      "visual_tolerance_px": 2.5
+    },
+    {
+      "id": "B3",
+      "plane": "background",
+      "description": "Slender single lamp: far left tip of light-colored arm",
+      "a_xy": [
+        618,
+        218
+      ],
+      "b_xy": [
+        342,
+        184
+      ],
+      "visual_tolerance_px": 2.5
+    }
+  ],
+  "figure": "figures/rew-fcase-guardbar-e6936384_manual_landmarks.jpg"
+}

@@ -56,7 +56,9 @@ class StitchResult:
     router_source_pair: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
     # True acquisition support before border synthesis (all cameras, not a preview pair).
     valid_mask: np.ndarray | None = None
+    # Explicit editable support of the last clone erasure (not limited to overlap).
+    clone_mask: np.ndarray | None = None
 
     @property
     def has_processed_output(self):
-        return bool(self.metrics.get("use_ai") or self.metrics.get("outpainting"))
+        return bool(self.metrics.get("use_ai") or self.metrics.get("outpainting") or self.metrics.get("dynamic_clone"))

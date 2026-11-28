@@ -70,8 +70,25 @@ def validate_config(config: dict) -> None:
         if type(val) is not int or not 1 <= val <= limit:
             raise ValueError(f"multi_stitch.{key} 必须是 1 到 {limit} 之间的整数。")
     registration = config["registration"]
-    if registration.get("warp_mode", "homography") not in ("homography", "apap"):
-        raise ValueError("registration.warp_mode 必须是 homography 或 apap。")
+    if registration.get("warp_mode", "homography") not in ("homography", "apap", "layered_parallax"):
+        raise ValueError("registration.warp_mode 必须是 homography、apap 或 layered_parallax。")
+    layer = registration.get("layered_parallax", {})
+    if not isinstance(layer, dict):
+        raise ValueError("registration.layered_parallax 必须是键值映射。")
+    for key, default, lo, hi in (("grid_rows",32,2,64), ("grid_cols",32,2,64), ("min_secondary",12,12,10000)):
+        value = layer.get(key, default)
+        if type(value) is not int or not lo <= value <= hi:
+            raise ValueError(f"registration.layered_parallax.{key} 必须是 {lo} 到 {hi} 之间的整数。")
+    threshold = layer.get("ransac_threshold", 3.)
+    if type(threshold) not in (int, float) or not isfinite(threshold) or threshold <= 0:
+        raise ValueError("registration.layered_parallax.ransac_threshold 必须是有限正数。")
+    dynamic = config.get("dynamic_ghost", {})
+    if (not isinstance(dynamic, dict) or type(dynamic.get("motion_aware_seam", False)) is not bool
+            or dynamic.get("engine", "fast_local") not in ("fast_local", "cloud_gpt26", "local_sdxl")):
+        raise ValueError("无效的 dynamic_ghost 切缝或消除引擎配置。")
+    cache = dynamic.get("checkpoint_dir")
+    if cache is not None and (not isinstance(cache, str) or not cache.strip() or "\0" in cache or "://" in cache):
+        raise ValueError("dynamic_ghost.checkpoint_dir 必须是本地目录路径或 null。")
     apap = registration.get("apap", {})
     if not isinstance(apap, dict):
         raise ValueError("registration.apap 必须是键值映射。")
@@ -122,7 +139,8 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if clear.get("mode") == "optimal_multiband" or router.get("enabled"):
+    if (clear.get("mode") == "optimal_multiband" or router.get("enabled")
+            or dynamic.get("motion_aware_seam") or registration.get("warp_mode") == "layered_parallax"):
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:
             raise ValueError("clear_fusion.multiband_levels must be an integer from 4 to 6")

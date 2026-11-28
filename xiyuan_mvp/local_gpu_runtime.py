@@ -27,7 +27,7 @@ def run_external(operation, arrays, options, *, progress=None, cancelled=None):
         raise InpaintingUnavailableError(
             "此免安装包不捆绑 GPU 运行时。请设置 XIYUAN_SDXL_PYTHON 指向已安装同版曦源 [ai] 的 "
             "CUDA Python 解释器，或选择「极速本地」。")
-    if operation not in ("repair", "outpaint"):
+    if operation not in ("repair", "outpaint", "clone"):
         raise ValueError("Unknown GPU operation")
     if cancelled and cancelled():
         raise CancelledError("已取消本地 SDXL。")
@@ -94,6 +94,9 @@ def _run(folder):
     elif job["operation"] == "outpaint":
         from .outpaint_borders import outpaint_borders
         result, metrics = outpaint_borders(load("base"), load("mask"), "local_sdxl", **options)
+    elif job["operation"] == "clone":
+        from .dynamic_ghost_cleaner import erase_dynamic_clone
+        result, metrics = erase_dynamic_clone(load("base"), load("mask"), "local_sdxl", **options)
     else:
         raise ValueError("Unknown GPU operation")
     np.save(folder / "result.npy", result, allow_pickle=False)

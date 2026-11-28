@@ -41,10 +41,16 @@ def _bounded(response, limit):
     return data
 
 
-def _check_status(response):
+class EditNotAcceptedError(RuntimeError):
+    """The edit endpoint explicitly rejected this submission before generation."""
+    edit_not_accepted = True
+
+
+def _check_status(response, *, edit_post=False):
     # Do not embed upstream JSON, redirect targets, signed URLs, or image payloads in reports.
     if not 200 <= response.status_code < 300:
-        raise RuntimeError(f"图像服务返回 HTTP {response.status_code}；未跟随跳转或自动重试。")
+        failure = EditNotAcceptedError if edit_post and response.status_code in (408, 429) else RuntimeError
+        raise failure(f"图像服务返回 HTTP {response.status_code}；未跟随跳转或自动重试。")
 
 
 def _inspect(stream):
@@ -120,7 +126,7 @@ def post_edit(provider, files, form, *, preflight=False):
         try:
             with session.post(_ENDPOINT, headers={"Authorization": "Bearer " + provider.api_key, "Accept": "application/json"},
                               files=files, data=form, stream=True, verify=True, allow_redirects=False, timeout=(20, 360)) as response:
-                _check_status(response)
+                _check_status(response, edit_post=True)
                 status = response.status_code
                 try:
                     payload = json.loads(_bounded(response, _MAX_JSON))

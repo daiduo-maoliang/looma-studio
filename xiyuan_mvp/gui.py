@@ -511,10 +511,19 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode = QComboBox()
         self.warp_mode.addItem("全局单应性 (Homography)", "homography")
         self.warp_mode.addItem("APAP 局部网格自适应 (大视差推荐)", "apap")
+        self.warp_mode.addItem("双平面分层对齐（近景 + 远景）", "layered_parallax")
         self.warp_mode.setAccessibleName("配准变形模式")
         self.warp_mode.setToolTip("选择图片 B 的几何变形。APAP 在有可靠局部证据时校正视差，否则保留全局单应性。")
         self.warp_mode.currentIndexChanged.connect(self._warp_changed)
         controls.addWidget(self.warp_mode)
+        self.motion_aware = QCheckBox("运动感知避障切缝")
+        self.motion_aware.setToolTip("使切缝绕开移动人物，不自动删除任何人。")
+        self.motion_aware.toggled.connect(self._warp_changed)
+        controls.addWidget(self.motion_aware)
+        self.clone_button = QPushButton("消除分身 · 选择目标掩膜…")
+        self.clone_button.setToolTip("导入全景同尺寸黑白 PNG：仅白色可编辑，黑色逐像素保留。")
+        self.clone_button.clicked.connect(self._apply_clone_tool)
+        controls.addWidget(self.clone_button)
         controls.addWidget(self.fusion_mode)
         self.outpaint_mode = QComboBox()
         self.outpaint_mode.setAccessibleName("一键去黑边（Outpainting）")
@@ -937,6 +946,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode.blockSignals(True)
         self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
         self.warp_mode.blockSignals(False)
+        self.motion_aware.blockSignals(True)
+        self.motion_aware.setChecked(self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False))
+        self.motion_aware.blockSignals(False)
         clear = self.config["clear_fusion"]
         fusion = clear.get("mode", "adaptive_detail") if clear["enabled"] else self.config["blend"].get("baseline", "feather")
         # A 0.5.x experiment can contain a custom fusion mode not in the four presentation presets.
@@ -1135,6 +1147,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
         self.config["registration"]["warp_mode"] = self.warp_mode.currentData()
+        self.config.setdefault("dynamic_ghost", {})["motion_aware_seam"] = self.motion_aware.isChecked()
         self.config["registration"]["cross_check"] = self.cross_check.isChecked()
         self.config["refinement"]["enabled"] = self.refinement.isChecked()
         fusion = self.fusion_mode.currentData()
@@ -1238,6 +1251,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.sequence_group.setVisible(multi)
         self.fusion_mode.setVisible(not multi)
         self.warp_mode.setVisible(not multi)
+        self.motion_aware.setVisible(not multi)
+        self.motion_aware.setEnabled(not busy)
+        self.clone_button.setEnabled(not busy and self.result is not None)
         self.run_button.setText("生成全景" if multi else "开始配准")
         self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
         self.cross_check.setEnabled(not multi)
@@ -1410,6 +1426,9 @@ class MainWindow(StudioActions, QMainWindow):
                 names = [self.sequence_list.item(i).text() + ("（基准）" if i == center else "") for i in order]
                 self.path_label.setText("全景从左至右：" + " → ".join(names))
             self.status_label.setText(self.status_label.text() + " · 已融合全景 · 可在接缝页微调局部蒙版")
+        elif result.metrics.get("warp_mode_requested") == "layered_parallax":
+            label = "双平面分层对齐" if result.metrics.get("warp_mode_applied") == "layered_parallax" else "双平面证据不足：已回退全局单应"
+            self.status_label.setText(self.status_label.text() + " · " + label)
         elif result.metrics.get("warp_mode_requested") == "apap":
             mode = ("APAP 局部配准" if result.metrics.get("warp_mode_applied") == "apap"
                     else "APAP 已回退：使用全局单应性")

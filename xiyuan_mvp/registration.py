@@ -274,8 +274,11 @@ def _estimate_registration(
         "warp_inliers": int(accepted.sum()),
         "secondary_plane_inliers": int(accepted.sum()) - inliers,
     }
-    return RegistrationEvidence(homography, target[accepted, 0].astype(np.float64) / scale_a[0, 0],
-                                source[accepted, 0].astype(np.float64) / scale_b[0, 0], match_image, metrics)
+    # A main-plane inlier filter would discard precisely the observations needed
+    # by the second RANSAC. Pass unclassified ratio-test matches to that renderer.
+    evidence_ids = slice(None) if config.get("warp_mode") == "layered_parallax" else accepted
+    return RegistrationEvidence(homography, target[evidence_ids, 0].astype(np.float64) / scale_a[0, 0],
+                                source[evidence_ids, 0].astype(np.float64) / scale_b[0, 0], match_image, metrics)
 
 
 def _global_warp_b(image, transform, size, valid_mask):
@@ -307,6 +310,12 @@ def warp_registration(image_a, image_b, evidence: RegistrationEvidence, config,
         canvas_b, mask_b, warp_metrics, model = warp_apap(
             image_a, image_b, evidence.pts_a, evidence.pts_b, homography, translation, canvas_size,
             config.get("apap", {}), valid_mask_b=valid_mask_b, return_model=True)
+    elif mode == "layered_parallax":
+        from .layered_parallax import warp_layered_parallax
+        canvas_b, mask_b, warp_metrics, model = warp_layered_parallax(
+            image_a, image_b, evidence.pts_a, evidence.pts_b, homography, translation, canvas_size,
+            config.get("layered_parallax"), valid_mask_b=valid_mask_b, return_model=True, valid_mask_a=valid_mask_a)
+        warp_metrics["warp_inliers"] = warp_metrics["rmse_point_count"]
     elif mode == "homography":
         canvas_b, mask_b = _global_warp_b(image_b, translation @ homography, canvas_size, valid_mask_b)
         pred = cv2.perspectiveTransform(evidence.pts_b[:, None], homography)[:, 0]
@@ -314,20 +323,21 @@ def warp_registration(image_a, image_b, evidence: RegistrationEvidence, config,
         warp_metrics = {"warp_mode_applied": "homography", "global_rmse_px": float(rmse),
                         "folded_cells": 0}
     else:
-        raise RegistrationError("registration.warp_mode 必须是 homography 或 apap。")
+        raise RegistrationError("registration.warp_mode 必须是 homography、apap 或 layered_parallax。")
     overlap, overlap_ratio = _overlap(mask_a, mask_b)
     minimum_overlap = float(config.get("min_overlap_ratio", 0.10))
-    if overlap_ratio < minimum_overlap and warp_metrics["warp_mode_applied"] == "apap":
+    if overlap_ratio < minimum_overlap and warp_metrics["warp_mode_applied"] in ("apap", "layered_parallax"):
         # Coverage of feature coordinates cannot see holes in a previous
         # panorama's validity mask. Recheck actual raster overlap before use.
         fallback_started = perf_counter()
         canvas_b, mask_b = _global_warp_b(image_b, translation @ homography, canvas_size, valid_mask_b)
         model.displacement = None
-        warp_metrics.update(warp_mode_applied="homography", apap_fallback_reason="insufficient_valid_overlap",
-                            candidate_overlap_ratio=overlap_ratio, apap_rmse_px=warp_metrics["global_rmse_px"],
-                            folded_cells=0)
+        prefix = "apap" if mode == "apap" else "layered"
+        warp_metrics.update(warp_mode_applied="homography", candidate_overlap_ratio=overlap_ratio,
+                            folded_cells=0, **{f"{prefix}_fallback_reason": "insufficient_valid_overlap",
+                                               f"{prefix}_rmse_px": warp_metrics["global_rmse_px"]})
         overlap, overlap_ratio = _overlap(mask_a, mask_b)
-        warp_metrics["elapsed_s"] += perf_counter() - fallback_started
+        warp_metrics["elapsed_s"] = warp_metrics.get("elapsed_s", 0.) + perf_counter() - fallback_started
     if overlap_ratio < minimum_overlap:
         raise RegistrationError(f"变换后的有效重叠区域仅为 {overlap_ratio:.1%}。")
     metrics = {
@@ -371,7 +381,7 @@ def cross_check_registration(reg, config, valid_mask_a=None):
     try:
         h2 = _register_images(reg.image_a, reg.image_b, {**config, "method": other},
                               valid_mask_a, estimate_only=True)
-        if reg.metrics.get("warp_mode_applied") == "apap" and reg.apap_model is not None:
+        if reg.apap_model is not None and reg.apap_model.displacement is not None:
             # The overlap mask now lives in a *nonlinearly* warped canvas.
             # Select native B probes through the accepted mesh, then compare
             # the two independent global estimates on those same probes.
@@ -396,8 +406,8 @@ def cross_check_registration(reg, config, valid_mask_a=None):
 
 def _with_matcher_fallback(operation, image_a, image_b, config, valid_mask_a, valid_mask_b):
     method = config.get("method", "sift")
-    if config.get("warp_mode", "homography") not in ("homography", "apap"):
-        raise RegistrationError("registration.warp_mode 必须是 homography 或 apap。")
+    if config.get("warp_mode", "homography") not in ("homography", "apap", "layered_parallax"):
+        raise RegistrationError("registration.warp_mode 必须是 homography、apap 或 layered_parallax。")
     if method not in ("sift", "loftr", "auto"):
         raise RegistrationError("配准方法必须是 sift、loftr 或 auto。")
     for image, mask in ((image_a, valid_mask_a), (image_b, valid_mask_b)):
