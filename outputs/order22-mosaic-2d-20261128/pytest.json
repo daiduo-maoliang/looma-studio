@@ -1,0 +1,16 @@
+{
+  "scope": "full pytest suite, no deselection",
+  "pytest": "9.1.1",
+  "env": {
+    "QT_QPA_PLATFORM": "offscreen",
+    "PYTHONPATH": "worktree root"
+  },
+  "command": "python -m pytest -q --basetemp=outputs/order22-local-tmp/final --junitxml=outputs/order22-local-tmp/final.xml",
+  "tests": 349,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 349,
+  "elapsed_s": 49.86,
+  "order22_passed": 33
+}

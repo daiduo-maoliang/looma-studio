@@ -13,6 +13,33 @@ from .pipeline import StitchPipeline
 from .run_io import save_failure, save_run, write_json
 
 
+def _run_mosaic(args: argparse.Namespace, output: Path) -> None:
+    """Local planar mosaic mode. Never invoke the AI/panorama pipeline."""
+    from .mosaic_2d import stitch_mosaic_2d
+
+    incompatible = ("config", "ai", "auto_router", "router_policy", "defect_overlay",
+                    "allow_cloud", "outpaint", "mask", "projection", "straighten", "seed",
+                    "auto_lens_undistort", "extreme_matching", "spherical_360", "video",
+                    "export_viewer_html", "export_tiny_planet", "fov_deg", "pano_width",
+                    "warp_mode", "motion_aware_seam", "clone_mask", "hdr_color_harmony",
+                    "optimal_seam", *PERF_FLAGS)
+    for name in incompatible:
+        value = getattr(args, name)
+        if value is not None and (value is not False or name in (
+                "straighten", "motion_aware_seam", "hdr_color_harmony", *PERF_FLAGS)):
+            raise ValueError(f"--{name.replace('_', '-')} 不适用于 --mosaic-2d。")
+    paths = [Path(p) for p in (args.image_a, args.image_b, *args.more_images) if p]
+    if len(paths) == 1 and paths[0].is_dir():
+        extensions = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+        paths = sorted(p for p in paths[0].iterdir() if p.is_file() and p.suffix.lower() in extensions)
+    if len(paths) < 2 or any(p.is_dir() for p in paths):
+        raise ValueError("二维拼图需要至少两张有重叠的图片，或一个包含这些图片的目录。")
+    result = stitch_mosaic_2d([read_image(p) for p in paths], model=args.mosaic_model or "auto")
+    write_image(output / "mosaic.png", result.mosaic_bgr)
+    write_image(output / "valid_mask.png", result.valid_mask)
+    write_json(output / "mosaic.json", dict(tile_graph=result.tile_graph, metrics=result.metrics))
+
+
 def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     """Separate mode: do not silently apply or bypass legacy repair settings."""
     from .pano_viewer_export import export_spherical_viewer_html
@@ -103,6 +130,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="双图：从重叠区域估计并验证共享径向畸变，再配准")
     parser.add_argument("--extreme-matching", action="store_true",
                         help="双图：使用渐进式 RootSIFT、光度增强和仿射视图匹配")
+    parser.add_argument("--mosaic-2d", action="store_true",
+                        help="无序二维平面拼图：输入一个目录或多张重叠图像")
+    parser.add_argument("--mosaic-model", choices=("auto", "similarity", "affine", "homography"),
+                        help="二维拼图几何模型（默认自动）")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--auto-router", action="store_true",
                         help="全自动智能路由（推荐）：使用避障底图，仅对检出的缺陷调度修复")
@@ -129,16 +160,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_intermixed_args(argv)
     if args.video and args.image_a is not None:
         parser.error("--video 不能与照片输入同时使用")
-    if not args.video and not (args.image_a and args.image_b):
+    if not args.video and not args.mosaic_2d and not (args.image_a and args.image_b):
         parser.error("请提供两张或多张照片，或者使用 --video FILE")
     if not args.video and (args.target_overlap is not None or args.reject_blur is not None):
         parser.error("--target-overlap 和 --[no-]reject-blur 仅用于视频")
+    if args.mosaic_model and not args.mosaic_2d:
+        parser.error("--mosaic-model requires --mosaic-2d")
     config = {}
     output = Path(args.output_dir)
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         print("输出目录已有文件，请指定一个新的目录，避免混淆实验。", file=sys.stderr)
         return 2
     try:
+        if args.mosaic_2d:
+            _run_mosaic(args, output)
+            print(f"二维拼图已写入：{output}")
+            return 0
         overrides = {
             "perf_engine": {k: getattr(args, k) for k in PERF_FLAGS if getattr(args, k) is not None},
             "spherical_360": {k: v for k, v in (("width", args.pano_width), ("fov_deg", args.fov_deg))

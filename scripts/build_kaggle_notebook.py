@@ -21,6 +21,7 @@ SOURCE_FILES = (
     "xiyuan_mvp/refinement.py", "xiyuan_mvp/loftr.py",
     "xiyuan_mvp/perf_engine.py", "xiyuan_mvp/hierarchical_seam.py",
     "xiyuan_mvp/stage_profiler.py", "xiyuan_mvp/seam_detail_enhancer.py",
+    "xiyuan_mvp/mosaic_2d.py", "xiyuan_mvp/mosaic_2d_geometry.py", "xiyuan_mvp/mosaic_2d_compose.py",
     "xiyuan_mvp/neural_alignment.py", "xiyuan_mvp/structural_repair.py", "xiyuan_mvp/tiled_inpainting.py",
     # Optional two-plane and motion-aware workflows. Include their local CPU/
     # SDXL dependencies, never the desktop provider profile or credentials.

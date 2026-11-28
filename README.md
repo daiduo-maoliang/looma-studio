@@ -28,6 +28,20 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 
 **可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
+## 无序二维平面拼图（Order 22，源码 CLI）
+
+不要预排顺序，也不用指定行列数。输入一个目录（非递归），或直接给出同一平面的多张重叠照片；输出目录须为空：
+
+```powershell
+python -m xiyuan_mvp.cli --mosaic-2d tiles/ --output-dir outputs/map
+python -m xiyuan_mvp.cli --mosaic-2d a.jpg c.jpg d.jpg b.jpg --mosaic-model affine --output-dir outputs/map-affine
+python -m scripts.run_order22_mosaic2d
+```
+
+输出为 `mosaic.png`、几何覆盖掩膜 `valid_mask.png`、以及记录输入序号、边、变换与误差的 `mosaic.json`。Python 入口 `xiyuan_mvp.mosaic_2d.stitch_mosaic_2d` 接受 uint8 BGR 图像序列；节点的 `transform` 把原图像素中心直接映射到成图，边的 `H_ij` 从 i 映射到 j。设置 `baseline=True` 可独立运行「最大权重树 + 原始像素平均」。[实测总览](outputs/order22-mosaic-2d-20261128/mosaic_2d_overview.png) · [逐场景真值与评测协议](outputs/order22-mosaic-2d-20261128/mosaic_2d_report.json)。
+
+自动模式在相似、仿射、单应之间选择；保留有图像证据的对角重叠，不强迫拓扑成为棋盘。无足够纹理或图不连通会报错，不会静默丢图。全对匹配的图对数随输入数平方增长；融合分块执行，默认画布上限 6400 万像素，不是磁盘流式无限画布。适用于近似平面或小视差拼图，不代替含地形高差的航空正射校正，也不承诺消除运动物体重影。离线运行，不调用生成模型。
+
 ## 答辩与验收
 
 - [8K 拼接与变形区细节补偿（Order 17）](docs/order17-perf-superres.md)：源码配置开关、按阶段测量工作集的 CPU 基准、清晰度及锚区零漂移审计。三个开关默认关闭。
