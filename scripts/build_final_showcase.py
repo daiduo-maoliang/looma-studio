@@ -1,4 +1,4 @@
-"""Package the frozen Order 1–3 evidence as a standalone file:// showcase.
+"""Package the frozen measurement evidence as a standalone file:// showcase.
 
 Usage: .venv/Scripts/python scripts/build_final_showcase.py
 Copies the original 300-DPI charts; all comparison images are unscaled, equally
@@ -7,6 +7,7 @@ cropped, lossless RGB PNGs. Does not run a model or make network calls.
 from __future__ import annotations
 
 import csv
+import argparse
 import hashlib
 import json
 import shutil
@@ -18,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 O1 = ROOT / "outputs/order1-seam-cut-20261127"
 O2 = ROOT / "outputs/order2-gpt26-seam-20261127"
 O3 = ROOT / "outputs/order3-full-eval-20261128"
+O5A = ROOT / "outputs/order5a-apap-20261128"
+O5B = ROOT / "outputs/order5b-sdxl-eval-20261128"
 OUT = ROOT / "deliverables/final-showcase"
 MID = ROOT / "outputs/midterm-survey"
 GHOST = [
@@ -64,11 +67,13 @@ def sha(path):
     return digest.hexdigest()
 
 
-def build():
+def build(require_order5b=False):
     assets = OUT / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     sources = {}
     data = {"groups": [[], [], []], "charts": []}
+    measurements = [O1 / "summary.json", O2 / "visual_qc.json", O3 / "order2_backfill.json",
+                    O3 / "master_metrics.csv", O3 / "vram_scaling.csv", O5A / "summary.json"]
 
     def copies(stem, images, rect):
         paths = {}
@@ -88,6 +93,35 @@ def build():
         if len(sizes) != 1:
             raise ValueError(f"Comparison frames differ for {stem}")
         return paths
+
+    def pack_frames(stem, item, methods, columns):
+        """One lossless PNG per comparison set; switch frames without fetching on each click."""
+        w, h = item["size"]
+        rows = (len(methods)+columns-1)//columns
+        sheet = Image.new("RGB", (columns*w, rows*h))
+        path = assets/(stem+"-atlas.png")
+        rel = path.relative_to(OUT).as_posix()
+        frames, display = {}, item.setdefault("frames", {})
+        originals = []
+        for i, method in enumerate(methods):
+            old = item["paths"][method]
+            original = OUT/old
+            x, y = i%columns, i//columns
+            with Image.open(original) as im:
+                if im.size != (w,h):
+                    raise ValueError("Mismatched comparison frame: "+old)
+                sheet.paste(im.convert("RGB"), (x*w,y*h))
+            frames[method] = dict(**sources.pop(old), atlas_xyxy=(x*w,y*h,(x+1)*w,(y+1)*h))
+            display[method] = [x,y,columns,rows]
+            item["paths"][method] = rel
+            originals.append(original)
+        sheet.save(path, compress_level=7)
+        sources[rel] = {"frames":frames, "sha256":sha(path)}
+        # Only remove intermediate crops produced by copies() in this build.
+        for original in originals:
+            if original.resolve().parent != assets.resolve():
+                raise ValueError("Unexpected crop path")
+            original.unlink()
 
     order1 = read(O1 / "summary.json")
     rows = {row["case_id"]: row for row in order1["rows"]}
@@ -149,6 +183,87 @@ def build():
         key = dst.relative_to(OUT).as_posix()
         sources[key] = {"file": src.relative_to(ROOT).as_posix(), "sha256": sha(src)}
         data["charts"].append(dict(path=key, title=title, label=label, note=note))
+    # Order 5A froze side-by-side 672x420 views of identical native-A windows.
+    # Extract the exact image panels, excluding captions and secondary views.
+    apap = read(O5A / "summary.json")
+    data["apap"] = []
+    for stem, cid, title in [
+        ("intersection", "rew-anap-intersection-88514d1e", "路口红砖楼 · 屋脊"),
+        ("railplatform", STREETS[0][1], "站台 · 金属台沿"),
+    ]:
+        row = next(c for c in apap["rows"] if c["case_id"] == cid)
+        detail = next(c for c in apap["details"] if c["case_id"] == cid)
+        src = O5A/"figures"/(cid+".png")
+        if sha(src) != detail["visual_artifact_sha256"]["figures/"+src.name]:
+            raise ValueError("APAP source hash mismatch: " + cid)
+        paths = {}
+        for i, key in [(1, "globalH"), (2, "apap")]:
+            rect = (672*i, 130, 672*(i+1), 550)
+            paths.update(copies(stem, {key:src}, rect))
+        data["apap"].append(dict(id=cid, title=title, note=detail["visual_qc"], size=[672,420],
+                                 paths=paths, metrics=row))
+
+    summary5 = O5B/"summary.json"
+    if require_order5b or summary5.exists():
+        summary = read(summary5)
+        csv5 = O5B / "master_sdxl_comparison.csv"
+        if summary["status"] != "complete" or sha(csv5) != summary["csv_sha256"] or summary["generated"] != 21:
+            raise ValueError("Incomplete SDXL experiment")
+        measurements.extend([summary5, csv5])
+        review5 = O5B / "visual_review.json"
+        notes = {}
+        if review5.exists():
+            frozen = read(review5)
+            if frozen["csv_sha256"] == summary["csv_sha256"]:
+                notes = frozen["cases"]
+                measurements.append(review5)
+        results = O5B/"kaggle-out/results"
+        records = {(r["case_id"], r["method"]):r for r in csv_rows(csv5)}
+        for section, groups in [(1, TEXTURES), (2, STREETS[:3])]:
+            for item, (stem, cid, *_) in zip(data["groups"][section], groups):
+                if cid in notes:
+                    item.update(note=notes[cid], reviewed5b=True)
+                names = {"xl":"sdxl_inpaint_25", "lcm":"sdxl_inpaint_lcm8"}
+                if section == 1:
+                    names.update(old="old_sd15", seam="optimal_seam", cfg="sd15_cfg_fixed")
+                    rect = sources[item["paths"]["poisson"]]["xyxy"]
+                else:
+                    # Frozen real fixtures are the materialized 512-square, not a panorama.
+                    x, y = read(O2/"cases"/cid/"result.json")["metrics"]["window"]["xyxy"][:2]
+                    l,t,r,b = real[cid]["zoom_xyxy"]
+                    rect = (l-x,t-y,r-x,b-y)
+                    # Prove local-to-global registration against both frozen comparison views.
+                    for key, method in [("seam","optimal_seam"),("refine","gpt26")]:
+                        with Image.open(results/records[cid,method]["image_path"]) as image, Image.open(OUT/item["paths"][key]) as frozen:
+                            if image.crop(rect).convert("RGB").tobytes() != frozen.convert("RGB").tobytes():
+                                raise ValueError("Misregistered real evidence: "+cid)
+                    item["locks"] = {"seam": 0, "refine": item["locked"]}
+                for key, method in names.items():
+                    row = records[cid, method]
+                    src = results/row["image_path"]
+                    if sha(src) != row["png_sha256"]:
+                        raise ValueError("SDXL asset hash mismatch "+cid)
+                    item["paths"].update(copies(stem+"-5b", {key:src}, rect))
+                    if section == 1:
+                        item["metrics"][key] = {k:float(row[k]) for k in ("lpips","ssim","mae")}
+                    else:
+                        item["locks"][key] = int(row["protected_changed_pixels"])
+                if section == 1:
+                    for key, method in [("cloud","gpt26"), ("poisson","poisson")]:
+                        item["metrics"][key] = {k:float(records[cid,method][k]) for k in ("lpips","ssim","mae")}
+        chart = O5B/"charts/chart_local_upgrade_lpips.png"
+        key = "assets/"+chart.name
+        shutil.copyfile(chart, OUT/key)
+        sources[key] = {"file":chart.relative_to(ROOT).as_posix(), "sha256":sha(chart)}
+        data["charts"].append(dict(path=key, title="八种方法 · 感知距离与显存", label="本地扩散升级",
+            note="同一块 T4 重评硬断缝四例。分配显存不是整卡占用；未测的 CPU 或云端显存不计为零。", order5b=True))
+        data["upgrade"] = summary["group1_means"]
+    for item, (stem,*_) in zip(data["groups"][1], TEXTURES):
+        methods = list(item["paths"]) if "upgrade" in data else ["poisson", "sd"]
+        pack_frames(stem, item, methods, 4 if "upgrade" in data else 2)
+    if "upgrade" in data:
+        for item, (stem,*_) in zip(data["groups"][2], STREETS[:3]):
+            pack_frames(stem+"-5b", item, ["xl","lcm"], 2)
     scaling = csv_rows(O3 / "vram_scaling.csv")
     if len({r["peak_vram_mb"] for r in scaling}) != 1:
         raise ValueError("Peak allocation is no longer constant; review exhibit copy.")
@@ -160,13 +275,13 @@ def build():
                         separators=(",", ":")).replace("<", r"\u003c")), "utf8")
     (OUT / "provenance.json").write_text(json.dumps({
         "note": "原始资产路径相对于项目根目录；SHA-256 对应裁切前源文件。页面独立离线，不需访问来源目录。",
-        "measurements": [(p.relative_to(ROOT).as_posix()) for p in [
-            O1 / "summary.json", O2 / "visual_qc.json", O3 / "order2_backfill.json",
-            O3 / "master_metrics.csv", O3 / "vram_scaling.csv"]],
+        "measurements": [p.relative_to(ROOT).as_posix() for p in measurements],
         "assets": sources}, indent=2, ensure_ascii=False), "utf8")
     print(f"{len(sources)} verified assets → {target}")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-order5b", action="store_true")
+    build(**vars(parser.parse_args()))
 

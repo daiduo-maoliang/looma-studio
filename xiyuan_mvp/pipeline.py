@@ -26,6 +26,7 @@ class StitchPipeline:
     def __init__(self, config: dict | None = None):
         self.config = config if config is not None else load_config()
         self._inpainter: DiffusersInpainter | None = None
+        self._square_engine = None
 
     @staticmethod
     def _notify(callback: ProgressCallback | None, message: str, percent: int) -> None:
@@ -129,6 +130,26 @@ class StitchPipeline:
         have_repair = mask_result.bbox != (0, 0, 0, 0)
         if use_ai and not have_repair:
             ai_metrics["repair_skip_reason"] = "no_ownership_boundary"
+        if use_ai and self._square_engine is not None and engine != "sdxl_inpaint":
+            self._square_engine.close()
+            self._square_engine = None
+        if use_ai and have_repair and engine == "sdxl_inpaint":
+            from .sdxl_inpainting import SquareDiffusionInpainter, sdxl_options
+            options = sdxl_options(self.config["inpainting"])
+            if self._inpainter is not None:
+                # Do not retain a previous full-GPU SD1.5 pipeline beside SDXL.
+                import gc
+                self._inpainter = None
+                gc.collect()
+            if self._square_engine is None or self._square_engine.config != options:
+                if self._square_engine is not None:
+                    self._square_engine.close()
+                self._square_engine = SquareDiffusionInpainter(options)
+            final, ai_metrics = self._square_engine.repair(
+                repair_base, mask_result.binary_mask, mask_result.soft_mask,
+                progress=progress, cancelled=cancelled)
+            ai_seconds = time.perf_counter() - ai_overall_started
+            ai_metrics.update(repair_engine=engine, diffusion_executed=True)
         if use_ai and have_repair and engine == "cloud":
             from .cloud_seam_repair import MODEL, repair_seam
             self._notify(progress, "云端局部重绘 · 方窗裁切与像素锁", 70)

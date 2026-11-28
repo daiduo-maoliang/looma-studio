@@ -1,0 +1,15 @@
+{
+  "id": "hunuunnn/xiyuan-order5b-sdxl-20261128",
+  "is_private": true,
+  "enable_gpu": true,
+  "dataset_sources": [
+    "hunuunnn/xiyuan-order5b-fixtures-20261128"
+  ],
+  "version": 1,
+  "v1_code_matches_submitted_notebook": true,
+  "submitted_notebook_sha256": "811d78f87bdab2300cb5a7badda2b918fdba462cf11cf55afd11f3f17138d3fd",
+  "status": "COMPLETE",
+  "gpu": "Tesla T4",
+  "verified_result_files": 79,
+  "csv_sha256": "a31932af816204f6618832c5099ee912185e94248eafab4d9d666157ff302f8e"
+}

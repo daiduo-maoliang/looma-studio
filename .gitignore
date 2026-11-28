@@ -27,6 +27,16 @@ outputs/
 !/outputs/order5a-apap-20261128/apap_parallax_overview.png
 !/outputs/order5a-apap-20261128/figures/
 !/outputs/order5a-apap-20261128/review/
+!/outputs/order5b-sdxl-eval-20261128/
+/outputs/order5b-sdxl-eval-20261128/*
+!/outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv
+!/outputs/order5b-sdxl-eval-20261128/summary.json
+!/outputs/order5b-sdxl-eval-20261128/figures/
+!/outputs/order5b-sdxl-eval-20261128/charts/
+!/outputs/order5b-sdxl-eval-20261128/submission.json
+!/outputs/order5b-sdxl-eval-20261128/dataset-receipt.json
+!/outputs/order5b-sdxl-eval-20261128/kernel-receipt.json
+!/outputs/order5b-sdxl-eval-20261128/visual_review.json
 models/
 *.ckpt
 *.pth

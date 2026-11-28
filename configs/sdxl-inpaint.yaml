@@ -1,0 +1,10 @@
+# Prepare weights once: python -m xiyuan_mvp.model_setup --config configs/sdxl-inpaint.yaml --output-config configs/sdxl.lock.yaml
+# The desktop and CLI use the cached weights offline thereafter.
+inpainting:
+  engine: sdxl_inpaint
+  local_files_only: true
+  sdxl:
+    use_lcm: false  # set true before preparing weights to include the 8-step adapter
+clear_fusion:
+  enabled: true
+  mode: optimal_multiband

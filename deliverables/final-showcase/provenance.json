@@ -5,7 +5,11 @@
     "outputs/order2-gpt26-seam-20261127/visual_qc.json",
     "outputs/order3-full-eval-20261128/order2_backfill.json",
     "outputs/order3-full-eval-20261128/master_metrics.csv",
-    "outputs/order3-full-eval-20261128/vram_scaling.csv"
+    "outputs/order3-full-eval-20261128/vram_scaling.csv",
+    "outputs/order5a-apap-20261128/summary.json",
+    "outputs/order5b-sdxl-eval-20261128/summary.json",
+    "outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv",
+    "outputs/order5b-sdxl-eval-20261128/visual_review.json"
   ],
   "assets": {
     "assets/rail-feather.png": {
@@ -158,126 +162,6 @@
         394
       ]
     },
-    "assets/brick03-poisson.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/poisson.png",
-      "sha256": "19b0070c4f7887b3122ed2918de4ffdeae7a35ede01da15298d84e662462754c",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/brick03-sd.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/sd15_canny_ctx_lcm8.png",
-      "sha256": "0e14e7255e22aa6dfa514db2c128f7b242d889181e3b5b2598e910a5b24b5c27",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/brick03-cloud.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/gpt26.png",
-      "sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/brick05-poisson.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/poisson.png",
-      "sha256": "c0142276ba37f31c41b6be4820255ef748b266d83506909b3cfd51c32b28780d",
-      "xyxy": [
-        224,
-        144,
-        608,
-        432
-      ]
-    },
-    "assets/brick05-sd.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_canny_ctx_lcm8.png",
-      "sha256": "5cf7df64e1bdaf27e5029c594ff92d31a7bb674af53388180d36cec36c8d803d",
-      "xyxy": [
-        224,
-        144,
-        608,
-        432
-      ]
-    },
-    "assets/brick05-cloud.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/gpt26.png",
-      "sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
-      "xyxy": [
-        224,
-        144,
-        608,
-        432
-      ]
-    },
-    "assets/planks-poisson.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/poisson.png",
-      "sha256": "5234099afe2e90abf79394efdd6f42e86d9ec03de492e3d11d0e4d44229a037b",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/planks-sd.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sd15_canny_ctx_lcm8.png",
-      "sha256": "aa22c286a7f1d3ea1a98579ed958bb56d300a5ede08c9816a3066353d490aa80",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/planks-cloud.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/gpt26.png",
-      "sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
-      "xyxy": [
-        220,
-        144,
-        604,
-        432
-      ]
-    },
-    "assets/grain-poisson.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/poisson.png",
-      "sha256": "fbe344d0f7c530f9a9431dd942d4e89006807c3c76e491558be01bf08ddaa833",
-      "xyxy": [
-        222,
-        144,
-        606,
-        432
-      ]
-    },
-    "assets/grain-sd.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/sd15_canny_ctx_lcm8.png",
-      "sha256": "fc74df0b3b8f63111db5fda33f61b29e0849037447a5f27feba35b2fa05a398b",
-      "xyxy": [
-        222,
-        144,
-        606,
-        432
-      ]
-    },
-    "assets/grain-cloud.png": {
-      "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/gpt26.png",
-      "sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
-      "xyxy": [
-        222,
-        144,
-        606,
-        432
-      ]
-    },
     "assets/platform-seam.png": {
       "file": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png",
       "sha256": "2adefbfdd9c3bae6d8d7514422b739d6b730a75920c2f6faa494766ccfc22d41",
@@ -373,6 +257,693 @@
     "assets/chart_vram_scaling.png": {
       "file": "outputs/order3-full-eval-20261128/charts/chart_vram_scaling.png",
       "sha256": "0f07dcb30df1af2c02e48ad449f14033ec0654974ab1ffe19e28d673f4571afd"
+    },
+    "assets/intersection-globalH.png": {
+      "file": "outputs/order5a-apap-20261128/figures/rew-anap-intersection-88514d1e.png",
+      "sha256": "be74b5cdfe2555e79d8df8a6e6bcba7b5cb57534b525da94b01fb4cf5ddb3bdb",
+      "xyxy": [
+        672,
+        130,
+        1344,
+        550
+      ]
+    },
+    "assets/intersection-apap.png": {
+      "file": "outputs/order5a-apap-20261128/figures/rew-anap-intersection-88514d1e.png",
+      "sha256": "be74b5cdfe2555e79d8df8a6e6bcba7b5cb57534b525da94b01fb4cf5ddb3bdb",
+      "xyxy": [
+        1344,
+        130,
+        2016,
+        550
+      ]
+    },
+    "assets/railplatform-globalH.png": {
+      "file": "outputs/order5a-apap-20261128/figures/ges-ges-18-railstation-1-3afa9293.png",
+      "sha256": "be522a448214a7ab7d03d7920e3836d73a6c3c605e9667cef7bc7f9eb1abfae7",
+      "xyxy": [
+        672,
+        130,
+        1344,
+        550
+      ]
+    },
+    "assets/railplatform-apap.png": {
+      "file": "outputs/order5a-apap-20261128/figures/ges-ges-18-railstation-1-3afa9293.png",
+      "sha256": "be522a448214a7ab7d03d7920e3836d73a6c3c605e9667cef7bc7f9eb1abfae7",
+      "xyxy": [
+        1344,
+        130,
+        2016,
+        550
+      ]
+    },
+    "assets/chart_local_upgrade_lpips.png": {
+      "file": "outputs/order5b-sdxl-eval-20261128/charts/chart_local_upgrade_lpips.png",
+      "sha256": "0c587f335dcc4a230fb53055b1fd89d1a8ca5c65f3a423ff1d103150755afa82"
+    },
+    "assets/brick03-atlas.png": {
+      "frames": {
+        "poisson": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/poisson.png",
+          "sha256": "19b0070c4f7887b3122ed2918de4ffdeae7a35ede01da15298d84e662462754c",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            384,
+            288
+          ]
+        },
+        "sd": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/sd15_canny_ctx_lcm8.png",
+          "sha256": "0e14e7255e22aa6dfa514db2c128f7b242d889181e3b5b2598e910a5b24b5c27",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            0,
+            768,
+            288
+          ]
+        },
+        "cloud": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/gpt26.png",
+          "sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            0,
+            1152,
+            288
+          ]
+        },
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_003/sdxl_inpaint_25.png",
+          "sha256": "53f8b27326e46caa41e49cab36c481315447236a161221746f230f327bc0fe27",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            0,
+            1536,
+            288
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_003/sdxl_inpaint_lcm8.png",
+          "sha256": "cb4c16bab23194d54d9f026f3c1b42e9e8a30076d44129e5ab164444aa3c6ff8",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            288,
+            384,
+            576
+          ]
+        },
+        "old": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_003/old_sd15.png",
+          "sha256": "b63071db951a7b90623e17555cc933dc8b3ba8f9c3b59cef53e78b791a4ff162",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            288,
+            768,
+            576
+          ]
+        },
+        "seam": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_003/optimal_seam.png",
+          "sha256": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            288,
+            1152,
+            576
+          ]
+        },
+        "cfg": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_003/sd15_cfg_fixed.png",
+          "sha256": "33bbccccc33b8ede01ebc11c713494b0db3d838e6409f8b9bdac1a4d34e17632",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            288,
+            1536,
+            576
+          ]
+        }
+      },
+      "sha256": "a32272e1035511cdd52303b6960439d1438216dd7bf7df68c8ea7c927d55d14d"
+    },
+    "assets/brick05-atlas.png": {
+      "frames": {
+        "poisson": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/poisson.png",
+          "sha256": "c0142276ba37f31c41b6be4820255ef748b266d83506909b3cfd51c32b28780d",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            384,
+            288
+          ]
+        },
+        "sd": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_canny_ctx_lcm8.png",
+          "sha256": "5cf7df64e1bdaf27e5029c594ff92d31a7bb674af53388180d36cec36c8d803d",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            0,
+            768,
+            288
+          ]
+        },
+        "cloud": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/gpt26.png",
+          "sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            0,
+            1152,
+            288
+          ]
+        },
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_005/sdxl_inpaint_25.png",
+          "sha256": "2eba8cc7c86375bfb2d687e8f6f79c1dd42a9ae040cbc4d5b361c14bf83e81ad",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            0,
+            1536,
+            288
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_005/sdxl_inpaint_lcm8.png",
+          "sha256": "7b95667dedc6be9798c4a1947beb1f82d2084dad3077028818911e0a308e5445",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            288,
+            384,
+            576
+          ]
+        },
+        "old": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_005/old_sd15.png",
+          "sha256": "5fea0261331497af55c478b409b301eaeb33597063d8d4e299a8686bc62eb9bc",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            288,
+            768,
+            576
+          ]
+        },
+        "seam": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_005/optimal_seam.png",
+          "sha256": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            288,
+            1152,
+            576
+          ]
+        },
+        "cfg": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_cfg_fixed.png",
+          "sha256": "e21e2027ed6288b2397ce08647f7815de0164699e8c9837886b9f834cb91c6ec",
+          "xyxy": [
+            224,
+            144,
+            608,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            288,
+            1536,
+            576
+          ]
+        }
+      },
+      "sha256": "243058f86c594dc28c74d441418cb55e54fac6bcddc3929c29a01e94708ab52b"
+    },
+    "assets/planks-atlas.png": {
+      "frames": {
+        "poisson": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/poisson.png",
+          "sha256": "5234099afe2e90abf79394efdd6f42e86d9ec03de492e3d11d0e4d44229a037b",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            384,
+            288
+          ]
+        },
+        "sd": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sd15_canny_ctx_lcm8.png",
+          "sha256": "aa22c286a7f1d3ea1a98579ed958bb56d300a5ede08c9816a3066353d490aa80",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            0,
+            768,
+            288
+          ]
+        },
+        "cloud": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/gpt26.png",
+          "sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            0,
+            1152,
+            288
+          ]
+        },
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sdxl_inpaint_25.png",
+          "sha256": "5f334a82a14240f3920437e3b62b3665aee9271b13cb85db10647731a2450941",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            0,
+            1536,
+            288
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sdxl_inpaint_lcm8.png",
+          "sha256": "cb032a16863ada86093bb9cd07dbecaa233578b337625f2665dd030fa4879502",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            288,
+            384,
+            576
+          ]
+        },
+        "old": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/dark_wooden_planks/old_sd15.png",
+          "sha256": "27bc386f603de8ead2f1e9388196cad96044927a1972073b013326211bd2bfe5",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            288,
+            768,
+            576
+          ]
+        },
+        "seam": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/dark_wooden_planks/optimal_seam.png",
+          "sha256": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            288,
+            1152,
+            576
+          ]
+        },
+        "cfg": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/dark_wooden_planks/sd15_cfg_fixed.png",
+          "sha256": "8e96353f32c62e8ec2679001d719e64d5ebd933566906b48220a3e9e9c0abea6",
+          "xyxy": [
+            220,
+            144,
+            604,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            288,
+            1536,
+            576
+          ]
+        }
+      },
+      "sha256": "e978c3f3ec40286d6d7a32298d622f8c597a8dcebbb8fb68d7030da8fd155023"
+    },
+    "assets/grain-atlas.png": {
+      "frames": {
+        "poisson": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/poisson.png",
+          "sha256": "fbe344d0f7c530f9a9431dd942d4e89006807c3c76e491558be01bf08ddaa833",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            384,
+            288
+          ]
+        },
+        "sd": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/sd15_canny_ctx_lcm8.png",
+          "sha256": "fc74df0b3b8f63111db5fda33f61b29e0849037447a5f27feba35b2fa05a398b",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            0,
+            768,
+            288
+          ]
+        },
+        "cloud": {
+          "file": "outputs/order3-full-eval-20261128/kaggle-out/results/images/fine_grained_wood/gpt26.png",
+          "sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            0,
+            1152,
+            288
+          ]
+        },
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/fine_grained_wood/sdxl_inpaint_25.png",
+          "sha256": "bfaf1d9a0c4af8075d64c0e9dd11a8be80c1838a14a9cad887e8126ff7cc9ce4",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            0,
+            1536,
+            288
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/fine_grained_wood/sdxl_inpaint_lcm8.png",
+          "sha256": "b8fb07cac189bc7fabbfaf51c6695084b64173c3861f4c28a6fad9859dae58cb",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            0,
+            288,
+            384,
+            576
+          ]
+        },
+        "old": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/fine_grained_wood/old_sd15.png",
+          "sha256": "c305424a7ff79261b502d9b70becd79285bc5286ed3dc5061476f92610b22f7d",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            384,
+            288,
+            768,
+            576
+          ]
+        },
+        "seam": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/fine_grained_wood/optimal_seam.png",
+          "sha256": "022b6ac441a4f0612ad02e0daa7857b6a7c0c8218eff8577e7548df01677d48d",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            768,
+            288,
+            1152,
+            576
+          ]
+        },
+        "cfg": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/fine_grained_wood/sd15_cfg_fixed.png",
+          "sha256": "d2cb6d1c599a17b70e18c3b4e87fb2af75b8857444c82bde131c225695e46e39",
+          "xyxy": [
+            222,
+            144,
+            606,
+            432
+          ],
+          "atlas_xyxy": [
+            1152,
+            288,
+            1536,
+            576
+          ]
+        }
+      },
+      "sha256": "62534952118269ab7fb76b83f09b9ee136c7fc239363a73cabbd0243f695443e"
+    },
+    "assets/platform-5b-atlas.png": {
+      "frames": {
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/ges-ges-18-railstation-1-3afa9293/sdxl_inpaint_25.png",
+          "sha256": "3f65cf08a60c6ebee2e8d1c0420b89e4d5823ea81f12087da01f5abc5da58e05",
+          "xyxy": [
+            49,
+            115,
+            437,
+            395
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            388,
+            280
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/ges-ges-18-railstation-1-3afa9293/sdxl_inpaint_lcm8.png",
+          "sha256": "d93f48a74b00f7cfc2f58462c1701fe3d2987418997aacbe44a260be02cf9358",
+          "xyxy": [
+            49,
+            115,
+            437,
+            395
+          ],
+          "atlas_xyxy": [
+            388,
+            0,
+            776,
+            280
+          ]
+        }
+      },
+      "sha256": "f38527429a810da80634a39f4ece592554205bb0a8bbf8b6e64644f56b1fcdea"
+    },
+    "assets/garden-5b-atlas.png": {
+      "frames": {
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/ges-apap-01-garden-b6f9916a/sdxl_inpaint_25.png",
+          "sha256": "cb3e5714f8ac4ae0eb02b9cb32f8330f3725ac04ca1229ccc26ee9c94697cb54",
+          "xyxy": [
+            55,
+            121,
+            425,
+            389
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            370,
+            268
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/ges-apap-01-garden-b6f9916a/sdxl_inpaint_lcm8.png",
+          "sha256": "57eb7eea40fa26452c8816dea5c1f284d2d31a06b89724979a0325f9d05aa2dc",
+          "xyxy": [
+            55,
+            121,
+            425,
+            389
+          ],
+          "atlas_xyxy": [
+            370,
+            0,
+            740,
+            268
+          ]
+        }
+      },
+      "sha256": "056cf0928fa230b43a55628e68c518d8eeee3d78baff0a1fc09e6347decb17e9"
+    },
+    "assets/stone-5b-atlas.png": {
+      "frames": {
+        "xl": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/rew-rew-wall-de776f7d/sdxl_inpaint_25.png",
+          "sha256": "4e1edc3ff04317793330445e8e7619c63cc1bbc78af1608082e4764ae9372ed4",
+          "xyxy": [
+            71,
+            120,
+            433,
+            390
+          ],
+          "atlas_xyxy": [
+            0,
+            0,
+            362,
+            270
+          ]
+        },
+        "lcm": {
+          "file": "outputs/order5b-sdxl-eval-20261128/kaggle-out/results/images/rew-rew-wall-de776f7d/sdxl_inpaint_lcm8.png",
+          "sha256": "fa066a6697e74e97720a9bcff138ec49b0d08b0a508254e9d6b4cc317768e8db",
+          "xyxy": [
+            71,
+            120,
+            433,
+            390
+          ],
+          "atlas_xyxy": [
+            362,
+            0,
+            724,
+            270
+          ]
+        }
+      },
+      "sha256": "f3bc984540e3825ae025756d9c530d0c7fbc33324b815fdd0cb56214afbc7787"
     }
   }
 }

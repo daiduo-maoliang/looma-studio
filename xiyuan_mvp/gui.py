@@ -481,6 +481,7 @@ class MainWindow(QMainWindow):
         self.mode = QComboBox()
         self.repair_engine = QComboBox()
         self.repair_engine.addItem('本地轻量扩散 (SD1.5 + ControlNet + LCM 8步 · 离线 4GB 显存)', 'diffusion')
+        self.repair_engine.addItem('本地高精扩散 (SDXL Inpainting 1024px · 8GB Offload)', 'sdxl_inpaint')
         self.repair_engine.addItem('云端高精语义重绘 (GPT-Image-2.6 · 1:1 裁窗 + 色度锚定 + 像素锁)', 'cloud')
         self.repair_engine.addItem('轻量结构光流修复 (RAFT)','neural_alignment')
         self.repair_engine.addItem('结构＋生成（GPU，两图）','hybrid')
@@ -523,6 +524,10 @@ class MainWindow(QMainWindow):
         self.prompt.setMaximumHeight(76)
         self.model_path = QLineEdit()
         self.model_path.setPlaceholderText("本地模型目录或模型标识")
+        self.sdxl_model_path = QLineEdit()
+        self.sdxl_model_path.setPlaceholderText("已缓存的 SDXL 标识或本地 Diffusers 模型目录")
+        self.sdxl_use_lcm = QCheckBox("SDXL LCM-LoRA · 8 步")
+        self.sdxl_use_lcm.setToolTip("关闭：25 步 / CFG 7.5；开启：8 步 / CFG 1.8，需要本地 LCM 权重。")
         self.allow_cpu = QCheckBox("允许较慢的 CPU 推理")
         self.registration_method = QComboBox()
         self.registration_method.addItems(["sift", "loftr", "auto"])
@@ -553,6 +558,8 @@ class MainWindow(QMainWindow):
                               ("模型位置", self.model_path)):
             form.addRow(label, widget)
         form.addRow(self.allow_cpu)
+        form.addRow("SDXL 模型位置", self.sdxl_model_path)
+        form.addRow(self.sdxl_use_lcm)
         form.insertRow(0,'修复方式',self.repair_engine)
         form.insertRow(1,self.engine_hint)
         form.insertRow(2,'结构修复',self.protect_detail)
@@ -803,6 +810,9 @@ class MainWindow(QMainWindow):
         self.patch_layout.setCurrentIndex(max(0, self.patch_layout.findData(ai.get("patch_layout", "single"))))
         self.prompt.setPlainText(ai["prompt"])
         self.model_path.setText(ai["model_id"])
+        from .sdxl_inpainting import MODELS
+        self.sdxl_model_path.setText(ai.get("sdxl", {}).get("model_id", MODELS["sdxl"][0]))
+        self.sdxl_use_lcm.setChecked(ai.get("sdxl", {}).get("use_lcm", False))
         self.allow_cpu.setChecked(bool(ai["allow_cpu"]))
         self.registration_method.setCurrentText(self.config["registration"].get("method","sift"))
         self.cross_check.setChecked(bool(self.config["registration"].get("cross_check", False)))
@@ -824,10 +834,14 @@ class MainWindow(QMainWindow):
         self.repair_engine.setToolTip(self.repair_engine.currentText())
         self.engine_hint.setText({
             "diffusion": "离线预设 · SD1.5 / ControlNet / LCM 8 步。切换 Tile 或 Canny，可开启边界保护。",
+            "sdxl_inpaint": "离线 SDXL · 1024 × 1024 方窗，Lab 锚定、多频段贴回、保护区像素锁。默认 CPU Offload 和 VAE 分块。",
             "cloud": "在线选项 · GPT-Image-2.6。仅提交 1:1 局部裁窗；色度锚定，蒙版外像素锁定。单次确认后才发送。",
             "neural_alignment": "本机 RAFT · 从两张输入估计局部光流，不生成新纹理。",
             "hybrid": "兼容模式 · RAFT 校正后，按策略决定是否运行扩散。",
         }[engine])
+        for control in (self.sdxl_model_path, self.sdxl_use_lcm):
+            control.setEnabled(engine == "sdxl_inpaint")
+            self.settings_form.setRowVisible(control, engine == "sdxl_inpaint")
         self.protect_detail.setEnabled(engine in ('neural_alignment','hybrid'))
         for control in (self.controlnet,self.controlnet_mask_mode,self.mode,self.steps,self.seed,self.strength,self.patch_size,self.patch_layout,
                         self.prompt,self.model_path,self.allow_cpu,self.use_lcm,self.ai_opacity,self.ai_boundary_guard):
@@ -937,6 +951,10 @@ class MainWindow(QMainWindow):
             hybrid_min_residual_error=self.hybrid_min_residual.value(),
             guidance_scale=1.0 if self.use_lcm.isChecked() else 4.0,
         )
+        if self.repair_engine.currentData() == "sdxl_inpaint":
+            self.config["inpainting"]["local_files_only"] = True
+            self.config["inpainting"].setdefault("sdxl", {}).update(
+                model_id=self.sdxl_model_path.text().strip(), use_lcm=self.sdxl_use_lcm.isChecked())
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
         self.config["registration"]["warp_mode"] = self.warp_mode.currentData()
@@ -1120,6 +1138,9 @@ class MainWindow(QMainWindow):
         if result.metrics.get("repair_engine") == "cloud" and result.metrics.get("cloud_repair"):
             locked = result.metrics["cloud_repair"]["protected_changed_pixels"]
             self.status_label.setText(self.status_label.text() + f" · 云端重绘完成 · 保护区变化 {locked} px")
+        elif result.metrics.get("repair_engine") == "sdxl_inpaint":
+            locked = result.metrics["protected_changed_pixels"]
+            self.status_label.setText(self.status_label.text() + f" · 本地 SDXL 1024px · 保护区变化 {locked} px")
         reports = [s["registration_divergence"] for s in result.metrics.get("sequence_stages", [])
                    if s.get("registration_divergence")]
         if result.metrics.get("registration_divergence"):
@@ -1246,6 +1267,11 @@ class MainWindow(QMainWindow):
             if Path(config["inpainting"]["model_id"]).exists():
                 config["inpainting"]["model_id"] = load_config()["inpainting"]["model_id"]
                 config["inpainting"]["revision"] = load_config()["inpainting"]["revision"]
+            if config["inpainting"]["engine"] == "sdxl_inpaint":
+                from .sdxl_inpainting import MODELS
+                profile = config["inpainting"]["sdxl"]
+                if Path(profile["model_id"]).exists():
+                    profile["model_id"], profile["revision"] = MODELS["sdxl"]
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
                 for name, image in (("a.png", self.result.registration.image_a),
                                     ("b.png", self.result.registration.image_b), ("mask.png", mask)):

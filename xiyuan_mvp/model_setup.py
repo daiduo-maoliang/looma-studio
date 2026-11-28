@@ -17,7 +17,13 @@ def main():
     args = parser.parse_args()
     from huggingface_hub import HfApi, snapshot_download
     config = load_config(args.config)
-    ai = config["inpainting"]
+    settings = config["inpainting"]
+    is_xl = settings.get("engine") == "sdxl_inpaint"
+    if is_xl:
+        from .sdxl_inpainting import sdxl_options
+        ai = sdxl_options(settings)
+    else:
+        ai = settings
     info = HfApi().model_info(ai["model_id"], revision=ai.get("revision", "main"), files_metadata=True)
     ai["revision"] = info.sha
     wanted = [
@@ -28,6 +34,10 @@ def main():
         "safety_checker/config.json", "safety_checker/model.fp16.safetensors",
         "README.md", "LICENSE*",
     ]
+    if is_xl:
+        wanted = [p for p in wanted if not p.startswith("safety_checker/")]
+        wanted.extend(["tokenizer_2/*", "text_encoder_2/config.json", "text_encoder_2/model.fp16.safetensors"])
+        settings.setdefault("sdxl", {})["revision"] = info.sha
     required = [p for p in wanted if p.endswith(".safetensors")]
     missing = set(required) - {item.rfilename for item in info.siblings}
     if missing:
@@ -49,9 +59,12 @@ def main():
         model_info=HfApi().model_info(model_id,revision=revision)
         if not args.metadata_only:
             snapshot_download(model_id,revision=model_info.sha,cache_dir=ai["cache_dir"],allow_patterns=patterns)
+        if is_xl and kind == "lcm":
+            settings["sdxl"]["lcm_revision"] = model_info.sha
         additional.append({"kind":kind,"model_id":model_id,"revision":model_info.sha,
                            "license":(model_info.card_data or {}).get("license"),"weights_downloaded":not args.metadata_only})
     ai["local_files_only"] = True
+    settings["local_files_only"] = True
     path = Path(args.output_config)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")

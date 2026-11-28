@@ -1,0 +1,29 @@
+{
+  "kernel": "hunuunnn/xiyuan-order5b-sdxl-20261128",
+  "dataset": "hunuunnn/xiyuan-order5b-fixtures-20261128",
+  "private": true,
+  "accelerator": "NvidiaTeslaT4",
+  "zip_sha256": "c313be1d14e9b67bc976f6c018083908a9bef863c5f11984932d7e15b6f2bb3e",
+  "manifest_sha256": "41f73974b6e4399102ecaba26427fb6b8295ee992e33b39af0f9d7c75f06c364",
+  "notebook_sha256": "811d78f87bdab2300cb5a7badda2b918fdba462cf11cf55afd11f3f17138d3fd",
+  "source_sha256": {
+    "scripts/order5b_gpu_eval.py": "09449fd1159a190f60dadeec5eb36600a769415c92cb4abf84def61769250329",
+    "scripts/order5b/prefetch.py": "7a4ec9a403c63e4b67c7a549a8e1c18771b9ea7b2596a08a0b0f55881d2cd46a",
+    "scripts/order5b/kaggle_main.py": "2197c00b2947a662be8c203552902505df2fc22657011d7a6b7a21b12ce3d26b",
+    "xiyuan_mvp/default.yaml": "ee64ec12649a2266863f969020cf1df3a1db387ec040a8639d431ef50a6b328f",
+    "xiyuan_mvp/__init__.py": "8535b4ec2488ebdeaf0e4d9a33649a98ab637d8204467a811d9a837d67b8788f",
+    "xiyuan_mvp/errors.py": "33156ddfe822e96d6ff6eef8f8988fca449d5399859efbf445f27294e829a724",
+    "xiyuan_mvp/config.py": "53e78910dc39bcbff940fa9c57b2c2252ce44153478a09f7b5a3b748f27e92a5",
+    "xiyuan_mvp/types.py": "e5a1e8aeb707f7c5b0d2155919a56e74b7124ec8734913207149b6337d97d2b1",
+    "xiyuan_mvp/inpainting.py": "15ecc09698f72a7cf4e72030455dfeeff168d41e1738ecf6f4ca901a05b336b9",
+    "xiyuan_mvp/sdxl_inpainting.py": "f05b693a14da258af518a960595293992f6a94146444e222b70eced6b8f1edf0",
+    "xiyuan_mvp/cloud_seam_repair.py": "96716f0dbe133f36e513ea4f26956159124a62ed26538c06b9105163c14f1965",
+    "xiyuan_mvp/blending.py": "ca52301578c77dca715fa87c9ea02130c699ee45f8c7ce4d64765f47ceeb1e6a",
+    "xiyuan_mvp/seam_mask.py": "ded3d158d6a5afb281980f02879d830575fa397335010b1714fa7bbefc2012df",
+    "xiyuan_mvp/seam_attachment.py": "d2cf8fa926581816d40c7ce0e8e72c653dd7d9e6e15df7513da6d82cd6a1cbf0",
+    "xiyuan_mvp/seam_flatfield.py": "bf0a9ccb8917a8011c0e0d2eed34a4540366fc6deda92de82cf2e9c1e446e2f2",
+    "xiyuan_mvp/multiband.py": "d4a579d0d9b4336c08e80104fcaefc5101d80823e3d04cfb6adfce49387e95e4",
+    "xiyuan_mvp/ai_guard.py": "1b494835df5e081582a5a0f7df3107984cf6c7e9f06fb767a9a58355c984a370"
+  },
+  "staged_offline_preflight": "pass"
+}

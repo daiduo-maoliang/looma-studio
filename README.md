@@ -4,12 +4,24 @@ Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融�
 
 ## 答辩与验收
 
-- [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`，双击即可比较 13 个样本和 4 张图表。
+- [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`；可在同一裁窗拖动滑块，查看接缝纹理、实拍台沿与 APAP 配准结果。
 - [匿名盲评](deliverables/final-blind-eval/index.html)：给评审只发页面和 `images/`；主持人用 [统计脚本](scripts/summarize_blind_eval.py) 配合私留的 `answer_key.json` 揭盲。
 - [两分钟录屏清单](docs/软件演示录屏脚本.md)：从导入、对比、导出到播放实测结果。
 - 8 GiB 验收：先运行 `.venv/Scripts/python.exe scripts/run_8gb_acceptance.py --dry-run`。按报告补齐离线模型缓存后，在 CUDA 主机去掉 `--dry-run` 实跑；`--controlnet canny` 可切换默认 Tile 分支。结果保存在 `outputs/order4-8gb-acceptance/`，预检不产生 GPU 测量值。
 
 验收机需安装 CUDA 版 PyTorch 及项目的 `[ai,loftr]` 依赖。若尚无扩散权重，在备料机用 `python -m xiyuan_mvp.model_setup --config outputs/order4-8gb-acceptance/profile.yaml` 准备当前分支的缓存；拷贝缓存与 LoFTR outdoor 检查点。验收时可用 `--cache-dir`、`--loftr-weights` 指定其位置。正式运行导出 `panorama.png` 与 `acceptance.json`：后者分别记录全程 PyTorch 峰值、可用时的整卡显存采样峰值及各阶段耗时。
+
+## 本地 SDXL 局部精修（Order 5B）
+
+在装有 CUDA PyTorch 和项目 `[ai]` 依赖的备料机执行：
+
+```powershell
+.venv/Scripts/python.exe -m xiyuan_mvp.model_setup --config configs/sdxl-inpaint.yaml --output-config configs/sdxl.lock.yaml
+```
+
+之后在桌面选择「本地高精扩散 (SDXL Inpainting 1024px · 8GB Offload)」，无需云端凭据。要用 LCM，备料前将配置的 `inpainting.sdxl.use_lcm` 改为 `true` 下载对应 LoRA。标准臂为 25 步 / CFG 7.5，LCM 为 8 步 / CFG 1.8；去噪强度会影响实际迭代次数。两者均只读取底图与接缝掩膜，生成后按原生分辨率锁住保护区。
+
+评测重建入口：`scripts/prepare_order5b_fixtures.py` → `scripts/build_order5b_kaggle.py` → 私有 T4 Notebook。下载结果后运行 `scripts/build_order5b_report.py`、`scripts/build_final_showcase.py --require-order5b` 和 `scripts/check_order4_pages.py`。本地脚本不重算 GPU 分数。
 
 ## 历史冻结版本（0.5.1）
 

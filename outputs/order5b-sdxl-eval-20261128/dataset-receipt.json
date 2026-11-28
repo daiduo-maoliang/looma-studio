@@ -1,0 +1,11 @@
+{
+  "dataset": "hunuunnn/xiyuan-order5b-fixtures-20261128",
+  "kaggle_id": 13759830,
+  "version": 1,
+  "is_private": true,
+  "status": "ready",
+  "matched_members": 63,
+  "matched_bytes": 33264842,
+  "manifest_sha256": "41f73974b6e4399102ecaba26427fb6b8295ee992e33b39af0f9d7c75f06c364",
+  "checked_at": "2026-11-28T02:14:41.912231+00:00"
+}

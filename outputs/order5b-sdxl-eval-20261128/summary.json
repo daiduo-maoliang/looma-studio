@@ -1,0 +1,133 @@
+{
+  "status": "complete",
+  "stage": "done",
+  "device": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "cpu_offload": true,
+  "vae_tiling": true,
+  "vae_slicing": true,
+  "dtype": "float16",
+  "generated": 21,
+  "seed": 2026,
+  "model_input_roles": [
+    "base",
+    "hard"
+  ],
+  "models_receive_reference": false,
+  "hyperparameter_policy": "Fixed before evaluation; one seed; no retries/tuning",
+  "manifest_sha256": "41f73974b6e4399102ecaba26427fb6b8295ee992e33b39af0f9d7c75f06c364",
+  "script_sha256": "09449fd1159a190f60dadeec5eb36600a769415c92cb4abf84def61769250329",
+  "model_pins": {
+    "sd15": [
+      "stable-diffusion-v1-5/stable-diffusion-inpainting",
+      "8a4288a76071f7280aedbdb3253bdb9e9d5d84bb"
+    ],
+    "sdxl": [
+      "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+      "115134f363124c53c7d878647567d04daf26e41e"
+    ],
+    "lcm": [
+      "latent-consistency/lcm-lora-sdxl",
+      "a18548dd4956b174ec5b0d78d340c8dae0a129cd"
+    ]
+  },
+  "software": {
+    "diffusers": "0.35.1",
+    "accelerate": "1.10.1",
+    "transformers": "4.56.2",
+    "peft": "0.17.1"
+  },
+  "metrics": "Order3 spatial AlexNet LPIPS v0.1 on full native RGB [-1,1]; 11x11 Gaussian population SSIM, PSNR and 0-255 MAE; all metrics reduced over the frozen native score_mask on CUDA. Real photographs have no reference and no scores.",
+  "baseline_semantics": "Frozen PNGs rescored on this GPU. Elapsed/peak columns for archived methods retain original measurement scopes; unknown values are null. old_sd15 is sd15_canny_ctx_20 (not best-of). Multiple changes vs old SD1.5, not a CFG-only ablation.",
+  "memory": "max_memory_allocated / 2**20 during synchronized warm inference and protected recompose; not total device-resident memory, allocator reservations, driver, or a physical 8GB card test.",
+  "protection": "Native union of hard==0 or soft==0, compared with frozen Optimal Seam. Feather/Poisson are full-canvas baselines, not mask-restricted editors.",
+  "arm": "sdxl_inpaint_lcm8",
+  "last_case": "rew-rew-wall-de776f7d",
+  "lpips_model": {
+    "alexnet_sha256": "7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02",
+    "calibration_sha256": "df73285e35b22355a2df87cdb6b70b343713b667eddbda73e1977e0c860835c0",
+    "version": "0.1.4"
+  },
+  "rows": 47,
+  "group1_rows": 32,
+  "completed_arms": [
+    "sd15_cfg_fixed",
+    "sdxl_inpaint_25",
+    "sdxl_inpaint_lcm8"
+  ],
+  "max_new_protected_changes": 0,
+  "max_peak_mib_by_arm": {
+    "sd15_cfg_fixed": 2538.5439453125,
+    "sdxl_inpaint_25": 5499.2548828125,
+    "sdxl_inpaint_lcm8": 5499.2587890625
+  },
+  "all_new_arms_below_8gib": true,
+  "csv_sha256": "a31932af816204f6618832c5099ee912185e94248eafab4d9d666157ff302f8e",
+  "group1_means": {
+    "feather": {
+      "lpips": 0.5775184482336044,
+      "ssim": 0.4845902362958909,
+      "psnr": 22.687087093792904,
+      "mae": 18.297452588474833,
+      "elapsed_s": 0.021742174998507835,
+      "peak_vram_mb": null
+    },
+    "poisson": {
+      "lpips": 0.5886597633361816,
+      "ssim": 0.4700380427269029,
+      "psnr": 21.407811163621925,
+      "mae": 20.74502046288698,
+      "elapsed_s": 0.03598710001097061,
+      "peak_vram_mb": null
+    },
+    "optimal_seam": {
+      "lpips": 0.5670760050415993,
+      "ssim": 0.4738363694990385,
+      "psnr": 22.23742828694546,
+      "mae": 19.23367216631145,
+      "elapsed_s": 0.1416196000063792,
+      "peak_vram_mb": null
+    },
+    "old_sd15": {
+      "lpips": 0.6063440889120102,
+      "ssim": 0.49109745710805375,
+      "psnr": 22.266536138490018,
+      "mae": 19.264754840375993,
+      "elapsed_s": 13.075016396250007,
+      "peak_vram_mb": 5791.23486328125
+    },
+    "sd15_cfg_fixed": {
+      "lpips": 0.572107769548893,
+      "ssim": 0.4815546825778758,
+      "psnr": 21.974003005571127,
+      "mae": 19.72254684790335,
+      "elapsed_s": 6.499627595500016,
+      "peak_vram_mb": 2538.5439453125
+    },
+    "sdxl_inpaint_25": {
+      "lpips": 0.545098677277565,
+      "ssim": 0.46692569163776526,
+      "psnr": 22.304768150463346,
+      "mae": 19.390243047356286,
+      "elapsed_s": 29.794879226499972,
+      "peak_vram_mb": 5499.2548828125
+    },
+    "sdxl_inpaint_lcm8": {
+      "lpips": 0.6424105763435364,
+      "ssim": 0.49703518366542665,
+      "psnr": 22.43960881301637,
+      "mae": 18.838887270647827,
+      "elapsed_s": 14.806676498999963,
+      "peak_vram_mb": 5499.2587890625
+    },
+    "gpt26": {
+      "lpips": 0.4427770525217056,
+      "ssim": 0.4517962247005055,
+      "psnr": 23.151940435827573,
+      "mae": 16.291661711426798,
+      "elapsed_s": 168.3534718750161,
+      "peak_vram_mb": null
+    }
+  }
+}

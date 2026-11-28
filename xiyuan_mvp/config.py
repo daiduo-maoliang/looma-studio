@@ -105,8 +105,13 @@ def validate_config(config: dict) -> None:
             raise ValueError(f'clear_fusion.{key} 必须在 {lo} 到 {hi} 之间。')
     if config['blend'].get('baseline', 'feather') not in ('feather', 'poisson'):
         raise ValueError('blend.baseline 必须是 feather 或 poisson。')
-    if ai.get('engine','diffusion') not in ('diffusion','neural_alignment','hybrid','cloud'):
-        raise ValueError('AI engine must be diffusion, neural_alignment, hybrid or cloud.')
+    if ai.get('engine','diffusion') not in ('diffusion','neural_alignment','hybrid','cloud','sdxl_inpaint'):
+        raise ValueError('Unknown AI engine.')
+    if ai.get('engine') == 'sdxl_inpaint':
+        from .sdxl_inpainting import sdxl_options
+        sdxl_options(ai)
+        if ai.get("device", "auto") not in ("auto", "cuda"):
+            raise ValueError("SDXL CPU Offload 需要 CUDA 设备，并非纯 CPU 推理。")
     if config['neural_alignment']['method'] not in ('raft','raft_large','raft_refined'):
         raise ValueError('神经修复方法必须是 raft、raft_large 或 raft_refined。')
     if ai["patch_size"] not in (256, 512, 768):

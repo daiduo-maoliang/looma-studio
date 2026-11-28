@@ -27,6 +27,24 @@ mask:
   feather_radius: 24
 inpainting:
   engine: diffusion
+  # Select engine: sdxl_inpaint for a single native square, Lab anchor and hard lock.
+  # This profile does not inherit the legacy SD1.5 checkpoint, CFG, or LCM settings.
+  sdxl:
+    model_id: diffusers/stable-diffusion-xl-1.0-inpainting-0.1
+    revision: 115134f363124c53c7d878647567d04daf26e41e
+    variant: fp16
+    cpu_offload: true
+    vae_slicing: true
+    vae_tiling: true
+    steps: 25
+    guidance_scale: 7.5
+    strength: 0.95
+    use_lcm: false
+    lcm_model_id: latent-consistency/lcm-lora-sdxl
+    lcm_revision: a18548dd4956b174ec5b0d78d340c8dae0a129cd
+    lcm_steps: 8
+    lcm_guidance_scale: 1.8
+    lcm_strength: 0.90
   # Generate only after protected structural repair is accepted and its
   # residual remains large enough to justify repainting.
   hybrid_diffusion_policy: on_structural_gain
