@@ -10,6 +10,10 @@
 
 **可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
+## 拼接完成后的精修（Order 23，源码版）
+
+建筑扶正、遮罩消除和摄影预设可以独立使用，不更改既有拼接流程。操作示例、实验复跑方法及诊断口径见 [全景后期指南](docs/order23-postprocess.md)。源码版桌面导出框另提供 **Photo Sphere JPEG**：只对用户明确选定的、已经是完整等距柱状球面的图像注入 GPano；普通 JPEG 不会被擅自标成 360°。
+
 ## 答辩与验收
 
 - [离线滑块展板](deliverables/final-showcase/interactive_showcase.html)：保留同目录 `assets/`；可在同一裁窗拖动滑块，查看接缝纹理、实拍台沿与 APAP 配准结果。
