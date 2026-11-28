@@ -61,7 +61,9 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
         for name in _PAIR_KEYS:
             (output / f"{name}.png").unlink(missing_ok=True)
     for name, image in (("defect_overlay", result.defect_overlay),
-                        ("auto_repair_mask", result.auto_repair_mask)):
+                        ("auto_repair_mask", result.auto_repair_mask),
+                        ("clone_mask", result.clone_mask),
+                        ("09_clone_cleaned", result.final_image if result.metrics.get("dynamic_clone") else None)):
         if image is not None:
             images[name] = image
         else:
@@ -162,7 +164,8 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
     mask = MaskResult(get("05_seam_mask", True), get("05_soft_mask", True), tuple(report["mask_bbox"]), report.get("mask_method","center"))
     traditional = get("06_traditional")
     initial = get("06_initial") if "06_initial" in report["artifacts"] else traditional.copy()
-    final = (get("08_outpainted") if report["metrics"].get("outpainting") else
+    final = (get("09_clone_cleaned") if report["metrics"].get("dynamic_clone") else
+             get("08_outpainted") if report["metrics"].get("outpainting") else
              get("07_ai_result") if report["metrics"]["use_ai"] else initial.copy())
     valid = get("valid_mask", True) if "valid_mask" in report["artifacts"] else None
     if valid is not None and valid.shape != traditional.shape[:2]:
@@ -191,4 +194,5 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
         if any(v.shape[:2] != traditional.shape[:2] for v in pair):
             raise ValueError("配准源图与拼接画布尺寸不同。")
     return StitchResult(traditional, final, reg, mask, report["metrics"], poisson, region, sources,
-                        initial, line, heat, overlay, auto_mask, pair, valid), report
+                        initial, line, heat, overlay, auto_mask, pair, valid,
+                        get("clone_mask", True) if "clone_mask" in report["artifacts"] else None), report

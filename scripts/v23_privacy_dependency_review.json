@@ -1,0 +1,120 @@
+[
+  {
+    "member": "XiyuanStudio/XiyuanStudio.exe!PYZ.pyz!numpy.ma.core",
+    "rule": "bare_11_digit_id",
+    "count": 2,
+    "matching_contexts_sha256": "7eaed2917bb7f1b47474dcee26de219384c39ad7d8f7f9d3e0600e379450ea5d",
+    "reason": "public numerical examples in scientific library docstrings"
+  },
+  {
+    "member": "XiyuanStudio/XiyuanStudio.exe!PYZ.pyz!scipy.constants._codata",
+    "rule": "bare_11_digit_id",
+    "count": 1,
+    "matching_contexts_sha256": "b11ea45329cd75149c220298327fdbaec399de964109de9b64ce004300632914",
+    "reason": "public numerical examples in scientific library docstrings"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PIL/_avif.cp312-win_amd64.pyd",
+    "rule": "bare_11_digit_id",
+    "count": 74,
+    "matching_contexts_sha256": "985e2af3222b94b57fe1696a31d93e136ab8f7b87ac22cba6b3fbec4dedc6fbb",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "6731dce52baab0b96b0eeb3c664844b5b42c2168ea8668af2430e2fbdd2dfbd8"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PIL/_avif.cp312-win_amd64.pyd",
+    "rule": "cn_mobile",
+    "count": 1,
+    "matching_contexts_sha256": "23b1b270585a6004ea4489275f5cc83ed9ba0f69b4aaa0e70c45030edebbcb74",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "6731dce52baab0b96b0eeb3c664844b5b42c2168ea8668af2430e2fbdd2dfbd8"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PIL/_imaging.cp312-win_amd64.pyd",
+    "rule": "bare_11_digit_id",
+    "count": 2,
+    "matching_contexts_sha256": "70704e629c1bd8db05af1b5081985bd827a0e5f5308a40d6f0809332a0eab5fd",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "c8c519ec72bf75b2945b4fc4afa854af2fca8b970a403134f9ddda3e164d85e9"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PySide6/Qt6Core.dll",
+    "rule": "bare_11_digit_id",
+    "count": 7,
+    "matching_contexts_sha256": "5ccbff815896299507893f8b260a52623e13354f73c3012c3fb5f986ad2e0f71",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "d6a3c37c5263c5d418fc0e80b722bc9fca7c0859e6f635f9624a2fde00bdc653"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PySide6/Qt6Gui.dll",
+    "rule": "bare_11_digit_id",
+    "count": 1,
+    "matching_contexts_sha256": "301fd0ef1a199dd825526a52b76e616f326caf2c11f2dff021564dba9b49093b",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "ae29b005f51b6850bf57fa06fced0dc8c7039fd6fafc3bfbcfe76e38adc7abf1"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PySide6/Qt6Pdf.dll",
+    "rule": "bare_11_digit_id",
+    "count": 4,
+    "matching_contexts_sha256": "94e2e3c55e25f785507daf090630a7ead9c26eedb2ffdd7e3a28ebac8b33cf10",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "6fc87c84a723b05a0a3d7dce87083d25d23b1558e8806ff1cc7952bb9c5c9779"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PySide6/Qt6Widgets.dll",
+    "rule": "bare_11_digit_id",
+    "count": 3,
+    "matching_contexts_sha256": "d3a79d6ab7efb98c7767bc1f687178899a6596507e038437f9b62a9c12eacb8a",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "ff0df9e2e6827e035f0731a4cedfc6333f4602bca00775e56346f27032406b74"
+  },
+  {
+    "member": "XiyuanStudio/_internal/PySide6/opengl32sw.dll",
+    "rule": "bare_11_digit_id",
+    "count": 2,
+    "matching_contexts_sha256": "e6d1ca9b80280f9f3a0037db9b920271e42a04f77de72983bb47356cf62a9ccd",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "34b444c016289b560662ff896deceb7f4b2c0723aed3d319ae167c9186ce42b3"
+  },
+  {
+    "member": "XiyuanStudio/_internal/certifi/cacert.pem",
+    "rule": "bare_11_digit_id",
+    "count": 2,
+    "matching_contexts_sha256": "3f22e5bf4205b46e32ea20e286cccd4dacfc373ec2c5d41e1620ec6c3577e763",
+    "reason": "public CA subject/issuer organization identifier",
+    "member_sha256": "9cc2a774b5198dcff14d9be1e66091f538975d867ce029a96bce15a55dfd730f"
+  },
+  {
+    "member": "XiyuanStudio/_internal/cv2/opencv_videoio_ffmpeg500_64.dll",
+    "rule": "bare_11_digit_id",
+    "count": 78,
+    "matching_contexts_sha256": "280e390848d431ec5b238a7f2c481f0b5f6c66cb2fe0be8bf32485dcf7cf15da",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "7aabff029d1fa47cf56ede4dbbe05dc62da3208f07cd16471d4c966a33f9aa31"
+  },
+  {
+    "member": "XiyuanStudio/_internal/cv2/opencv_videoio_ffmpeg500_64.dll",
+    "rule": "cn_mobile",
+    "count": 1,
+    "matching_contexts_sha256": "23b1b270585a6004ea4489275f5cc83ed9ba0f69b4aaa0e70c45030edebbcb74",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "7aabff029d1fa47cf56ede4dbbe05dc62da3208f07cd16471d4c966a33f9aa31"
+  },
+  {
+    "member": "XiyuanStudio/_internal/python312.dll",
+    "rule": "bare_11_digit_id",
+    "count": 5,
+    "matching_contexts_sha256": "5f8b72174a3eee637996a684b776b8a5eb4af4646fd85c45aa1f0ac427f60258",
+    "reason": "digit runs in native lookup tables, numeric format templates or codec data",
+    "member_sha256": "9a0e3435aaa680d868150f87ab3e388ad2eebc22f87e036155c7b4eda8cd2120"
+  },
+  {
+    "member": "XiyuanStudio/_internal/scipy/optimize/_highspy/_core.cp312-win_amd64.pyd",
+    "rule": "provider_key",
+    "count": 1,
+    "matching_contexts_sha256": "dac2f2b30f6f534360887c43a0c3374a1576a099cdd5843e34d1fbc9c94a985e",
+    "reason": "mangled native HiGHS optimization symbol",
+    "member_sha256": "e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1"
+  }
+]

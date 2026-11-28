@@ -1,0 +1,639 @@
+{
+  "benchmark": "order15-hdr-exposure",
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "protocol": {
+    "processing": "OpenCV CPU, 4 threads. Feather and Order 1 use production functions; HDR uses the production pair wrapper; wall time for each fusion independently including its own seam search, excluding I/O, diagnostics, and registration.",
+    "resolution": "Native canvas size unless longest edge exceeds 1800; shared INTER_AREA resampling, exact acquisition masks; no real-camera exposures are modified.",
+    "metrics_region": "Registration overlap by default. Local windows erode the overlap footprint; ssim_union and mae_union additionally score all acquired pixels.",
+    "seam_delta_e76": "Mean distance between 5x5 mean CIE Lab samples across cut edges centered inside overlap. Centers 9 pixels apart in x or y, opposite owners, both windows on valid support; line identical for all three methods. Includes real scene gradients.",
+    "support_boundary_delta_e76": "Same 9-pixel probes across overlap / single-camera boundaries, independent of graph-cut location. Detects jumps caused by a donor disappearing at its support edge.",
+    "white_balance": "Per-scene diagnostic on up to 32000 paired overlap pixels sampled at fixed sorted-index ranks, all six RAW channel codes in [8,248]. Median paired CIE76 before and after white balance. Excluded from timings.",
+    "clipping": "8-bit OpenCV BGR→GRAY (Rec.601): percentage of overlap luma >248 (highlight) or <8 (black).",
+    "contrast_rms": "Mean of 9x9 population standard deviation of 8-bit luma over valid interior windows.",
+    "detail_entropy_bits": "Pixel-count weighted mean of local 256-bin luma Shannon entropy in fixed 32x32 blocks with ≥80% overlap support; luma_entropy_bits is global overlap entropy.",
+    "truth": "Original unmodified clean JPG crop, not either exposure. Standard 11x11 sigma=1.5 SSIM averaged over BGR channels and valid window centers; MAE over BGR code values. No fitting to references, no metric for unlabelled real pairs."
+  },
+  "sources": {
+    "openpano-example-data-cmu0-ca577bf1": {
+      "native_wh": [
+        1785,
+        1087
+      ],
+      "sha256": {
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/02_warped_a.png": "d2713723b4391b443269512440d5e09cb800cafec6c2a590f854b4caec01e833",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/03_warped_b.png": "4870d72039df47f57fd699988eac0c3b532d10da4ae14eaa66375e3538f3fd0e",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/mask_a.png": "aa1b1c5d6b79d16bf049ee554cc6e23a7a90b440865c6ccab976b442d874ab2d",
+        "outputs/midterm-survey/openpano-example-data-cmu0-ca577bf1/mask_b.png": "5314eabc26cb9c31b1899d5723f23c5711805021cef7dc4576832620a6d4ed2e"
+      },
+      "geometry": "archived registered BGR + explicit valid masks",
+      "loupe_xywh": [
+        672,
+        504,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 8.200784683227539,
+        "aligned_delta_e76_median": 7.297318935394287
+      },
+      "input_a": {
+        "highlight_pct": 0.0026836140962929527,
+        "black_pct": 9.07708071579307
+      },
+      "input_b": {
+        "highlight_pct": 0.00012198245892240695,
+        "black_pct": 1.3809634174605692
+      }
+    },
+    "ges-apap-01-garden-b6f9916a": {
+      "native_wh": [
+        6054,
+        3375
+      ],
+      "sha256": {
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/02_warped_a.png": "316d863ef0594a3c6491669c7708e9357c6a919803edcdffe9a31063e808cdb3",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/03_warped_b.png": "693958ca00067577bc91923484abe00d6aec1c0a22636a25b38e0ad7692d30c2",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/mask_a.png": "c86e8024b88f6555265d3e126ce7d72c08724381525b40b5d3c00ba7084b89d4",
+        "outputs/midterm-survey/ges-apap-01-garden-b6f9916a/mask_b.png": "0a4e3dd002a571e60ff0b2651f8f7c3c9c4265a20980fe25eb8b4a68dec4dfae"
+      },
+      "geometry": "archived registered BGR + explicit valid masks",
+      "loupe_xywh": [
+        864,
+        360,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 12.195768356323242,
+        "aligned_delta_e76_median": 5.023993015289307
+      },
+      "input_a": {
+        "highlight_pct": 0.0,
+        "black_pct": 7.45480161671634
+      },
+      "input_b": {
+        "highlight_pct": 0.0018830876474586022,
+        "black_pct": 1.3092594843421264
+      }
+    },
+    "ges-cave-01-atrium-bad372c8": {
+      "native_wh": [
+        802,
+        508
+      ],
+      "sha256": {
+        "outputs/midterm-survey/ges-cave-01-atrium-bad372c8/02_warped_a.png": "889edd4e210c3651515d403305a2eae12be58c1aaec549978e7ebfeb9a732a09",
+        "outputs/midterm-survey/ges-cave-01-atrium-bad372c8/03_warped_b.png": "401e12857b45a58662f98da1abcbaa4ec0e2bbd30cff700d0e211465730346d9",
+        "outputs/midterm-survey/ges-cave-01-atrium-bad372c8/mask_a.png": "5301a5d96e3864a6df56ae49dc53e9b145ca3f47b944c769653780a4c3cd1cf6",
+        "outputs/midterm-survey/ges-cave-01-atrium-bad372c8/mask_b.png": "bd56adfc1d9547ace617bed1d0fb09b32c2312a16649f7552fbff0bfaf0ed10e"
+      },
+      "geometry": "archived registered BGR + explicit valid masks",
+      "loupe_xywh": [
+        192,
+        36,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 4.840326309204102,
+        "aligned_delta_e76_median": 2.4416890144348145
+      },
+      "input_a": {
+        "highlight_pct": 0.04333607348368419,
+        "black_pct": 0.0008935272883233854
+      },
+      "input_b": {
+        "highlight_pct": 0.010722327459880625,
+        "black_pct": 0.0
+      }
+    },
+    "brick_wall_003": {
+      "sha256": {
+        "data/neural-validation/sources/brick_wall_003.jpg": "cb691df78201bd292c1004a796b76ef8ee9895548fb545a4a4d6d77903eeec01"
+      },
+      "crop_xywh": [
+        0,
+        192,
+        1024,
+        640
+      ],
+      "native_wh": [
+        1024,
+        1024
+      ],
+      "geometry": "integer crop; 54% overlap; pad=12",
+      "truth": "unmodified BGR crop before either independent exposure transform",
+      "loupe_xywh": [
+        336,
+        180,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 60.97243881225586,
+        "aligned_delta_e76_median": 0.7251977920532227
+      },
+      "input_a": {
+        "highlight_pct": 40.163031193490056,
+        "black_pct": 0.0
+      },
+      "input_b": {
+        "highlight_pct": 0.0,
+        "black_pct": 0.0
+      }
+    },
+    "dark_wooden_planks": {
+      "sha256": {
+        "data/neural-validation/sources/dark_wooden_planks.jpg": "e8216baa6b2d701b5523fcb904d45570acf7b96d160ef815e96e2dbfa82bdd9b"
+      },
+      "crop_xywh": [
+        0,
+        192,
+        1024,
+        640
+      ],
+      "native_wh": [
+        1024,
+        1024
+      ],
+      "geometry": "integer crop; 54% overlap; pad=12",
+      "truth": "unmodified BGR crop before either independent exposure transform",
+      "loupe_xywh": [
+        432,
+        360,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 34.88916015625,
+        "aligned_delta_e76_median": 5.201302528381348
+      },
+      "input_a": {
+        "highlight_pct": 15.125452079566005,
+        "black_pct": 0.0
+      },
+      "input_b": {
+        "highlight_pct": 0.0,
+        "black_pct": 17.53023282097649
+      }
+    },
+    "fine_grained_wood": {
+      "sha256": {
+        "data/neural-validation/sources/fine_grained_wood.jpg": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c"
+      },
+      "crop_xywh": [
+        0,
+        192,
+        1024,
+        640
+      ],
+      "native_wh": [
+        1024,
+        1024
+      ],
+      "geometry": "integer crop; 54% overlap; pad=12",
+      "truth": "unmodified BGR crop before either independent exposure transform",
+      "loupe_xywh": [
+        528,
+        288,
+        240,
+        108
+      ],
+      "white_balance": {
+        "sample_count": 32000,
+        "raw_delta_e76_median": 25.400615692138672,
+        "aligned_delta_e76_median": 1.6319026947021484
+      },
+      "input_a": {
+        "highlight_pct": 0.0002825497287522604,
+        "black_pct": 0.0
+      },
+      "input_b": {
+        "highlight_pct": 0.0,
+        "black_pct": 0.011867088607594936
+      }
+    }
+  },
+  "rows": [
+    {
+      "scene": "openpano-example-data-cmu0-ca577bf1",
+      "kind": "real",
+      "method": "feather",
+      "width": 1785,
+      "height": 1087,
+      "valid_px": 1632334,
+      "overlap_px": 819790,
+      "seconds": 0.10390439996263012,
+      "seam_delta_e76": 1.8874808549880981,
+      "support_boundary_delta_e76": 5.169100761413574,
+      "cross_seam_probes": 1844,
+      "highlight_pct": 0.00012198245892240695,
+      "black_pct": 2.5543126898352018,
+      "contrast_rms": 10.023018836975098,
+      "detail_entropy_bits": 4.585316881492509,
+      "luma_entropy_bits": 7.515748469190381,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "openpano-example-data-cmu0-ca577bf1",
+      "kind": "real",
+      "method": "order1",
+      "width": 1785,
+      "height": 1087,
+      "valid_px": 1632334,
+      "overlap_px": 819790,
+      "seconds": 0.4192798000294715,
+      "seam_delta_e76": 2.552863121032715,
+      "support_boundary_delta_e76": 5.336043834686279,
+      "cross_seam_probes": 1844,
+      "highlight_pct": 0.0026836140962929527,
+      "black_pct": 8.172702765342343,
+      "contrast_rms": 12.436795234680176,
+      "detail_entropy_bits": 4.713983406873784,
+      "luma_entropy_bits": 7.451498597755778,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "openpano-example-data-cmu0-ca577bf1",
+      "kind": "real",
+      "method": "hdr",
+      "width": 1785,
+      "height": 1087,
+      "valid_px": 1632334,
+      "overlap_px": 819790,
+      "seconds": 1.7223767999676056,
+      "seam_delta_e76": 2.1075100898742676,
+      "support_boundary_delta_e76": 5.3497538566589355,
+      "cross_seam_probes": 1844,
+      "highlight_pct": 0.011954280974395881,
+      "black_pct": 3.2759609168201616,
+      "contrast_rms": 13.11531925201416,
+      "detail_entropy_bits": 4.772287917016639,
+      "luma_entropy_bits": 7.5378643345709335,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-apap-01-garden-b6f9916a",
+      "kind": "real",
+      "method": "feather",
+      "width": 1800,
+      "height": 1003,
+      "valid_px": 1523665,
+      "overlap_px": 584147,
+      "seconds": 0.11795709998114035,
+      "seam_delta_e76": 1.8666410446166992,
+      "support_boundary_delta_e76": 7.110072135925293,
+      "cross_seam_probes": 2181,
+      "highlight_pct": 0.0,
+      "black_pct": 2.54131237513845,
+      "contrast_rms": 15.837185859680176,
+      "detail_entropy_bits": 5.235483834339553,
+      "luma_entropy_bits": 7.5751176230199135,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-apap-01-garden-b6f9916a",
+      "kind": "real",
+      "method": "order1",
+      "width": 1800,
+      "height": 1003,
+      "valid_px": 1523665,
+      "overlap_px": 584147,
+      "seconds": 0.27624909998849034,
+      "seam_delta_e76": 3.092048406600952,
+      "support_boundary_delta_e76": 7.004234790802002,
+      "cross_seam_probes": 2181,
+      "highlight_pct": 0.001027138716795601,
+      "black_pct": 1.6302403333407516,
+      "contrast_rms": 18.777822494506836,
+      "detail_entropy_bits": 5.44101473312058,
+      "luma_entropy_bits": 7.668154715490449,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-apap-01-garden-b6f9916a",
+      "kind": "real",
+      "method": "hdr",
+      "width": 1800,
+      "height": 1003,
+      "valid_px": 1523665,
+      "overlap_px": 584147,
+      "seconds": 1.6375347999855876,
+      "seam_delta_e76": 2.1086907386779785,
+      "support_boundary_delta_e76": 6.39503812789917,
+      "cross_seam_probes": 2181,
+      "highlight_pct": 0.0008559489306630009,
+      "black_pct": 2.475233117691266,
+      "contrast_rms": 17.9188175201416,
+      "detail_entropy_bits": 5.28327355986297,
+      "luma_entropy_bits": 7.5067864278192395,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-cave-01-atrium-bad372c8",
+      "kind": "real",
+      "method": "feather",
+      "width": 802,
+      "height": 508,
+      "valid_px": 395982,
+      "overlap_px": 223832,
+      "seconds": 0.021335599943995476,
+      "seam_delta_e76": 5.503371715545654,
+      "support_boundary_delta_e76": 6.08461856842041,
+      "cross_seam_probes": 1000,
+      "highlight_pct": 0.013402909324850783,
+      "black_pct": 0.0,
+      "contrast_rms": 13.62114429473877,
+      "detail_entropy_bits": 5.44420379993909,
+      "luma_entropy_bits": 7.294467520174757,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-cave-01-atrium-bad372c8",
+      "kind": "real",
+      "method": "order1",
+      "width": 802,
+      "height": 508,
+      "valid_px": 395982,
+      "overlap_px": 223832,
+      "seconds": 0.19033790001412854,
+      "seam_delta_e76": 5.69672155380249,
+      "support_boundary_delta_e76": 6.110254287719727,
+      "cross_seam_probes": 1000,
+      "highlight_pct": 0.04333607348368419,
+      "black_pct": 0.0008935272883233854,
+      "contrast_rms": 15.705697059631348,
+      "detail_entropy_bits": 5.5147989916193785,
+      "luma_entropy_bits": 7.3743648472168895,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "ges-cave-01-atrium-bad372c8",
+      "kind": "real",
+      "method": "hdr",
+      "width": 802,
+      "height": 508,
+      "valid_px": 395982,
+      "overlap_px": 223832,
+      "seconds": 0.5103919000248425,
+      "seam_delta_e76": 5.7378740310668945,
+      "support_boundary_delta_e76": 6.23828125,
+      "cross_seam_probes": 1000,
+      "highlight_pct": 0.02725258229386325,
+      "black_pct": 0.0008935272883233854,
+      "contrast_rms": 16.39816665649414,
+      "detail_entropy_bits": 5.536946787583464,
+      "luma_entropy_bits": 7.360203777752227,
+      "ssim": null,
+      "mae": null,
+      "ssim_union": null,
+      "mae_union": null,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "brick_wall_003",
+      "kind": "controlled",
+      "method": "feather",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.03412730002310127,
+      "seam_delta_e76": 7.4361395835876465,
+      "support_boundary_delta_e76": 6.40964412689209,
+      "cross_seam_probes": 646,
+      "highlight_pct": 0.27011754068716093,
+      "black_pct": 0.0,
+      "contrast_rms": 15.749646186828613,
+      "detail_entropy_bits": 5.949934934104566,
+      "luma_entropy_bits": 7.171357598797038,
+      "ssim": 0.9259838461875916,
+      "mae": 26.107429174201325,
+      "ssim_union": 0.8301548361778259,
+      "mae_union": 51.484503173828124,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "brick_wall_003",
+      "kind": "controlled",
+      "method": "order1",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.13368000002810732,
+      "seam_delta_e76": 17.985986709594727,
+      "support_boundary_delta_e76": 12.59251594543457,
+      "cross_seam_probes": 646,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0,
+      "contrast_rms": 10.568998336791992,
+      "detail_entropy_bits": 5.638325916946906,
+      "luma_entropy_bits": 6.140270222178275,
+      "ssim": 0.6999760866165161,
+      "mae": 63.14910431735986,
+      "ssim_union": 0.7077621221542358,
+      "mae_union": 71.488454691569,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "brick_wall_003",
+      "kind": "controlled",
+      "method": "hdr",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.6339165999670513,
+      "seam_delta_e76": 4.817427635192871,
+      "support_boundary_delta_e76": 4.848917484283447,
+      "cross_seam_probes": 646,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0,
+      "contrast_rms": 16.232213973999023,
+      "detail_entropy_bits": 6.181492704636593,
+      "luma_entropy_bits": 6.488409745203096,
+      "ssim": 0.9748430848121643,
+      "mae": 1.8184099984930682,
+      "ssim_union": 0.9613044261932373,
+      "mae_union": 2.322071329752604,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "dark_wooden_planks",
+      "kind": "controlled",
+      "method": "feather",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.03228610003134236,
+      "seam_delta_e76": 2.1113202571868896,
+      "support_boundary_delta_e76": 2.470258951187134,
+      "cross_seam_probes": 772,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0285375226039783,
+      "contrast_rms": 6.808196544647217,
+      "detail_entropy_bits": 4.913886857145433,
+      "luma_entropy_bits": 7.3199569146338614,
+      "ssim": 0.84405118227005,
+      "mae": 40.185501431585294,
+      "ssim_union": 0.8862841725349426,
+      "mae_union": 30.9293696085612,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "dark_wooden_planks",
+      "kind": "controlled",
+      "method": "order1",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.2562540000071749,
+      "seam_delta_e76": 10.311908721923828,
+      "support_boundary_delta_e76": 2.3521289825439453,
+      "cross_seam_probes": 772,
+      "highlight_pct": 15.1248869801085,
+      "black_pct": 0.596745027124774,
+      "contrast_rms": 8.52312183380127,
+      "detail_entropy_bits": 4.910645458638894,
+      "luma_entropy_bits": 7.555242454046466,
+      "ssim": 0.6716395616531372,
+      "mae": 80.4378032700422,
+      "ssim_union": 0.7939029335975647,
+      "mae_union": 52.66718495686849,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "dark_wooden_planks",
+      "kind": "controlled",
+      "method": "hdr",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.75363659998402,
+      "seam_delta_e76": 2.092682123184204,
+      "support_boundary_delta_e76": 2.5341010093688965,
+      "cross_seam_probes": 772,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0002825497287522604,
+      "contrast_rms": 7.617860794067383,
+      "detail_entropy_bits": 5.061669575134685,
+      "luma_entropy_bits": 6.579774213882715,
+      "ssim": 0.916413426399231,
+      "mae": 20.620776823387583,
+      "ssim_union": 0.9226493835449219,
+      "mae_union": 20.138814798990886,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "fine_grained_wood",
+      "kind": "controlled",
+      "method": "feather",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.039615699963178486,
+      "seam_delta_e76": 2.2084646224975586,
+      "support_boundary_delta_e76": 3.281292200088501,
+      "cross_seam_probes": 706,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0005650994575045208,
+      "contrast_rms": 5.2541913986206055,
+      "detail_entropy_bits": 4.632613478664693,
+      "luma_entropy_bits": 5.598965881162097,
+      "ssim": 0.9533032178878784,
+      "mae": 10.00496251506932,
+      "ssim_union": 0.8008766174316406,
+      "mae_union": 18.504719543457032,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "fine_grained_wood",
+      "kind": "controlled",
+      "method": "order1",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.1773488000035286,
+      "seam_delta_e76": 7.047538757324219,
+      "support_boundary_delta_e76": 2.4004323482513428,
+      "cross_seam_probes": 706,
+      "highlight_pct": 0.0,
+      "black_pct": 0.011867088607594936,
+      "contrast_rms": 4.779338359832764,
+      "detail_entropy_bits": 4.356594349624719,
+      "luma_entropy_bits": 6.00325579438668,
+      "ssim": 0.6977527141571045,
+      "mae": 28.035826363773356,
+      "ssim_union": 0.6637272834777832,
+      "mae_union": 28.2420903523763,
+      "outside_nonzero": 0
+    },
+    {
+      "scene": "fine_grained_wood",
+      "kind": "controlled",
+      "method": "hdr",
+      "width": 1048,
+      "height": 664,
+      "valid_px": 655360,
+      "overlap_px": 353920,
+      "seconds": 0.6875341000268236,
+      "seam_delta_e76": 2.392650842666626,
+      "support_boundary_delta_e76": 2.713571310043335,
+      "cross_seam_probes": 706,
+      "highlight_pct": 0.0,
+      "black_pct": 0.0,
+      "contrast_rms": 5.717226982116699,
+      "detail_entropy_bits": 4.71234561415714,
+      "luma_entropy_bits": 5.197947899726315,
+      "ssim": 0.9765193462371826,
+      "mae": 3.7286806811332127,
+      "ssim_union": 0.9050512909889221,
+      "mae_union": 8.531176249186197,
+      "outside_nonzero": 0
+    }
+  ]
+}

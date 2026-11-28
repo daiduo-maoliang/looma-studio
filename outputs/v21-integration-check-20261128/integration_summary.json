@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "verified_at_utc": "2026-11-28T09:43:22+00:00",
+  "status": "passed",
+  "version": "2.1.0",
+  "integration_branch": "feat/v21-integration",
+  "baseline_commit": "25e82e451cd1a18903c889b0a537192da7a88ca8",
+  "tested_commit": "c4024e4cd3ff9ad3b45ecf8cc5df2bf9424c929b",
+  "merges": [
+    {
+      "branch": "feat/order13-dynamic-parallax",
+      "feature_commit": "44bca7d86f81676c5e529dd6bba2c95078d09047",
+      "merge_commit": "3dce3cf4efca5be2f877c6c96bcdf9d4e530e012",
+      "experiment_tree": "19cdc205fa90bfe2a72af429d292483bbced5dc8"
+    },
+    {
+      "branch": "feat/order14-video-pano",
+      "feature_commit": "2af79ac30b766f4156811f003f724d0ea38dc5b7",
+      "merge_commit": "3c04344a645cf48756340f375ed16addece3302e",
+      "experiment_tree": "17e54e3319ca56931c7392096bd2d4c01bec273f"
+    },
+    {
+      "branch": "feat/order15-hdr-exposure",
+      "feature_commit": "88453f53a2bf03673b4c3a91d75c75f8b71517ee",
+      "merge_commit": "c4024e4cd3ff9ad3b45ecf8cc5df2bf9424c929b",
+      "experiment_tree": "2a4bef22ee03c533c396065a49eae24d21e448b7"
+    }
+  ],
+  "environment": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "opencv": "5.0.0",
+    "QT_QPA_PLATFORM": "offscreen",
+    "OPENCV_OPENCL_RUNTIME": "disabled"
+  },
+  "pytest": {
+    "command": "python -m pytest -q",
+    "collected": 378,
+    "passed": 378,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 65.655,
+    "passed_by_suite": {
+      "order_13": 25,
+      "order_14": 9,
+      "order_15": 15,
+      "v21_integration": 13,
+      "baseline": 316
+    }
+  },
+  "studio_self_check": {
+    "module_command": "python -m xiyuan_mvp.studio_self_check",
+    "gui_command": "python -m xiyuan_mvp.gui --self-check",
+    "module_status": "passed",
+    "gui_status": "passed",
+    "qt_platform": "offscreen",
+    "workspaces": [
+      "pair",
+      "multi",
+      "batch",
+      "video"
+    ],
+    "quad_views": 4,
+    "network_guard": true,
+    "shortcuts": [
+      "Ctrl+Z",
+      "Ctrl+Y"
+    ],
+    "inliers": 115,
+    "registration": "apap",
+    "seam_pixels": 818,
+    "bands": 5,
+    "valid_pixels_modified_by_outpaint": 0,
+    "remaining_black_pixels": 0
+  },
+  "cross_feature_checks": {
+    "test_file": "tests/test_v21_integration.py",
+    "passed": 13,
+    "video_hdr": {
+      "synthetic": true,
+      "frame_count": 66,
+      "selected_indices": [
+        0,
+        23,
+        45,
+        65
+      ],
+      "panorama_wh": [
+        710,
+        180
+      ],
+      "bands": 4,
+      "fusion": "hdr_exposure_fusion",
+      "overlap_exposure_dn_before_global_balance": 24.489709840654612,
+      "overlap_exposure_dn_after_global_balance": 0.11468561584840681
+    }
+  },
+  "module_import_smoke": {
+    "xiyuan_mvp.config": "passed",
+    "xiyuan_mvp.registration": "passed",
+    "xiyuan_mvp.pipeline": "passed",
+    "xiyuan_mvp.cli": "passed",
+    "xiyuan_mvp.gui": "passed",
+    "xiyuan_mvp.studio_actions": "passed",
+    "xiyuan_mvp.studio_widgets": "passed",
+    "xiyuan_mvp.studio_self_check": "passed",
+    "xiyuan_mvp.optimal_seam": "passed",
+    "xiyuan_mvp.multiband": "passed",
+    "xiyuan_mvp.dynamic_ghost_cleaner": "passed",
+    "xiyuan_mvp.layered_parallax": "passed",
+    "xiyuan_mvp._video_keyframes": "passed",
+    "xiyuan_mvp.video_panorama": "passed",
+    "xiyuan_mvp.video_studio": "passed",
+    "xiyuan_mvp.multi_stitch": "passed",
+    "xiyuan_mvp.hdr_exposure_fusion": "passed",
+    "xiyuan_mvp.auto_seam_router": "passed",
+    "xiyuan_mvp.outpaint_borders": "passed",
+    "xiyuan_mvp.run_io": "passed"
+  },
+  "scope": {
+    "source_worktree_only": true,
+    "frozen_binary_rebuilt": false,
+    "real_paid_cloud_or_sdxl_inference": false
+  }
+}

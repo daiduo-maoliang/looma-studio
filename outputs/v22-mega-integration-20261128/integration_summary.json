@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "verified_at_utc": "2026-11-28T10:07:22+00:00",
+  "status": "passed",
+  "version": "2.2.0",
+  "integration_branch": "feat/v22-mega-integration",
+  "base_commit": "5f94488390356e0756e6d9590b264a2df25c6acc",
+  "tested_commit": "86e3faeb758da05147cc4b1aa4a02732fbb4f2e6",
+  "merges": [
+    {
+      "branch": "feat/order16-spherical-360",
+      "source_commit": "e4c5dbbc81fc9cbbe278073e95f06aa46326c567",
+      "merge_commit": "eb4134d349af6a29f3c62008b727fbee7d44f209"
+    },
+    {
+      "branch": "feat/order17-perf-superres",
+      "source_commit": "34aade9ed44e380d3a164f261a8c5acae1de73ca",
+      "merge_commit": "6c3f4b1810cd7098888a1d9cafdea8d234924bde"
+    },
+    {
+      "branch": "feat/order18-interactive-web-studio",
+      "source_commit": "edc01ddbe67a726f0b5e8fc0e40249d3530b018b",
+      "merge_commit": "81876dcefca576a7598b3c3041a6adc90786d4f3"
+    }
+  ],
+  "preservation": {
+    "experiment_trees_matching_sources": {
+      "outputs/order13-dynamic-parallax-20261128": "19cdc205fa90bfe2a72af429d292483bbced5dc8",
+      "outputs/order14-video-pano-20261128": "17e54e3319ca56931c7392096bd2d4c01bec273f",
+      "outputs/order15-hdr-exposure-20261128": "2a4bef22ee03c533c396065a49eae24d21e448b7",
+      "outputs/order16-spherical-360-20261128": "0435f70cd12f28df271812a866629bac4b0d0fa3",
+      "outputs/order17-perf-superres-20261128": "5bda6376d4add0a874d0cd5030713bb859aae144",
+      "outputs/order18-interactive-web-studio-20261128": "012b42b8d9ea70b57aad40b34870e8dc771cdb5e"
+    },
+    "checks": {
+      "feat/v21-integration": {
+        "missing_paths": 0,
+        "missing_test_definitions": 0,
+        "missing_literal_cli_flags": 0,
+        "changed_original_default_values": 0
+      },
+      "feat/order16-spherical-360": {
+        "missing_paths": 0,
+        "missing_test_definitions": 0,
+        "missing_literal_cli_flags": 0,
+        "changed_original_default_values": 0
+      },
+      "feat/order17-perf-superres": {
+        "missing_paths": 0,
+        "missing_test_definitions": 0,
+        "missing_literal_cli_flags": 0,
+        "changed_original_default_values": 0
+      },
+      "feat/order18-interactive-web-studio": {
+        "missing_paths": 0,
+        "missing_test_definitions": 0,
+        "missing_literal_cli_flags": 0,
+        "changed_original_default_values": 0
+      }
+    }
+  },
+  "environment": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "opencv": "5.0.0",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "QT_QPA_PLATFORM": "offscreen",
+    "OPENCV_OPENCL_RUNTIME": "disabled",
+    "pythonpath": "worktree root"
+  },
+  "pytest": {
+    "command": "python -m pytest -q --junitxml=.work/v22/pytest_final.xml",
+    "collected": 491,
+    "passed": 491,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 95.067,
+    "new_suites": {
+      "test_v22_mega_integration": 11,
+      "test_v22_hdr_tiles": 3
+    },
+    "includes_native_4096x8192_seam_and_blend": true
+  },
+  "integration_probes": {
+    "hdr_detail": {
+      "anchor_pixels": 54804,
+      "anchor_pixels_in_overlap": 27815,
+      "changed_anchor_pixels": 0,
+      "changed_warped_pixels": 31970,
+      "gain": 1.25,
+      "seam": "fast_hierarchical",
+      "blend": "tiled_multiband"
+    },
+    "video_hdr_perf": {
+      "synthetic_frames": 66,
+      "selected": 4,
+      "pano_wh": [
+        710,
+        180
+      ],
+      "method": "hdr_exposure_fusion",
+      "enabled": [
+        "detail_enhance_warped",
+        "fast_hierarchical_seam",
+        "tiled_multiband"
+      ]
+    }
+  },
+  "studio_self_check": {
+    "command": "python -m xiyuan_mvp.studio_self_check --output .work/v22/final-desktop.json",
+    "status": "passed",
+    "version": "2.2.0",
+    "qt_platform": "offscreen",
+    "workspaces": [
+      "pair",
+      "multi",
+      "batch",
+      "video"
+    ],
+    "quad_views": 4,
+    "network_guard": true,
+    "registration": "apap",
+    "inliers": 115,
+    "seam_pixels": 818,
+    "fusion": "optimal_multiband",
+    "bands": 5,
+    "valid_pixels_modified_by_outpaint": 0,
+    "remaining_black_pixels": 0
+  },
+  "web_studio": {
+    "command": "python -m xiyuan_mvp serve --host 127.0.0.1 --port 0",
+    "health_status": 200,
+    "health": {
+      "version": "2.2.0",
+      "active_sessions": 0,
+      "status": "ok",
+      "modules": {
+        "pipeline": true,
+        "dynamic_ghost_cleaner": true,
+        "layered_parallax": true,
+        "video_panorama": true,
+        "hdr_exposure_fusion": true,
+        "spherical_pano": true,
+        "perf_engine": true,
+        "seam_detail_enhancer": true,
+        "interactive_seam": true,
+        "project_io": true,
+        "web_studio": true
+      }
+    },
+    "browser_smoke": {
+      "browser": "QtWebEngine / offscreen",
+      "input": "built-in synthetic terrain demo",
+      "demo_stitched": true,
+      "avoid_compliance_display": "100.0%",
+      "recut_changed_seam": true,
+      "comparison_percent": 50,
+      "seam_overlay_hidden": true,
+      "saved_avoid_pixels": 826,
+      "exported_png_sha256": "3dc7b90af0cd7a843771b1352b9d9d9f1f3080ccb65601c1e6b1b4cdae2b220f",
+      "erased_boundary_restored": true,
+      "loaded_png_sha256": "3dc7b90af0cd7a843771b1352b9d9d9f1f3080ccb65601c1e6b1b4cdae2b220f"
+    }
+  },
+  "offline_viewer": {
+    "renderers": [
+      {
+        "renderer": "WebGL",
+        "external_requests": 0
+      },
+      {
+        "renderer": "Canvas 2D",
+        "external_requests": 0
+      }
+    ],
+    "chromium": "140.0.7339.225"
+  },
+  "packaging": {
+    "wheel": "xiyuan_stitch-2.2.0-py3-none-any.whl",
+    "version": "2.2.0",
+    "verified_resources": [
+      "xiyuan_mvp/__main__.py",
+      "xiyuan_mvp/default.yaml",
+      "xiyuan_mvp/spherical_viewer.html",
+      "xiyuan_mvp/web_studio.html"
+    ]
+  },
+  "scope_notes": [
+    "Opt-in offline source release; the historical frozen desktop bundle was not rebuilt.",
+    "The tile bound applies to pyramid intermediates, not all full-resolution images and HDR buffers.",
+    "Protected motion/layered ownership takes precedence over unconstrained fast seam search.",
+    "A .xiyuan archive stores a two-image edit, not a spherical pose graph.",
+    "No real paid cloud or SDXL job was needed."
+  ]
+}

@@ -22,6 +22,8 @@ from .studio_widgets import BatchPage, QuadCompare
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
+_SPHERE_FILTER = "Photo Sphere GPano JPEG — 仅限已投影的完整 2:1 等距柱状全景 (*.jpg *.jpeg)"
+
 try:
     from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
     from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPen, QPixmap, QKeySequence, QFont, QFontDatabase
@@ -381,12 +383,14 @@ class MainWindow(StudioActions, QMainWindow):
         self.image_b_path = None
         self.result = None
         self.worker = None
+        self.video_dialog = None
         self.output_root = Path(output_root or "outputs/gui")
         self.last_output = None
         self._closing = False
         self.history = new_history()
         self._restoring = False
         self._editor_mode = "pair"
+        self._photo_or_batch_workspace = "pair"
         self._documents = {}
         self._derived_cache = {}
         self.batch_summary = None
@@ -408,6 +412,7 @@ class MainWindow(StudioActions, QMainWindow):
             ("导入多图序列", self._choose_sequence),
             ("打开运行记录", self._open_run), ("导入配置", self._import_config),
             ("导出配置", self._export_config),
+            ("视频抽帧全景", lambda: self.open_video_panorama()),
         ):
             action = QAction(label, self)
             action.triggered.connect(handler)
@@ -442,7 +447,8 @@ class MainWindow(StudioActions, QMainWindow):
         self.work_mode = QComboBox()
         self.work_mode.setObjectName("workspaceSelector")
         self.work_mode.setAccessibleName("工作模式")
-        for label, key in (("单对精修", "pair"), ("多图宽幅全景 (3–8张)", "multi"), ("文件夹批量队列", "batch")):
+        for label, key in (("单对精修", "pair"), ("多图宽幅全景 (3–8张)", "multi"),
+                           ("文件夹批量队列", "batch"), ("视频扫拍全景", "video")):
             self.work_mode.addItem(label, key)
         mode_layout.addWidget(mode_label)
         mode_layout.addWidget(self.work_mode)
@@ -501,6 +507,9 @@ class MainWindow(StudioActions, QMainWindow):
         fusion_heading = QLabel("01  ·  输入与融合")
         fusion_heading.setObjectName("sectionHeading")
         controls.addWidget(fusion_heading)
+        self.geometry_group = QGroupBox("双图几何与运动避障")
+        geometry = QVBoxLayout(self.geometry_group)
+        controls.addWidget(self.geometry_group)
         self.fusion_mode = QComboBox()
         for label, value in (("最优避障切缝 + 多频段融合 (推荐)", "optimal_multiband"),
                              ("经典清晰融合 (0.5.1)", "adaptive_detail"), ("传统羽化", "feather"),
@@ -511,11 +520,44 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode = QComboBox()
         self.warp_mode.addItem("全局单应性 (Homography)", "homography")
         self.warp_mode.addItem("APAP 局部网格自适应 (大视差推荐)", "apap")
+        self.warp_mode.addItem("双平面分层对齐（近景 + 远景）", "layered_parallax")
         self.warp_mode.setAccessibleName("配准变形模式")
-        self.warp_mode.setToolTip("选择图片 B 的几何变形。APAP 在有可靠局部证据时校正视差，否则保留全局单应性。")
+        self.warp_mode.setObjectName("pairWarpMode")
+        self.warp_mode.setToolTip("APAP 或双平面模式在有可靠局部证据时校正视差，否则使用全局单应性。")
         self.warp_mode.currentIndexChanged.connect(self._warp_changed)
-        controls.addWidget(self.warp_mode)
-        controls.addWidget(self.fusion_mode)
+        geometry.addWidget(self.warp_mode)
+        self.auto_lens_undistort = QCheckBox("自动广角矫正")
+        self.extreme_matching = QCheckBox("极端夜景 / 大视角匹配")
+        for option, key, hint in (
+            (self.auto_lens_undistort, "auto_lens_undistort", "依据重叠区域估计径向畸变，证据不足时保留原图。"),
+            (self.extreme_matching, "extreme_matching", "为弱光、重雾或倾斜视角启用渐进式匹配。"),
+        ):
+            option.setObjectName(key)
+            option.setToolTip(hint)
+            option.toggled.connect(self._warp_changed)
+            geometry.addWidget(option)
+        self.motion_aware = QCheckBox("运动感知避障切缝")
+        self.motion_aware.setObjectName("pairMotionAwareSeam")
+        self.motion_aware.setToolTip("使切缝绕开移动人物，不自动删除任何人。")
+        self.motion_aware.toggled.connect(self._warp_changed)
+        geometry.addWidget(self.motion_aware)
+        color_group = QGroupBox("曝光与融合")
+        color = QVBoxLayout(color_group)
+        controls.addWidget(color_group)
+        color.addWidget(self.fusion_mode)
+        self.hdr_color_harmony = QCheckBox("大光比色彩与曝光融合（HDR）")
+        self.hdr_color_harmony.setObjectName("photoHdrColorHarmony")
+        self.hdr_color_harmony.setToolTip("由重叠区校正曝光与白平衡，配合多频段融合。视频工作区可独立调整。")
+        self.hdr_color_harmony.toggled.connect(self._fusion_changed)
+        color.addWidget(self.hdr_color_harmony)
+        retouch_group = QGroupBox("成片修整")
+        retouch = QVBoxLayout(retouch_group)
+        controls.addWidget(retouch_group)
+        self.clone_button = QPushButton("消除分身 · 选择目标掩膜…")
+        self.clone_button.setObjectName("eraseMaskedClone")
+        self.clone_button.setToolTip("导入全景同尺寸黑白 PNG：仅白色可编辑，黑色逐像素保留。")
+        self.clone_button.clicked.connect(self._apply_clone_tool)
+        retouch.addWidget(self.clone_button)
         self.outpaint_mode = QComboBox()
         self.outpaint_mode.setAccessibleName("一键去黑边（Outpainting）")
         for label, mode in (("关闭", "off"), ("极速本地", "fast_local"),
@@ -529,7 +571,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.outpaint_button.setToolTip("在当前成片上应用补边，保留 AI 修缝和可编辑蒙版；可撤销。")
         self.outpaint_button.clicked.connect(self._apply_border_tool)
         border_row.addWidget(self.outpaint_button)
-        controls.addLayout(border_row)
+        retouch.addLayout(border_row)
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
         self.run_button = QPushButton("开始配准")
@@ -698,6 +740,25 @@ class MainWindow(StudioActions, QMainWindow):
         export_heading = QLabel("04  ·  导出与分享")
         export_heading.setObjectName("sectionHeading")
         controls.addWidget(export_heading)
+        finishing = QFormLayout()
+        self.upright_mode, self.color_preset = QComboBox(), QComboBox()
+        for label, key in (("关闭", "off"), ("自动扶正", "auto_full"),
+                           ("仅水平", "level_only"), ("仅竖直", "vertical_only")):
+            self.upright_mode.addItem(label, key)
+        for label, key in (("自然", "natural"), ("青橙电影", "cinematic_teal_orange"),
+                           ("经典胶片", "classic_chrome"), ("建筑清晰", "architectural_crisp"),
+                           ("细腻黑白", "monochrome_fine")):
+            self.color_preset.addItem(label, key)
+        for widget, label in ((self.upright_mode, "建筑扶正"), (self.color_preset, "胶片色彩")):
+            finishing.addRow(label, widget)
+            widget.setAccessibleName(label)
+            widget.setToolTip("只作用于导出的成片副本，不修改底图、诊断图或蒙版。")
+            widget.currentIndexChanged.connect(lambda _: self._commit())
+        controls.addLayout(finishing)
+        self.external_export_button = QPushButton("导入独立成片并导出…")
+        self.external_export_button.setToolTip("导入二维拼图或完整等距柱状图；不替换当前编辑文档。")
+        self.external_export_button.clicked.connect(self._export_external)
+        controls.addWidget(self.external_export_button)
         self.save_button = QPushButton("导出当前查看的图片")
         self.save_button.setObjectName("secondaryAction")
         self.save_button.clicked.connect(self._save)
@@ -921,6 +982,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.auto_router.blockSignals(True)
         self.auto_router.setChecked(router.get("enabled", False))
         self.auto_router.blockSignals(False)
+        self.hdr_color_harmony.blockSignals(True)
+        self.hdr_color_harmony.setChecked(self.config.get("hdr_color_harmony", False))
+        self.hdr_color_harmony.blockSignals(False)
         self.router_policy.setCurrentIndex(max(0, self.router_policy.findData(router.get("policy", "hybrid_auto"))))
         self.defect_preview.setChecked(router.get("preview_overlay", False))
         self.multi_projection.blockSignals(True)
@@ -937,6 +1001,19 @@ class MainWindow(StudioActions, QMainWindow):
         self.warp_mode.blockSignals(True)
         self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
         self.warp_mode.blockSignals(False)
+        for key in ("auto_lens_undistort", "extreme_matching"):
+            option = getattr(self, key)
+            blocked = option.blockSignals(True)
+            option.setChecked(self.config["registration"].get(key, False))
+            option.blockSignals(blocked)
+        for key, default in (("upright_mode", "off"), ("color_preset", "natural")):
+            option = getattr(self, key)
+            blocked = option.blockSignals(True)
+            option.setCurrentIndex(option.findData(self.config.get("postprocess", {}).get(key, default)))
+            option.blockSignals(blocked)
+        self.motion_aware.blockSignals(True)
+        self.motion_aware.setChecked(self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False))
+        self.motion_aware.blockSignals(False)
         clear = self.config["clear_fusion"]
         fusion = clear.get("mode", "adaptive_detail") if clear["enabled"] else self.config["blend"].get("baseline", "feather")
         # A 0.5.x experiment can contain a custom fusion mode not in the four presentation presets.
@@ -944,7 +1021,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.fusion_mode.addItem(f"导入方案 · {fusion}", fusion)
         self.fusion_mode.blockSignals(True)
         self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband" if self.auto_router.isChecked() else fusion))
-        self.fusion_mode.setEnabled(not self.auto_router.isChecked())
+        self.fusion_mode.setEnabled(not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
         self.fusion_mode.blockSignals(False)
         self.repair_engine.blockSignals(True)
         self.protect_detail.setChecked(self.config.get('neural_alignment',{}).get('preserve_detail',True))
@@ -973,7 +1050,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.use_lcm.blockSignals(False)
         self._refresh_step_label()
         self.refinement.setChecked(self.config["refinement"]["enabled"])
-        self.refinement.setEnabled(fusion == "feather")
+        self.refinement.setEnabled(fusion == "feather" and not self.hdr_color_harmony.isChecked())
         self.ai_opacity.setValue(self.config["blend"]["ai_opacity"])
         self.ai_boundary_guard.setChecked(bool(self.config["blend"].get("ai_boundary_guard", False)))
         self._update_engine_controls()
@@ -1016,7 +1093,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.fusion_mode.setCurrentIndex(self.fusion_mode.findData("optimal_multiband"))
         if self.result is not None:
             self._sequence_reordered()
-        self.fusion_mode.setEnabled(not enabled)
+        self.fusion_mode.setEnabled(not (enabled or self.hdr_color_harmony.isChecked()))
         self._update_engine_controls()
 
     def _update_controlnet_mask_control(self):
@@ -1061,10 +1138,12 @@ class MainWindow(StudioActions, QMainWindow):
         if self.result is not None:
             self._sequence_reordered()
             self.status_label.setText("配准变形模式已更改，请点击「开始配准」重新计算。")
-            self._commit()
+        self._commit()
 
     def _fusion_changed(self):
-        allow_refinement = self.fusion_mode.currentData() == "feather"
+        hdr = self.hdr_color_harmony.isChecked()
+        self.fusion_mode.setEnabled(not (hdr or self.auto_router.isChecked()))
+        allow_refinement = self._editor_mode == "pair" and not hdr and self.fusion_mode.currentData() == "feather"
         if not allow_refinement:
             self.refinement.setChecked(False)
         self.refinement.setEnabled(allow_refinement)
@@ -1108,6 +1187,7 @@ class MainWindow(StudioActions, QMainWindow):
         )
 
     def _sync_config(self):
+        self.config["hdr_color_harmony"] = self.hdr_color_harmony.isChecked()
         self.config.setdefault("outpainting", {})["mode"] = self.outpaint_mode.currentData()
         self.config.setdefault("multi_stitch", {})["straighten"] = self.straighten.isChecked()
         self.config["auto_router"].update(enabled=self.auto_router.isChecked(),
@@ -1135,6 +1215,11 @@ class MainWindow(StudioActions, QMainWindow):
         self.config["mask"]["seam_width"] = self.seam_width.value()
         self.config["registration"]["method"] = self.registration_method.currentText()
         self.config["registration"]["warp_mode"] = self.warp_mode.currentData()
+        for key in ("auto_lens_undistort", "extreme_matching"):
+            self.config["registration"][key] = self._editor_mode == "pair" and getattr(self, key).isChecked()
+        self.config.setdefault("postprocess", {}).update(
+            upright_mode=self.upright_mode.currentData(), color_preset=self.color_preset.currentData())
+        self.config.setdefault("dynamic_ghost", {})["motion_aware_seam"] = self.motion_aware.isChecked()
         self.config["registration"]["cross_check"] = self.cross_check.isChecked()
         self.config["refinement"]["enabled"] = self.refinement.isChecked()
         fusion = self.fusion_mode.currentData()
@@ -1147,6 +1232,36 @@ class MainWindow(StudioActions, QMainWindow):
         self.config["blend"]["ai_boundary_guard"] = self.ai_boundary_guard.isChecked()
         validate_config(self.config)
         self.pipeline.config = self.config
+
+    def open_video_panorama(self, path=None, *, prompt=True):
+        """Open the isolated video workspace without replacing either photo document."""
+        if self._is_busy():
+            return None
+        if self.video_dialog is None:
+            from .video_studio import VideoPanoramaDialog
+            self._sync_config()
+            self.video_dialog = VideoPanoramaDialog(self, ImageView)
+            # Pair-only flags belong to the photo document, not to the dialog's private config.
+            self.video_dialog.config["registration"].update(auto_lens_undistort=False, extreme_matching=False)
+            self.video_dialog.finished.connect(self._video_dialog_finished)
+        if self.work_mode.currentData() != "video":
+            self._pick_mode("video")
+        dialog = self.video_dialog
+        if path is not None:
+            dialog.set_video(path)
+        dialog.show()
+        dialog.raise_()
+        if prompt and path is None and dialog.video_path is None:
+            dialog.choose_video()
+        return dialog
+
+    def _video_dialog_finished(self):
+        dialog, self.video_dialog = self.video_dialog, None
+        dialog.deleteLater()
+        if self.work_mode.currentData() == "video":
+            self._pick_mode(self._photo_or_batch_workspace)
+        if self._closing:
+            self.close()
 
     def _choose_image(self, slot):
         path, _ = QFileDialog.getOpenFileName(self, "选择图片", "", "图片 (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
@@ -1237,11 +1352,16 @@ class MainWindow(StudioActions, QMainWindow):
         self.redo_button.setEnabled(not busy and self.work_mode.currentData() != "batch" and self.history.can_redo)
         self.sequence_group.setVisible(multi)
         self.fusion_mode.setVisible(not multi)
-        self.warp_mode.setVisible(not multi)
+        self.hdr_color_harmony.setEnabled(not busy)
+        self.geometry_group.setVisible(not multi)
+        self.motion_aware.setEnabled(not busy)
+        self.auto_lens_undistort.setEnabled(not busy and not multi)
+        self.extreme_matching.setEnabled(not busy and not multi)
+        self.clone_button.setEnabled(not busy and self.result is not None)
         self.run_button.setText("生成全景" if multi else "开始配准")
         self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
         self.cross_check.setEnabled(not multi)
-        self.refinement.setEnabled(not multi and self.fusion_mode.currentData() == "feather")
+        self.refinement.setEnabled(not multi and not self.hdr_color_harmony.isChecked() and self.fusion_mode.currentData() == "feather")
         # RAFT-only workflows consume a pair of aligned source frames, not an N-frame ownership map.
         for engine in ("neural_alignment", "hybrid"):
             self.repair_engine.model().item(self.repair_engine.findData(engine)).setEnabled(not multi)
@@ -1252,9 +1372,12 @@ class MainWindow(StudioActions, QMainWindow):
         self.cancel_button.setEnabled(busy)
         self.save_button.setEnabled(not busy and self.result is not None)
         self.quick_export_button.setEnabled(not busy and self.result is not None)
+        self.upright_mode.setEnabled(not busy)
+        self.color_preset.setEnabled(not busy)
+        self.external_export_button.setEnabled(not busy)
         self.job_button.setEnabled(not busy and self.result is not None)
         self.settings_group.setEnabled(not busy)
-        self.fusion_mode.setEnabled(not busy and not self.auto_router.isChecked())
+        self.fusion_mode.setEnabled(not busy and not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
         self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
         self.outpaint_mode.setEnabled(not busy)
@@ -1386,7 +1509,9 @@ class MainWindow(StudioActions, QMainWindow):
         initial = result.repair_base_image if result.repair_base_image is not None else result.traditional_image
         self.initial_view.set_image(initial)
         self.mask_view.set_image(initial, result.mask.binary_mask if edited_mask is None else edited_mask, shared_pixmap=self.initial_view._image_item.pixmap())
-        self.tabs.setTabText(self.tabs.indexOf(self.final_view), "去黑边成片" if result.metrics.get("outpainting") else "AI 结果")
+        final_title = ("分身清理成片" if result.metrics.get("dynamic_clone") else
+                       "去黑边成片" if result.metrics.get("outpainting") else "AI 结果")
+        self.tabs.setTabText(self.tabs.indexOf(self.final_view), final_title)
         self.final_view.set_image(result.final_image if result.has_processed_output else None)
         self.tabs.setCurrentWidget(self.final_view if result.has_processed_output else self.initial_view)
         self.comparison_toggle.setEnabled(True)
@@ -1410,11 +1535,16 @@ class MainWindow(StudioActions, QMainWindow):
                 names = [self.sequence_list.item(i).text() + ("（基准）" if i == center else "") for i in order]
                 self.path_label.setText("全景从左至右：" + " → ".join(names))
             self.status_label.setText(self.status_label.text() + " · 已融合全景 · 可在接缝页微调局部蒙版")
+        elif result.metrics.get("warp_mode_requested") == "layered_parallax":
+            label = "双平面分层对齐" if result.metrics.get("warp_mode_applied") == "layered_parallax" else "双平面证据不足：已回退全局单应"
+            self.status_label.setText(self.status_label.text() + " · " + label)
         elif result.metrics.get("warp_mode_requested") == "apap":
             mode = ("APAP 局部配准" if result.metrics.get("warp_mode_applied") == "apap"
                     else "APAP 已回退：使用全局单应性")
             self.status_label.setText(self.status_label.text() + " · " + mode)
-        if result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
+        if result.metrics.get("hdr_color_harmony"):
+            self.status_label.setText(self.status_label.text() + " · HDR 曝光融合与白平衡对齐")
+        elif result.metrics.get("clear_fusion_method") == "optimal_multiband" and not result.metrics['use_ai']:
             self.status_label.setText(self.status_label.text() + " · 避障切缝 + 多频段融合")
         elif result.metrics.get('clear_fusion_enabled') and not result.metrics['use_ai']:
             selection=result.metrics.get('clear_selection')
@@ -1506,23 +1636,56 @@ class MainWindow(StudioActions, QMainWindow):
         self.status_label.setText("接缝编辑 · 橡皮擦除模式" if erase else "接缝编辑 · 画笔添加模式")
 
     def _save(self):
-        if self.quad_toggle.isChecked():
+        if self.quad_toggle.isChecked() or self.tabs.currentWidget() is self.final_view:
             self._save_result()
         else:
             self._export_image(self.tabs.currentWidget()._image)
 
     def _save_result(self):
         if self.result is not None:
-            self._export_image(self.result.final_image)
+            self._export_finished(self.result.final_image)
 
-    def _export_image(self, image):
+    def _export_external(self):
+        path, _ = QFileDialog.getOpenFileName(self, "选择独立成片", "", "图片 (*.png *.jpg *.jpeg *.tif *.tiff *.webp)")
+        if path:
+            try:
+                self._export_finished(read_image(path), source=Path(path))
+            except Exception as exc:
+                self._on_error(str(exc))
+
+    def _export_finished(self, image, *, source=None):
+        self._export_image(image, upright_mode=self.upright_mode.currentData(),
+                           color_preset=self.color_preset.currentData(), source=source)
+
+    def _export_image(self, image, *, upright_mode="off", color_preset="natural", source=None):
         if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result.png", "PNG (*.png);;JPEG (*.jpg)")
+        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result",
+                                                 "PNG (*.png);;JPEG (*.jpg);;" + _SPHERE_FILTER)
         if path:
             try:
-                write_image(path, image)
+                if not Path(path).suffix:
+                    path += ".jpg" if kind in ("JPEG (*.jpg)", _SPHERE_FILTER) else ".png"
+                if source is not None and Path(path).resolve() == source.resolve():
+                    raise ValueError("请为导出副本选择另一个文件；不会改写独立成片原件。")
+                if upright_mode != "off":
+                    if kind == _SPHERE_FILTER:
+                        raise ValueError("Photo Sphere 必须保留球面投影，请关闭平面建筑扶正。")
+                    from .upright_geometry import auto_upright_perspective
+                    image, report = auto_upright_perspective(image, mode=upright_mode)
+                    if not report["applied"]:
+                        self.log.appendPlainText("未改变几何：" + report["reason"])
+                if color_preset != "natural":
+                    from .pano_postprocess import apply_color_preset
+                    image = apply_color_preset(image, color_preset)
+                if kind == _SPHERE_FILTER:
+                    # Only the explicit sphere export is an assertion of projection;
+                    # a wide stitched canvas (even a 2:1 one) isn't necessarily 360°.
+                    from .pano_postprocess import export_photo_sphere
+                    export_photo_sphere(image, path)
+                else:
+                    write_image(path, image)
                 self.log.appendPlainText(f"已导出：{path}")
             except Exception as exc:
                 self._on_error(str(exc))
@@ -1633,7 +1796,11 @@ class MainWindow(StudioActions, QMainWindow):
             self._on_error(str(exc))
 
     def closeEvent(self, event):
-        if self._is_busy():
+        if self.video_dialog is not None and self.video_dialog.worker is not None:
+            self._closing = True
+            self.video_dialog.close()
+            event.ignore()
+        elif self._is_busy():
             self._closing = True
             self._cancel()
             event.ignore()
@@ -1641,7 +1808,13 @@ class MainWindow(StudioActions, QMainWindow):
             event.accept()
 
 
+XiyuanStudio = MainWindow
+
+
 def main():
+    if "--self-check" in sys.argv[1:]:
+        from .studio_self_check import main as self_check_main
+        return self_check_main([arg for arg in sys.argv[1:] if arg != "--self-check"])
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     window = MainWindow()

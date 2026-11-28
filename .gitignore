@@ -45,6 +45,7 @@ models/
 *.dll
 *.pyd
 *.zip
+/deliverables/v2.3.0/*.zip
 *.whl
 *.log
 *.db
@@ -203,3 +204,115 @@ blind_eval_results*.json
 !/outputs/order12-offline-sdxl-pro-20261128/figures/
 
 outputs/order12-offline-sdxl-pro-20261128/kaggle-out/*.zip
+# Order 13: native pixel evidence, reviewed masks, landmark splits and comparison plates.
+!/outputs/order13-dynamic-parallax-20261128/
+/outputs/order13-dynamic-parallax-20261128/*
+!/outputs/order13-dynamic-parallax-20261128/*.json
+!/outputs/order13-dynamic-parallax-20261128/*.csv
+!/outputs/order13-dynamic-parallax-20261128/*.png
+!/outputs/order13-dynamic-parallax-20261128/README.md
+!/outputs/order13-dynamic-parallax-20261128/pytest.log
+!/outputs/order13-dynamic-parallax-20261128/figures/
+!/outputs/order13-dynamic-parallax-20261128/cases/
+/outputs/order13-dynamic-parallax-20261128/cases/*/checkpoints/
+
+# Order 14: the HD clips and native plates can be regenerated from the recorded
+# Order 7 photos; track the benchmark, receipts, and four-scene review plates.
+!/outputs/order14-video-pano-20261128/
+/outputs/order14-video-pano-20261128/*
+!/outputs/order14-video-pano-20261128/eval_video_pano.py
+!/outputs/order14-video-pano-20261128/summary.csv
+!/outputs/order14-video-pano-20261128/summary.json
+!/outputs/order14-video-pano-20261128/video_pano_4_overview.png
+!/outputs/order14-video-pano-20261128/charts/
+!/outputs/order14-video-pano-20261128/fixtures/
+/outputs/order14-video-pano-20261128/fixtures/*/*
+!/outputs/order14-video-pano-20261128/fixtures/*/capture.json
+!/outputs/order14-video-pano-20261128/results/
+/outputs/order14-video-pano-20261128/results/*/*
+!/outputs/order14-video-pano-20261128/results/*/comparison.json
+!/outputs/order14-video-pano-20261128/results/*/video_run.json
+!/outputs/order14-video-pano-20261128/studio_video_preview.png
+!/outputs/order14-video-pano-20261128/pytest.log
+
+# Order 15: reproducible HDR evaluation and final comparison plates.
+!/outputs/order15-hdr-exposure-20261128/
+/outputs/order15-hdr-exposure-20261128/*
+!/outputs/order15-hdr-exposure-20261128/eval_hdr_exposure.py
+!/outputs/order15-hdr-exposure-20261128/summary.csv
+!/outputs/order15-hdr-exposure-20261128/summary.json
+!/outputs/order15-hdr-exposure-20261128/hdr_exposure_6_overview.png
+!/outputs/order15-hdr-exposure-20261128/charts/
+!/outputs/order15-hdr-exposure-20261128/pytest.log
+
+# Publish only the sanitized v2.1 integration receipt, not ephemeral test outputs.
+!/outputs/v21-integration-check-20261128/
+/outputs/v21-integration-check-20261128/*
+!/outputs/v21-integration-check-20261128/integration_summary.json
+
+# Order 16: deterministic driver + public derived panoramas; no input photos or caches.
+!/outputs/order16-spherical-360-20261128/
+
+# Release only Order 17 measurements and charts, not the source photos or scratch arrays.
+!/outputs/order17-perf-superres-20261128/
+/outputs/order17-perf-superres-20261128/*
+!/outputs/order17-perf-superres-20261128/perf_superres_report.json
+!/outputs/order17-perf-superres-20261128/perf_superres_metrics.csv
+!/outputs/order17-perf-superres-20261128/perf_8k_scaling.png
+!/outputs/order17-perf-superres-20261128/detail_enhancement_overview.png
+!/outputs/order17-perf-superres-20261128/pytest.txt
+
+# Order 18: publish the measured report, visual proof and portable sample only.
+!/outputs/order18-interactive-web-studio-20261128/
+/outputs/order18-interactive-web-studio-20261128/*
+!/outputs/order18-interactive-web-studio-20261128/web_studio_report.json
+!/outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png
+!/outputs/order18-interactive-web-studio-20261128/demo_project.xiyuan
+!/outputs/order18-interactive-web-studio-20261128/pytest.json
+!/outputs/order18-interactive-web-studio-20261128/browser_smoke.json
+
+# Only publish the sanitized integration receipt.
+!/outputs/v22-mega-integration-20261128/
+/outputs/v22-mega-integration-20261128/*
+!/outputs/v22-mega-integration-20261128/integration_summary.json
+# Order 20: measured tables and rendered plates; no temporary frames or source metadata.
+!/outputs/order20-lens-extreme-20261128/
+/outputs/order20-lens-extreme-20261128/*
+!/outputs/order20-lens-extreme-20261128/lens_extreme_report.json
+!/outputs/order20-lens-extreme-20261128/lens_extreme_metrics.csv
+!/outputs/order20-lens-extreme-20261128/lens_undistort_overview.png
+!/outputs/order20-lens-extreme-20261128/extreme_matching_overview.png
+!/outputs/order20-lens-extreme-20261128/pytest.json
+!/outputs/order20-lens-extreme-20261128/plumb_texture_check.json
+!/outputs/order20-lens-extreme-20261128/pre_guard_audit.json
+# Order 22: commit evaluation evidence, not transient experiment/test files.
+/.order22-tmp/
+!/outputs/order22-mosaic-2d-20261128/
+/outputs/order22-mosaic-2d-20261128/*
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_metrics.csv
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_report.json
+!/outputs/order22-mosaic-2d-20261128/mosaic_2d_overview.png
+!/outputs/order22-mosaic-2d-20261128/pytest.json
+!/outputs/order22-mosaic-2d-20261128/mosaics/
+
+# Order 23: replayable local evidence; exclude scratch rasters and test temp dirs.
+!data/order23/
+data/order23/*
+!data/order23/SOURCES.md
+!data/order23/urban_courtyard_3k.jpg
+!data/order23/kloofendal_1536.jpg
+!/outputs/order23-postprocess-upright-20261128/
+/outputs/order23-postprocess-upright-20261128/*
+!/outputs/order23-postprocess-upright-20261128/upright_and_eraser_overview.png
+!/outputs/order23-postprocess-upright-20261128/color_presets_gallery.png
+!/outputs/order23-postprocess-upright-20261128/demo_gpano_360.jpg
+!/outputs/order23-postprocess-upright-20261128/postprocess_report.json
+!/outputs/order23-postprocess-upright-20261128/pytest_summary.json
+!/outputs/order23-postprocess-upright-20261128/eraser/
+
+# v2.3 release: keep the independent measurements, not temporary build products.
+!/outputs/v23-ultimate-release-20261128/
+/outputs/v23-ultimate-release-20261128/*
+!/outputs/v23-ultimate-release-20261128/*.json
+!/outputs/v23-ultimate-release-20261128/SHA256SUMS.txt
+!/outputs/v23-ultimate-release-20261128/pytest.log

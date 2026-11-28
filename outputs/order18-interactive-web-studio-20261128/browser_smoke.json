@@ -1,0 +1,13 @@
+{
+  "browser": "QtWebEngine / offscreen",
+  "input": "built-in synthetic terrain demo",
+  "demo_stitched": true,
+  "avoid_compliance_display": "100.0%",
+  "recut_changed_seam": true,
+  "comparison_percent": 50,
+  "seam_overlay_hidden": true,
+  "saved_avoid_pixels": 826,
+  "exported_png_sha256": "3dc7b90af0cd7a843771b1352b9d9d9f1f3080ccb65601c1e6b1b4cdae2b220f",
+  "erased_boundary_restored": true,
+  "loaded_png_sha256": "3dc7b90af0cd7a843771b1352b9d9d9f1f3080ccb65601c1e6b1b4cdae2b220f"
+}

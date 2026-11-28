@@ -1,5 +1,26 @@
+mosaic_2d:                    # geometry used only with --mosaic-2d
+  model: auto
+postprocess:                  # applied on explicit finished-image export, not registration
+  upright_mode: "off"
+  color_preset: natural
+spherical_360:                # used only with --spherical-360
+  fov_deg: null               # estimate from matching unless calibrated
+  width: null                 # null uses the renderer default (2048 pixels)
+web_studio:                   # used only with the serve subcommand
+  host: 127.0.0.1
+  port: 8765
+
+# Enabling either kernel selects optimal ownership + Laplacian blending.
+perf_engine:
+  fast_hierarchical_seam: false
+  tiled_multiband: false
+  detail_enhance_warped: false
+
 registration:
   method: sift
+  # homography | apap | layered_parallax (two depth planes + ownership seam)
+  auto_lens_undistort: false  # rectify both camera frames before matching/rendering
+  extreme_matching: false    # replace SIFT, not an explicitly selected LoFTR
   # homography preserves the historical renderer. APAP changes geometry only.
   warp_mode: homography
   apap:
@@ -7,6 +28,11 @@ registration:
     grid_cols: 20
     sigma: 0      # native A pixels; zero selects an image-scaled bandwidth
     gamma: 0.005  # positive regularization toward the global homography
+  layered_parallax:
+    ransac_threshold: 3.0  # native A pixels; independent of the feature thumbnail
+    min_secondary: 12      # independent, clustered correspondences
+    grid_rows: 32
+    grid_cols: 32
   # Compared only when a second native B-to-A estimate is supplied.
   divergence_threshold_px: 3.0
   loftr_pretrained: outdoor
@@ -21,6 +47,18 @@ registration:
   min_inlier_ratio: 0.25
   min_overlap_ratio: 0.10
   seed: 2026
+dynamic_ghost:
+  motion_aware_seam: false     # Detect overlap motion; never automatically erase a person.
+  engine: fast_local           # fast_local | local_sdxl | cloud_gpt26 (explicit clone mask)
+  checkpoint_dir: null         # optional cache for interrupted clone edits
+
+# Use seam-guided exposure and white balance fusion (photo pairs, sequences and video).
+hdr_color_harmony: false
+video_panorama:
+  target_overlap: 0.57         # fraction of an adjacent keyframe retained, in [0.35, 0.80]
+  reject_blur: true
+  straighten: true
+  outpaint_mode: fast_local    # video default; photo outpainting stays off
 multi_stitch:
   # 3–8 unordered frames. These bounds apply before allocating a canvas.
   projection: auto             # auto | planar | cylindrical

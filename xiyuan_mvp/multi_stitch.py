@@ -11,13 +11,12 @@ from time import perf_counter
 import cv2
 import numpy as np
 
-from .config import load_config
+from .config import active_perf_flags, load_config
 from .errors import CancelledError, StitchError
 from .multi_geometry import _translate_columns, _wave_plan, build_geometry, straighten_panorama
 from .multi_input import read_sources
 from .multi_photometry import Patch, exposure_gains, feather_reference, gradient_residual, smooth_color_fields
-from .multiband import multiband_blend
-from .optimal_seam import optimal_seam
+from .clear_fusion import blend_registered_pair
 from .seam_mask import repair_mask_from_line
 from .types import RegistrationResult, StitchResult
 
@@ -80,10 +79,16 @@ def _coverage(patches, size):
     return count
 
 
-def _compose(patches, geometry, luts, levels, report, checkpoint):
+def _compose(patches, geometry, luts, levels, report, checkpoint, perf, *, hdr=False):
     """Keep source labels through every cut, including three-way junctions."""
     w,h = geometry.size
     composite = np.zeros((h,w,3),np.uint8)
+    # Keep *unadjusted* sensor codes for the current fine-detail donor.
+    # Scoring the blended panorama instead would mistake corrected whites
+    # for unclipped texture on the next join, e.g. at three-frame overlaps.
+    if hdr:
+        from .hdr_exposure_fusion import fuse_exposure_mertens_overlap
+        donor = np.zeros_like(composite)
     labels = np.zeros((h,w),np.uint8)
     occupied = np.zeros_like(labels)
     stable = geometry.traversal
@@ -101,6 +106,8 @@ def _compose(patches, geometry, luts, levels, report, checkpoint):
         base_roi = np.s_[p.y:p.bottom,p.x:p.right]
         if not nth:
             cv2.copyTo(fixed, p.mask, composite[base_roi])
+            if hdr:
+                cv2.copyTo(p.image, p.mask, donor[base_roi])
             labels[base_roi][p.mask!=0] = index+1
             occupied[base_roi] = p.mask
             continue
@@ -116,8 +123,36 @@ def _compose(patches, geometry, luts, levels, report, checkpoint):
         mb = np.zeros(ma.shape,np.uint8)
         new[here], mb[here] = fixed, p.mask
         del fixed
-        owns_a, owns_b, _ = optimal_seam(prev,new,ma,mb,bridge_motion=True)
-        prev[:] = multiband_blend(prev,new,ma,mb,owns_a,levels)
+        if hdr:
+            if perf.get("fast_hierarchical_seam"):
+                from .perf_engine import fast_hierarchical_optimal_seam
+                owns_a, owns_b, _ = fast_hierarchical_optimal_seam(prev, new, ma, mb)
+            else:
+                from .optimal_seam import optimal_seam
+                owns_a, owns_b, _ = optimal_seam(prev, new, ma, mb, bridge_motion=True)
+            # All frames already share the N-camera exposure/colour solve;
+            # repeated two-camera white balancing would introduce drift.
+            # Only complementary exposures may override the geometric cut.
+            raw_new = np.zeros_like(new)
+            raw_new[here] = p.image
+            blended, photo_a = fuse_exposure_mertens_overlap(
+                prev, new, ma, mb, owns_a, levels=levels,
+                exposure_sources=(donor[roi], raw_new), return_owner=True,
+                tiled=perf.get("tiled_multiband", False),
+            )
+            take_b = (mb != 0) & ((ma == 0) | ~photo_a)
+            if perf.get("detail_enhance_warped"):
+                from .seam_detail_enhancer import enhance_warped_overlap_detail
+                blended = enhance_warped_overlap_detail(
+                    blended, (ma != 0) & ~take_b, take_b, (ma != 0) & (mb != 0))
+            prev[:] = blended
+            cv2.copyTo(raw_new, take_b.view(np.uint8), donor[roi])
+            del raw_new, blended, photo_a, take_b
+        else:
+            merged, _, owns_b, _audit = blend_registered_pair(
+                prev, new, ma, mb, levels, perf, bridge_motion=True)
+            prev[:] = merged
+            del merged
         labels[roi][owns_b] = index+1
         cv2.bitwise_or(ma,mb,dst=ma)
         report(f"避障切缝与多频段融合 {nth}/{len(patches)-1}", 46+int(36*nth/(len(patches)-1)))
@@ -194,7 +229,7 @@ def _level_patches(patches, dy):
 
 
 def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                      keep_borders=False):
+                      keep_borders=False, native_video=False):
     """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
 
     Returns a workbench-compatible StitchResult. `traditional_image` is a
@@ -214,12 +249,14 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
             progress(msg,percent)
     checkpoint()
     report("读取多图序列",2)
-    sources = read_sources(list(images),cancelled=cancelled)
+    sources = read_sources(list(images), cancelled=cancelled, allow_pair=native_video)
     report("匹配所有图对，求最大生成树与中心基准帧",7)
     geometry = build_geometry(sources, projection=options.get("projection","auto"),
                               registration_config=cfg["registration"], cancelled=cancelled,
                               max_canvas_pixels=options.get("max_canvas_pixels",20_000_000),
                               max_canvas_side=options.get("max_canvas_side",14000))
+    if native_video and geometry.scale < 1.:
+        raise StitchError("原尺寸视频全景超出画布预算；请缩短摇拍范围，或调高 multi_stitch 画布上限。")
     patches = []
     for i,source in enumerate(sources):
         checkpoint()
@@ -262,13 +299,24 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
     report("生成原始曝光的多图羽化对照",40)
     baseline = feather_reference(stable_patches,crop,checkpoint)
     levels = cfg.get("clear_fusion",{}).get("multiband_levels",5)
-    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint)
+    hdr = cfg.get("hdr_color_harmony", False)
+    perf = cfg.get("perf_engine", {})
+    flags = active_perf_flags(perf)
+    if flags:
+        metrics["perf_engine_flags"] = flags
+    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint,perf,hdr=hdr)
     final = np.ascontiguousarray(composite[view])
     line = _label_edges(labels[view],region)
     del labels,composite
+    if hdr:
+        from .hdr_exposure_fusion import apply_local_tone_harmony
+        checkpoint()
+        report("统一全景曝光细节与局部色调", 85)
+        final = apply_local_tone_harmony(final, valid)
     checkpoint()
     report("生成联合接缝与可编辑区域",88)
-    mask = repair_mask_from_line(line,region,cfg["mask"],"multi_optimal_multiband")
+    method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
+    mask = repair_mask_from_line(line,region,cfg["mask"],f"multi_{method}")
     if measure_quality:
         metrics.update(gradient_residual(patches,crop,region,baseline,final))
     i,j = geometry.traversal[:2]
@@ -296,8 +344,10 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
                    sequence_canvas_size=list(geometry.size), sequence_total_seconds=elapsed,
                    registration_seconds=reg_seconds, total_seconds=elapsed, ai_seconds=0.,
                    warp_mode_requested=cfg["registration"].get("warp_mode","homography"),
-                   warp_mode_applied=geometry.projection, clear_fusion_method="optimal_multiband",
+                   warp_mode_applied=geometry.projection, clear_fusion_method=method,
                    clear_fusion_enabled=True,use_ai=False, seam_method=mask.method)
+    if hdr:
+        metrics.update(hdr_color_harmony=True, clear_bands=levels)
     reg = RegistrationResult(sources[i],sources[j],ca,cb,ma,mb,cv2.bitwise_and(ma,mb),
                              h_ba,canvas,geometry.match_image,metrics.copy())
     checkpoint()
@@ -307,16 +357,17 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
 
 
 def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                keep_borders=False, cloud_confirmed=False):
+                keep_borders=False, cloud_confirmed=False, native_video=False):
     """Stitch and optionally outpaint. keep_borders exports the raw support bbox
     instead of the legacy safe crop, even when border editing is disabled.
+    native_video permits a short two-keyframe sweep and forbids budget downsampling.
     """
     from .pipeline import _apply_outpainting, _check_outpaint_consent
     cfg = config if config is not None else load_config()
     _check_outpaint_consent(cfg, cloud_confirmed)
     started = perf_counter()
     result = _stitch_many_base(images, cfg, progress=progress, cancelled=cancelled,
-                               measure_quality=measure_quality, keep_borders=keep_borders or
+                               measure_quality=measure_quality, native_video=native_video, keep_borders=keep_borders or
                                cfg.get("outpainting", {}).get("mode", "off") != "off")
     _apply_outpainting(result, cfg, progress=progress, cancelled=cancelled)
     result.metrics["sequence_total_seconds"] = result.metrics["total_seconds"] = perf_counter()-started

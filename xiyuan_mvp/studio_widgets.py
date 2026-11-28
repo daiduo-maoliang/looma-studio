@@ -51,12 +51,25 @@ def inspect_defects(result, router):
 
 
 def apap_reference(result, config, notify, cancelled):
+    """Keep the comparison pane a reproducible APAP + optimal seam baseline."""
     from .pipeline import StitchPipeline
-    config["registration"].update(warp_mode="apap", method="sift", cross_check=False)
+    # The stored camera frames are already rectified when lens correction was accepted.
+    config["registration"].update(warp_mode="apap", method="sift", cross_check=False, auto_lens_undistort=False)
     config["clear_fusion"].update(enabled=True, mode="optimal_multiband")
+    config["hdr_color_harmony"] = False
+    config.setdefault("dynamic_ghost", {})["motion_aware_seam"] = False
     config["auto_router"].update(enabled=False, preview_overlay=False)
     config["outpainting"].update(mode="off")
-    reference = StitchPipeline(config).run(result.registration.image_a, result.registration.image_b,
+    reg = result.registration
+    masks = {}
+    model = reg.metrics.get("radial_distortion", {})
+    if model.get("accepted"):
+        from .registration_enhancements import rectify_mask
+        masks["valid_mask_a"] = cv2.warpPerspective(
+            reg.mask_a, reg.canvas_transform, reg.image_a.shape[1::-1],
+            flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+        masks["valid_mask_b"] = rectify_mask(None, reg.image_b.shape, model["k1_b"], model["k2_b"])
+    reference = StitchPipeline(config).run(reg.image_a, reg.image_b, **masks,
                                            progress=lambda m, p: notify((m, p)), cancelled=cancelled)
     return reference.repair_base_image, reference.metrics.get("warp_mode_applied", "homography")
 

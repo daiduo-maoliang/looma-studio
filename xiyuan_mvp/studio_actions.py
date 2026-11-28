@@ -95,6 +95,15 @@ class StudioActions:
 
     def _change_mode(self):
         mode = self.work_mode.currentData()
+        if mode == "video":
+            # A separate window owns the video worker: never snapshot over the
+            # current photo document or switch it to the multi-frame pipeline.
+            if self.video_dialog is None:
+                self.open_video_panorama(prompt=False)
+            return
+        self._photo_or_batch_workspace = mode
+        if self.video_dialog is not None:
+            self.video_dialog.close()
         self.workspace.setCurrentWidget(self.batch_page if mode == "batch" else self.editor_workspace)
         self.workflow_hint.setText({"pair": "01  /  双图精修", "multi": "02  /  宽幅全景",
                                     "batch": "03  /  批量生产"}[mode])
@@ -182,9 +191,11 @@ class StudioActions:
         quad.cell(0, r.traditional_image, "FEATHER", pixmap=pixmap(self.traditional_view))
         quad.cell(1, r.poisson_image, "POISSON", pixmap=pixmap(self.poisson_view),
                   empty="多图引擎不生成泊松基线" if multi else "记录未包含泊松图")
-        target = r.metrics.get("clear_fusion_method") == "optimal_multiband"
+        target = (r.metrics.get("clear_fusion_method") == "optimal_multiband"
+                  and not r.metrics.get("clear_motion_aware") and not r.metrics.get("hdr_color_harmony"))
         if multi or (target and r.metrics.get("warp_mode_requested") == "apap"):
-            tag = ("多图 · 全局避障" if multi else
+            tag = ("多图 · HDR 融合" if multi and r.metrics.get("hdr_color_harmony") else
+                   "多图 · 全局避障" if multi else
                    "APAP" if r.metrics.get("warp_mode_applied") == "apap" else "APAP · 全局回退")
             quad.cell(2, r.repair_base_image, tag, pixmap=pixmap(self.initial_view))
         elif entry := self._derived_cache.get("apap"):
@@ -197,10 +208,18 @@ class StudioActions:
                 cfg = deepcopy(self.config)
                 self._preview_task("apap", r, lambda emit, stop: apap_reference(r, cfg, emit, stop))
         stages = []
+        if r.metrics.get("warp_mode_applied") == "layered_parallax":
+            stages.append("双平面")
+        if r.metrics.get("hdr_color_harmony"):
+            stages.append("HDR")
+        if r.metrics.get("clear_motion_aware"):
+            stages.append("运动避障")
         if r.metrics.get("use_ai"):
             stages.append("AI 修缝" if not r.metrics.get("diffusion_skipped") else "修缝已评估")
         if r.metrics.get("outpainting"):
             stages.append("去黑边")
+        if r.metrics.get("dynamic_clone"):
+            stages.append("消除分身")
         quad.cell(3, r.final_image, " + ".join(stages) or "底图 · 尚未修缝 / 补边",
                   pixmap=pixmap(self.final_view) if r.has_processed_output else None)
 
@@ -269,6 +288,51 @@ class StudioActions:
 
     def _task_progress(self, event):
         self._on_progress(*event)
+
+    def _apply_clone_tool(self):
+        from PySide6.QtWidgets import QFileDialog, QInputDialog
+        from .image_io import read_image
+        from .run_io import save_run
+
+        if self.result is None or self._is_busy():
+            return
+        source = self.result
+        path, _ = QFileDialog.getOpenFileName(self, "选择分身掩膜（白色删除，黑色保留）", "", "PNG (*.png)")
+        if not path:
+            return
+        try:
+            mask = cv2.cvtColor(read_image(path), cv2.COLOR_BGR2GRAY)
+            if mask.shape != source.final_image.shape[:2] or not np.any(mask) or not np.isin(mask, [0, 255]).all():
+                raise ValueError("请选择与全景同尺寸、含白色目标的黑白二值 PNG。")
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._on_error(str(exc))
+            return
+        self._sync_config()
+        engines = ["fast_local", "local_sdxl", "cloud_gpt26"]
+        engine, ok = QInputDialog.getItem(self, "消除多余分身", "消除引擎", engines,
+                                           engines.index(self.config["dynamic_ghost"].get("engine", "fast_local")), False)
+        if not ok:
+            return
+        confirmed = engine == "cloud_gpt26" and QMessageBox.question(
+            self, "单次云端分身消除", "将发送目标所在的正方形裁窗，可能产生费用。是否继续？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+        if engine == "cloud_gpt26" and not confirmed:
+            return
+        self.config["dynamic_ghost"]["engine"] = engine
+        config = deepcopy(self.config)
+        output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        edited = self.mask_view.mask
+        def run(emit, stop):
+            result = self.pipeline.erase_clone(source, mask, cloud_confirmed=confirmed, cancelled=stop,
+                                              progress=lambda m, p: emit((m, p)))
+            save_run(output, result, config)
+            return result
+        def complete(result):
+            self.last_output = output
+            self._on_result(result, edited_mask=edited)
+            self.status_label.setText("分身消除完成 · 掩膜外改动 " +
+                                      str(result.metrics["dynamic_clone"]["protected_changed_pixels"]) + " px")
+        self._launch_task(run, complete)
 
     def _apply_border_tool(self):
         if self.result is None or self._is_busy() or self.outpaint_mode.currentData() == "off":

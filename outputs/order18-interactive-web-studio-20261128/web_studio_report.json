@@ -1,0 +1,584 @@
+{
+  "protocol_version": 1,
+  "cv2_version": "5.0.0",
+  "cv2_threads": 1,
+  "numpy_version": "2.5.3",
+  "python_version": "3.12.10",
+  "protocol": {
+    "A": "Six independent photographs from three fixed-revision research pairs, resized to <=768px long edge before SIFT/homography. Strokes are fixed in each working canvas.",
+    "keep_compliance": "fraction of painted pixels owned by requested source",
+    "avoid_compliance": "fraction of painted scanlines not intersected by the measured ownership boundary",
+    "nonoverlap": "valid exclusive support only; count pixels with any BGR channel changed",
+    "latency": "A: five full cached recuts; excludes registration, transport, PNG and UI. C: wall time including loopback HTTP and transfer (excludes client serialize/parse)."
+  },
+  "experiment_a": [
+    {
+      "id": "ges_ges_22_wandaindoor_1_e6cdae8f",
+      "name": "Shopping gallery",
+      "kind": "keep_left",
+      "intent": "Remove the walker at the shutter using frame A.",
+      "source_repository": "flowerDuo/GES-GSP-Stitching",
+      "source_revision": "21e5e8889abce3872e97baf1310382e3d3306cf8",
+      "license_note": "upstream research data; no standalone data license supplied",
+      "source_files": [
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/GES-22_WandaIndoor-1/00.jpg",
+          "sha256": "c446498f2a65dd48019cd3ec12a29df73bbf587999579a24d2085f1f147beb6d",
+          "original_wh": [
+            2252,
+            4000
+          ],
+          "working_wh": [
+            432,
+            768
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/GES-22_WandaIndoor-1/01.jpg",
+          "sha256": "e2ab4b0d4b95548a587ffc847e5dfbc4453b9da59181b6cc9cc05364e4fbed8d",
+          "original_wh": [
+            2252,
+            4000
+          ],
+          "working_wh": [
+            432,
+            768
+          ]
+        }
+      ],
+      "registration": {
+        "homography_b_to_a": [
+          [
+            1.3592889648937483,
+            0.024285286891263635,
+            -298.90786605160787
+          ],
+          [
+            0.285316220320944,
+            1.285020997925555,
+            -100.60814851915863
+          ],
+          [
+            0.0008172752933461845,
+            3.5166062389338306e-05,
+            1.0
+          ]
+        ],
+        "canvas_transform": [
+          [
+            1.0,
+            0.0,
+            299.0
+          ],
+          [
+            0.0,
+            1.0,
+            101.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "canvas_size": [
+          731,
+          964
+        ]
+      },
+      "registration_metrics": {
+        "feature_method": "SIFT",
+        "raw_keypoints_a": 794,
+        "raw_keypoints_b": 1321,
+        "good_matches": 239,
+        "inliers": 183,
+        "inlier_ratio": 0.7656903765690377,
+        "warp_inliers": 183,
+        "secondary_plane_inliers": 0,
+        "canvas_width": 731,
+        "canvas_height": 964,
+        "overlap_ratio": 0.4951141734182099
+      },
+      "brush_points": [
+        [
+          391,
+          435
+        ],
+        [
+          390,
+          459
+        ],
+        [
+          394,
+          485
+        ],
+        [
+          400,
+          518
+        ]
+      ],
+      "brush_width": 27,
+      "figure_roi_xyxy": [
+        235,
+        344,
+        552,
+        553
+      ],
+      "painted_px": 3054,
+      "default_compliance": 0.0,
+      "guided_compliance": 1.0,
+      "exact_source_agreement_on_keep": 1.0,
+      "metrics": {
+        "keep_left_compliance": 1.0,
+        "keep_right_compliance": 1.0,
+        "avoid_seam_compliance": 1.0,
+        "conflict_pixels": 0,
+        "outside_overlap_pixels": 0,
+        "avoid_rows_crossed": 0,
+        "avoid_rows_requested": 0,
+        "avoid_path_pixels": 0,
+        "feathered_boundary_pixels": 1668,
+        "recut_ms": 22.782400017604232
+      },
+      "default_path_points_in_stroke": 0,
+      "guided_path_points_in_stroke": 0,
+      "max_old_to_new_seam_distance_px": 58.00862121582031,
+      "changed_ownership_px": 11022,
+      "nonoverlap_valid_px": 426478,
+      "nonoverlap_different_from_source_px": 0,
+      "nonoverlap_changed_px": 0,
+      "recut_ms_samples": [
+        23.65230000577867,
+        24.367500038351864,
+        26.853699993807822,
+        24.279899953398854,
+        22.782400017604232
+      ],
+      "recut_ms_median": 24.279899953398854,
+      "recut_ms_max": 26.853699993807822,
+      "before_pixel_sha256": "f090e0f5bc44783ce464f1a615f2785a159f35cee338896152b0b5f4c8a10359",
+      "after_pixel_sha256": "40a196af48af50db00a0478fcc88c8adb164b3f30ace38ac88c6427cbc9e4d85",
+      "met_targets": true
+    },
+    {
+      "id": "ges_apap_01_garden_b6f9916a",
+      "name": "Garden facade",
+      "kind": "keep_right",
+      "intent": "Select the facade and window columns from frame B.",
+      "source_repository": "flowerDuo/GES-GSP-Stitching",
+      "source_revision": "21e5e8889abce3872e97baf1310382e3d3306cf8",
+      "license_note": "upstream research data; no standalone data license supplied",
+      "source_files": [
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/APAP-01_garden/DSC02930.JPG",
+          "sha256": "d78e5192bc61ac559d2a67589f53abe136dd47dad80402f32d97822086f9fdac",
+          "original_wh": [
+            4000,
+            2658
+          ],
+          "working_wh": [
+            768,
+            510
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/APAP-01_garden/DSC02931.JPG",
+          "sha256": "726cb36acd9324934c9da27b6804d7920099a9b5e4ea6acdf14017ff3c41ae45",
+          "original_wh": [
+            2000,
+            1329
+          ],
+          "working_wh": [
+            768,
+            510
+          ]
+        }
+      ],
+      "registration": {
+        "homography_b_to_a": [
+          [
+            0.7370609680268483,
+            0.029127394500310235,
+            255.50990635303802
+          ],
+          [
+            -0.08167071677444114,
+            0.9349995999186846,
+            -6.755101038864695
+          ],
+          [
+            -0.00038106675079720197,
+            6.404488679665714e-05,
+            1.0
+          ]
+        ],
+        "canvas_transform": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            99.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "canvas_size": [
+          1162,
+          650
+        ]
+      },
+      "registration_metrics": {
+        "feature_method": "SIFT",
+        "raw_keypoints_a": 2852,
+        "raw_keypoints_b": 3761,
+        "good_matches": 1007,
+        "inliers": 940,
+        "inlier_ratio": 0.9334657398212513,
+        "warp_inliers": 940,
+        "secondary_plane_inliers": 0,
+        "canvas_width": 1162,
+        "canvas_height": 650,
+        "overlap_ratio": 0.6276373570261438
+      },
+      "brush_points": [
+        [
+          397,
+          249
+        ],
+        [
+          406,
+          267
+        ],
+        [
+          414,
+          307
+        ],
+        [
+          417,
+          345
+        ]
+      ],
+      "brush_width": 31,
+      "figure_roi_xyxy": [
+        284,
+        157,
+        626,
+        382
+      ],
+      "painted_px": 4046,
+      "default_compliance": 0.0,
+      "guided_compliance": 1.0,
+      "exact_source_agreement_on_keep": 1.0,
+      "metrics": {
+        "keep_left_compliance": 1.0,
+        "keep_right_compliance": 1.0,
+        "avoid_seam_compliance": 1.0,
+        "conflict_pixels": 0,
+        "outside_overlap_pixels": 0,
+        "avoid_rows_crossed": 0,
+        "avoid_rows_requested": 0,
+        "avoid_path_pixels": 0,
+        "feathered_boundary_pixels": 1110,
+        "recut_ms": 27.05410000635311
+      },
+      "default_path_points_in_stroke": 0,
+      "guided_path_points_in_stroke": 8,
+      "max_old_to_new_seam_distance_px": 98.06121063232422,
+      "changed_ownership_px": 41319,
+      "nonoverlap_valid_px": 392480,
+      "nonoverlap_different_from_source_px": 0,
+      "nonoverlap_changed_px": 0,
+      "recut_ms_samples": [
+        23.748300038278103,
+        24.38580000307411,
+        24.552799994125962,
+        24.97410000069067,
+        27.05410000635311
+      ],
+      "recut_ms_median": 24.552799994125962,
+      "recut_ms_max": 27.05410000635311,
+      "before_pixel_sha256": "0a8d62a017496fae73690999c3d0d348b9636d99d24b64f4841259b7fc67586d",
+      "after_pixel_sha256": "2612e0bfe7859eb2321bb6725ee31ec242503428f417ecee566e7fc87f3511e8",
+      "met_targets": true
+    },
+    {
+      "id": "ges_ges_18_railstation_1_3afa9293",
+      "name": "Railway platform",
+      "kind": "avoid_seam",
+      "intent": "Keep the cut off the blue station nameplate.",
+      "source_repository": "flowerDuo/GES-GSP-Stitching",
+      "source_revision": "21e5e8889abce3872e97baf1310382e3d3306cf8",
+      "license_note": "upstream research data; no standalone data license supplied",
+      "source_files": [
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/GES-18_RailStation-1/05.jpg",
+          "sha256": "a008fc69a954e75d2d8c419e81106d11c501e53808f08072475df16cc9bc9c12",
+          "original_wh": [
+            2252,
+            4000
+          ],
+          "working_wh": [
+            432,
+            768
+          ]
+        },
+        {
+          "url": "https://raw.githubusercontent.com/flowerDuo/GES-GSP-Stitching/21e5e8889abce3872e97baf1310382e3d3306cf8/Dataset/GES-18_RailStation-1/06.jpg",
+          "sha256": "9464c0d2ce18044801f8879ca14fde7cd8ffba816e16f429e92e67578ce6001c",
+          "original_wh": [
+            2252,
+            4000
+          ],
+          "working_wh": [
+            432,
+            768
+          ]
+        }
+      ],
+      "registration": {
+        "homography_b_to_a": [
+          [
+            1.3590773258709126,
+            0.14371059952841755,
+            -327.47941227921973
+          ],
+          [
+            0.1725485716671554,
+            1.2722672418416692,
+            -43.47607147182449
+          ],
+          [
+            0.0008415464213117214,
+            3.075196633236377e-05,
+            1.0
+          ]
+        ],
+        "canvas_transform": [
+          [
+            1.0,
+            0.0,
+            328.0
+          ],
+          [
+            0.0,
+            1.0,
+            44.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "canvas_size": [
+          760,
+          957
+        ]
+      },
+      "registration_metrics": {
+        "feature_method": "SIFT",
+        "raw_keypoints_a": 1710,
+        "raw_keypoints_b": 1898,
+        "good_matches": 386,
+        "inliers": 263,
+        "inlier_ratio": 0.6813471502590673,
+        "warp_inliers": 263,
+        "secondary_plane_inliers": 0,
+        "canvas_width": 760,
+        "canvas_height": 957,
+        "overlap_ratio": 0.5186390817901234
+      },
+      "brush_points": [
+        [
+          387,
+          279
+        ],
+        [
+          410,
+          280
+        ],
+        [
+          443,
+          280
+        ]
+      ],
+      "brush_width": 19,
+      "figure_roi_xyxy": [
+        280,
+        177,
+        571,
+        368
+      ],
+      "painted_px": 1493,
+      "default_compliance": 0.045454545454545414,
+      "guided_compliance": 1.0,
+      "exact_source_agreement_on_keep": null,
+      "metrics": {
+        "keep_left_compliance": 1.0,
+        "keep_right_compliance": 1.0,
+        "avoid_seam_compliance": 1.0,
+        "conflict_pixels": 0,
+        "outside_overlap_pixels": 0,
+        "avoid_rows_crossed": 0,
+        "avoid_rows_requested": 22,
+        "avoid_path_pixels": 0,
+        "feathered_boundary_pixels": 1446,
+        "recut_ms": 24.537399993278086
+      },
+      "default_path_points_in_stroke": 42,
+      "guided_path_points_in_stroke": 0,
+      "max_old_to_new_seam_distance_px": 72.80109405517578,
+      "changed_ownership_px": 12858,
+      "nonoverlap_valid_px": 407350,
+      "nonoverlap_different_from_source_px": 0,
+      "nonoverlap_changed_px": 0,
+      "recut_ms_samples": [
+        24.490399984642863,
+        23.22719997027889,
+        23.740300035569817,
+        23.86399998795241,
+        24.537399993278086
+      ],
+      "recut_ms_median": 23.86399998795241,
+      "recut_ms_max": 24.537399993278086,
+      "before_pixel_sha256": "87355052bab09af4d64fb470d613909f439ba0851e156abb2a5782944c1085fe",
+      "after_pixel_sha256": "ce235d1a916d212a93ca80aec6fdb1636ff4fd29c157e762b2201e24d190aae7",
+      "met_targets": true
+    }
+  ],
+  "experiment_b": {
+    "input": [
+      "examples/brick_wall_005_local_11/a.png",
+      "examples/brick_wall_005_local_11/b.png"
+    ],
+    "source_license": "CC0-1.0, Poly Haven brick_wall_005, controlled overlapping crops",
+    "method": "SHA256 of contiguous full-resolution uint8 BGR bytes; loaded/re-rendered by a new Python interpreter",
+    "file": "demo_project.xiyuan",
+    "archive_bytes": 2446628,
+    "archive_sha256": "c09c50072e4d52e01362c84d2b3e782fc3da3bc46816afdde4576cb930cbc9d8",
+    "before_pixel_sha256": "d697e8482dd9a243a766c6d6c096f4a062c9dca24b0bfcf01c3487f7448475f4",
+    "reloaded_pixel_sha256": "d697e8482dd9a243a766c6d6c096f4a062c9dca24b0bfcf01c3487f7448475f4",
+    "exact": true
+  },
+  "experiment_c": {
+    "transport": "actual TCP loopback HTTP on ephemeral port",
+    "events": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "latency_ms": 1.8842999706976116,
+        "concurrent": false,
+        "request_body_bytes": 0,
+        "response_bytes": 21857
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200,
+        "latency_ms": 2.1427000174298882,
+        "concurrent": false,
+        "request_body_bytes": 0,
+        "response_bytes": 125
+      },
+      {
+        "method": "POST",
+        "path": "/api/stitch",
+        "status": 200,
+        "latency_ms": 717.7674000267871,
+        "concurrent": false,
+        "request_body_bytes": 1928701,
+        "response_bytes": 4002425
+      },
+      {
+        "method": "POST",
+        "path": "/api/seam-brush",
+        "status": 200,
+        "latency_ms": 92.57480001542717,
+        "concurrent": false,
+        "request_body_bytes": 11610,
+        "response_bytes": 4003154
+      },
+      {
+        "method": "POST",
+        "path": "/api/project/save",
+        "status": 200,
+        "latency_ms": 91.47919999668375,
+        "concurrent": false,
+        "request_body_bytes": 50,
+        "response_bytes": 3262566
+      },
+      {
+        "method": "POST",
+        "path": "/api/project/load",
+        "status": 200,
+        "latency_ms": 303.06689999997616,
+        "concurrent": false,
+        "request_body_bytes": 3262567,
+        "response_bytes": 4003153
+      },
+      {
+        "method": "POST",
+        "path": "/api/seam-brush",
+        "status": 200,
+        "latency_ms": 335.79040004406124,
+        "concurrent": true,
+        "request_body_bytes": 11610,
+        "response_bytes": 4003153
+      },
+      {
+        "method": "POST",
+        "path": "/api/seam-brush",
+        "status": 200,
+        "latency_ms": 366.691000002902,
+        "concurrent": true,
+        "request_body_bytes": 63,
+        "response_bytes": 4002425
+      },
+      {
+        "method": "POST",
+        "path": "/api/project/save",
+        "status": 200,
+        "latency_ms": 139.34320001862943,
+        "concurrent": true,
+        "request_body_bytes": 50,
+        "response_bytes": 3262566
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200,
+        "latency_ms": 11.3742999965325,
+        "concurrent": true,
+        "request_body_bytes": 0,
+        "response_bytes": 125
+      }
+    ],
+    "title_present": true,
+    "health_at_start": {
+      "version": "2.0.0",
+      "active_sessions": 0,
+      "status": "ok",
+      "modules": {
+        "interactive_seam": true,
+        "project_io": true,
+        "web_studio": true
+      }
+    },
+    "brush_pixel_sha256": "d697e8482dd9a243a766c6d6c096f4a062c9dca24b0bfcf01c3487f7448475f4",
+    "loaded_pixel_sha256": "d697e8482dd9a243a766c6d6c096f4a062c9dca24b0bfcf01c3487f7448475f4",
+    "restored_masks_equal": true,
+    "same_session_concurrent_brush_and_erase_match_expected": true,
+    "default_pixel_sha256": "3ac2c2f926932c17debf9cd2861aec8f965e6c3fd75a60baac3a1f329188d1de",
+    "met_targets": true
+  },
+  "figure": "interactive_brush_steering_overview.png",
+  "passed": true
+}

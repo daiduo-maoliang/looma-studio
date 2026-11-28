@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import time
 from typing import Callable
@@ -10,7 +11,7 @@ import numpy as np
 
 from .blending import blend_generated_patch, feather_blend, poisson_blend
 from .ai_guard import apply_ai_guard
-from .config import load_config, validate_config
+from .config import active_perf_flags, load_config, validate_config
 from .errors import CancelledError, InpaintingUnavailableError, StitchError
 from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
@@ -75,16 +76,47 @@ class StitchPipeline:
                 gc.collect()
         _apply_outpainting(result, self.config, progress=progress, cancelled=cancelled)
 
+    def erase_clone(self, prepared: StitchResult, clone_mask: np.ndarray, *, cloud_confirmed=False,
+                    progress=None, cancelled=None) -> StitchResult:
+        """Edit the current final pixels, not a re-render. A motion box is not consent to erase."""
+        from .dynamic_ghost_cleaner import erase_dynamic_clone
+        options = self.config.get("dynamic_ghost", {})
+        engine = options.get("engine", "fast_local")
+        if engine == "cloud_gpt26" and not cloud_confirmed:
+            raise StitchError("云端分身消除需单次确认；未发送图片。")
+        if cancelled and cancelled():
+            raise CancelledError("已取消。")
+        extra = {}
+        if engine == "local_sdxl":
+            from .sdxl_inpainting import sdxl_options
+            if self._square_engine is not None:
+                self._square_engine.close()
+                self._square_engine = None
+            self._inpainter = None
+            extra["sdxl_options"] = sdxl_options(self.config["inpainting"])
+        start = time.perf_counter()
+        image, audit = erase_dynamic_clone(prepared.final_image, clone_mask, engine,
+                                           checkpoint_dir=options.get("checkpoint_dir"),
+                                           progress=progress, cancelled=cancelled, **extra)
+        elapsed = time.perf_counter() - start
+        return replace(prepared, final_image=image, clone_mask=np.uint8(clone_mask != 0) * 255,
+                       metrics={**prepared.metrics, "dynamic_clone": audit, "clone_seconds": elapsed,
+                                "total_seconds": prepared.metrics.get("total_seconds", 0.) + elapsed})
+
     def run(self, image_a: str | Path | np.ndarray, image_b: str | Path | np.ndarray, *,
             use_ai: bool = False, custom_mask: np.ndarray | None = None,
             progress: ProgressCallback | None = None, prepared: StitchResult | None = None,
             cancelled: Callable[[], bool] | None = None,
             valid_mask_a: np.ndarray | None = None,
+            valid_mask_b: np.ndarray | None = None,
             comparison_homography_b_to_a: np.ndarray | None = None,
-            cloud_confirmed: bool = False) -> StitchResult:
+            cloud_confirmed: bool = False, clone_mask: np.ndarray | None = None) -> StitchResult:
         started = time.perf_counter()
         validate_config(self.config)
         _check_outpaint_consent(self.config, cloud_confirmed)
+        if (clone_mask is not None and self.config.get("dynamic_ghost", {}).get("engine") == "cloud_gpt26"
+                and not cloud_confirmed):
+            raise StitchError("云端分身消除需单次确认；未发送图片。")
         router = self.config.get("auto_router", {})
         auto = router.get("enabled", False)
         if use_ai and not auto and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
@@ -92,17 +124,29 @@ class StitchPipeline:
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
+        perf = self.config.get("perf_engine", {})
+        flags = active_perf_flags(perf)
+        if prepared is not None and prepared.metrics.get("perf_engine_flags", []) != flags:
+            raise StitchError("分块、切缝或细节增强设置已更改，请重新生成拼接底图。")
         requested = self.config["registration"].get("warp_mode", "homography")
         if (prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2
                 and requested != prepared.metrics.get("warp_mode_requested", "homography")):
             raise StitchError("配准变形模式已更改，请重新配准后再使用接缝蒙版。")
+        if prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2:
+            saved = prepared.registration.metrics
+            registration_options = self.config["registration"]
+            if (bool(registration_options.get("auto_lens_undistort")) != ("radial_distortion" in saved)
+                    or bool(registration_options.get("extreme_matching")) != bool(saved.get("extreme_matching_requested"))):
+                raise StitchError("镜头或特征匹配模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is None:
             self._notify(progress, "读取图片", 5)
             first = ensure_bgr(read_image(image_a) if isinstance(image_a, (str, Path)) else image_a)
             second = ensure_bgr(read_image(image_b) if isinstance(image_b, (str, Path)) else image_b)
-            self._notify(progress, "APAP 局部网格配准" if requested == "apap" else "自动配准", 20)
+            self._notify(progress, {"apap": "APAP 局部网格配准", "layered_parallax": "双平面分层配准"}.get(
+                requested, "自动配准"), 20)
             t = time.perf_counter()
-            registration = register_images(first, second, self.config["registration"], valid_mask_a=valid_mask_a)
+            registration = register_images(first, second, self.config["registration"],
+                                           valid_mask_a=valid_mask_a, valid_mask_b=valid_mask_b)
             timings["registration_seconds"] = time.perf_counter() - t
             self._notify(progress, "生成羽化与泊松融合基线", 45)
             t = time.perf_counter()
@@ -117,6 +161,8 @@ class StitchPipeline:
             poisson = prepared.poisson_image
             timings = {k: v for k, v in prepared.metrics.items() if k in (
                 "registration_seconds", "feather_seconds", "poisson_seconds")}
+        if flags:
+            timings["perf_engine_flags"] = flags
         self._notify(progress, "生成接缝区域", 60)
         if comparison_homography_b_to_a is not None:
             timings["registration_divergence"] = check_registration_divergence(
@@ -127,40 +173,75 @@ class StitchPipeline:
         elif prepared is None and self.config["registration"].get("cross_check", False):
             self._notify(progress, "独立核验配准偏移", 60)
             timings["registration_divergence"] = cross_check_registration(
-                registration, self.config["registration"], valid_mask_a)
+                registration, self.config["registration"], valid_mask_a, valid_mask_b)
         refinement_metrics={}
         mask_registration=registration
-        seam_line = prepared.seam_mask if prepared is not None else None
-        # Auto repairs are always measured against a content-aware ownership cut,
-        # even when switching from a previously prepared feather/Poisson result.
-        needs_cut = auto and (prepared is None or
-                               (prepared.metrics.get("sequence_count", 2) <= 2 and
-                                (seam_line is None or prepared.metrics.get("clear_fusion_method") != "optimal_multiband")))
-        if needs_cut:
-            from .clear_fusion import fuse_optimal
-            self._notify(progress, "计算智能路由的避障切缝底图", 60)
-            repair_base, seam_line, clear_metrics = fuse_optimal(registration, self.config["clear_fusion"])
+        is_pair = prepared is None or prepared.metrics.get("sequence_count", 2) <= 2
+        hdr = self.config.get("hdr_color_harmony", False)
+        motion = is_pair and self.config.get("dynamic_ghost", {}).get("motion_aware_seam", False)
+        clear = self.config["clear_fusion"]
+        previous = prepared.metrics if prepared is not None else {}
+        same_hdr = hdr == previous.get("hdr_color_harmony", False)
+        if not is_pair and not same_hdr:
+            # The registration preview of a sequence contains only one MST edge;
+            # rebuilding a panorama from it would silently lose the other frames.
+            raise StitchError("多图 HDR 模式已更改，请使用原始照片重新生成全景。")
+        reuse_base = prepared is not None and same_hdr and motion == previous.get("clear_motion_aware", False)
+        # Compute a single geometric cut, even when all options are enabled.
+        # Turning a forcing option OFF must also invalidate a cached forced cut.
+        force_cut = (hdr or motion or auto or requested == "layered_parallax"
+                     or perf.get("fast_hierarchical_seam") or perf.get("tiled_multiband"))
+        want_cut = is_pair and (force_cut or (clear.get("enabled") and clear.get("mode") == "optimal_multiband"))
+        method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
+        if is_pair and previous.get("clear_fusion_method") in ("optimal_multiband", "hdr_exposure_fusion") and not want_cut:
+            reuse_base = False
+        if want_cut and reuse_base:
+            reuse_base = (prepared.seam_mask is not None and previous.get("clear_fusion_method") == method
+                          and previous.get("clear_bands", 5) == clear.get("multiband_levels", 5))
+        seam_line = prepared.seam_mask if reuse_base else None
+        if want_cut and not reuse_base:
+            if hdr:
+                from .hdr_exposure_fusion import fuse_hdr_pair as build_base
+            else:
+                from .clear_fusion import fuse_optimal as build_base
+            self._notify(progress, "避障切缝 · 白平衡与 HDR 曝光融合" if hdr else "计算避障切缝与多频段底图", 60)
+            kwargs = {"perf": perf} if flags else {}
+            motion_metrics = {}
+            if motion:
+                from .dynamic_ghost_cleaner import detect_moving_objects, combine_motion_masks
+                candidates = detect_moving_objects(registration.canvas_a, registration.canvas_b,
+                                                   registration.mask_a, registration.mask_b)
+                obstacles = combine_motion_masks(candidates, registration.mask_a.shape)
+                kwargs["motion_mask"] = obstacles
+                motion_metrics = {"motion_aware": True, "motion_pixels": int(np.count_nonzero(obstacles)),
+                                  "motion_boxes": [list(c.bbox) for c in candidates],
+                                  "motion_touches_single_side": [bool(c.touches_single_side) for c in candidates]}
+            repair_base, seam_line, clear_metrics = build_base(registration, clear, **kwargs)
+            clear_metrics.update(motion_metrics)
             refinement_metrics = {"clear_" + k: v for k, v in clear_metrics.items()}
             refinement_metrics["clear_fusion_enabled"] = True
-        elif prepared is not None:
+        elif reuse_base:
             repair_base=prepared.repair_base_image if prepared.repair_base_image is not None else traditional
             refinement_metrics={k:v for k,v in prepared.metrics.items() if k.startswith(("refinement_","exposure_","overlap_mae_","flow_","local_flow_","clear_"))}
-        elif self.config.get('clear_fusion',{}).get('enabled',False):
-            from .clear_fusion import fuse, fuse_optimal
-            clear_config = self.config['clear_fusion']
-            if clear_config.get("mode") == "optimal_multiband":
-                self._notify(progress, '计算避障切缝并融合多频段', 60)
-                repair_base, seam_line, clear_metrics = fuse_optimal(registration, clear_config)
-            else:
-                self._notify(progress,'比较原图清晰度并融合纹理',60)
-                repair_base,clear_metrics=fuse(registration,clear_config)
+        elif clear.get("enabled"):
+            from .clear_fusion import fuse
+            self._notify(progress,'比较原图清晰度并融合纹理',60)
+            repair_base,clear_metrics=fuse(registration,clear)
             refinement_metrics={**{'clear_'+k:v for k,v in clear_metrics.items()},'clear_fusion_enabled':True}
         elif self.config.get("refinement",{}).get("enabled",False):
             repair_base,mask_registration,refinement_metrics=prepare_structural_base(registration,self.config["refinement"])
         else:
             repair_base = poisson if self.config["blend"].get("baseline") == "poisson" else traditional
+        if perf.get("detail_enhance_warped") and not reuse_base and seam_line is None:
+            # Without hard ownership we cannot tell which overlap samples came
+            # from A. Conservatively lock its whole support, enhancing only B\A.
+            from .seam_detail_enhancer import enhance_warped_overlap_detail
+            anchor = mask_registration.mask_a != 0
+            warped = (mask_registration.mask_b != 0) & ~anchor
+            repair_base, refinement_metrics["clear_detail"] = enhance_warped_overlap_detail(
+                repair_base, anchor, warped, mask_registration.overlap_mask, return_info=True)
         allowed = prepared.repair_region if prepared is not None and prepared.repair_region is not None else registration.overlap_mask
-        if prepared is not None and not needs_cut:
+        if reuse_base and (not previous.get("auto_router_enabled") or auto):
             mask_result = prepared.mask
         elif seam_line is not None:
             mask_result = repair_mask_from_line(seam_line, allowed, self.config["mask"], "optimal_multiband")
@@ -173,8 +254,7 @@ class StitchPipeline:
             from .auto_seam_router import detect_seam_defects, route_seam_repair
             self._notify(progress, "扫描局部接缝缺陷", 65)
             t = time.perf_counter()
-            multi = prepared is not None and prepared.metrics.get("sequence_count", 2) > 2
-            if not multi:
+            if is_pair:
                 source_a, source_b, pair_valid = registration.canvas_a, registration.canvas_b, registration.overlap_mask
                 base_valid = cv2.bitwise_or(registration.mask_a, registration.mask_b)
                 source_mode = "registered_pair"
@@ -374,14 +454,15 @@ class StitchPipeline:
         # Old saved runs reconstructed registration.metrics from the entire
         # report. Never attribute a prior inspection or verdict to this run.
         base_metrics = {k: v for k, v in registration.metrics.items()
-                        if not k.startswith("auto_router_") and k != "outpainting"}
+                        if not k.startswith(("auto_router_", "clear_"))
+                        and k not in ("outpainting", "dynamic_clone", "clone_seconds")}
         if auto:
             for key in ("model_id", "repair_engine", "repair_skip_reason", "cloud_repair",
                         "diffusion_executed", "diffusion_skipped"):
                 base_metrics.pop(key, None)
         metrics = {
             **base_metrics, **timings, **ai_metrics, **refinement_metrics, **routing_metrics,
-            "use_ai": use_ai, "ai_seconds": ai_seconds,
+            "use_ai": use_ai, "ai_seconds": ai_seconds, "hdr_color_harmony": hdr,
             "total_seconds": time.perf_counter() - started,
             "reused_registration": prepared is not None,
             "seam_method": mask_result.method,
@@ -401,6 +482,10 @@ class StitchPipeline:
                             prepared.router_source_pair if prepared is not None else None,
                             prepared.valid_mask if prepared is not None else None)
         self._finish_borders(result, progress=progress, cancelled=cancelled)
+        if clone_mask is not None:
+            result = self.erase_clone(result, clone_mask, cloud_confirmed=cloud_confirmed,
+                                      progress=progress, cancelled=cancelled)
+            metrics = result.metrics
         metrics["total_seconds"] = time.perf_counter() - started
         self._notify(progress, "完成", 100)
         return result

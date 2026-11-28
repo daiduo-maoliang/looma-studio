@@ -1,0 +1,82 @@
+{
+  "metrics": {
+    "scene": "zijing",
+    "source_frames": 300,
+    "fps": 30.0,
+    "video_width": 1280,
+    "video_height": 720,
+    "selected_count": 4,
+    "injected_blur_count": 60,
+    "rejected_blur_count": 60,
+    "blur_true_positive": 60,
+    "blur_false_positive": 0,
+    "adaptive_selected_blurred": 0,
+    "uniform_selected_blurred": 1,
+    "uniform_keyframe_sharpness": 859.59991,
+    "adaptive_keyframe_sharpness": 1256.77843,
+    "keyframe_sharpness_gain_pct": 46.20504,
+    "min_ground_truth_overlap_pct": 47.74479,
+    "max_ground_truth_overlap_pct": 52.08257,
+    "reference_width": 3207,
+    "uniform_width": 3207,
+    "adaptive_width": 3203,
+    "adaptive_height": 731,
+    "adaptive_horizontal_coverage_pct": 99.87527,
+    "adaptive_outpainted_pixels": 16329,
+    "adaptive_overlap_before_gain_dn": 23.39182,
+    "adaptive_overlap_after_gain_dn": 0.26108,
+    "remaining_black_border_pixels": 0,
+    "common_support_pct": 96.21561,
+    "reference_gradient": 0.59105,
+    "uniform_ssim": 0.87125,
+    "uniform_gradient": 0.46559,
+    "uniform_gradient_retention_pct": 78.77344,
+    "uniform_ae_jump_dn": 3.0416,
+    "adaptive_ssim": 0.95952,
+    "adaptive_gradient": 0.60092,
+    "adaptive_gradient_retention_pct": 101.66883,
+    "adaptive_ae_jump_dn": 0.43168,
+    "ae_jump_drop_pct": 85.80749,
+    "uniform_seconds": 0.34419,
+    "total_seconds": 4.4188
+  },
+  "adaptive_indices": [
+    0,
+    120,
+    179,
+    298
+  ],
+  "uniform_indices": [
+    0,
+    100,
+    199,
+    299
+  ],
+  "ground_truth_overlaps": [
+    0.4774479166666667,
+    0.5208257378472222,
+    0.47851345486111113
+  ],
+  "baseline_registration": "independent adjacent phase-correlation + NCC; translation only",
+  "outpainting": {
+    "mode": "fast_local",
+    "crop_xywh": [
+      0,
+      11,
+      3203,
+      712
+    ],
+    "valid_pixels": 2325064,
+    "width": 3203,
+    "height": 731,
+    "traditional_crop_loss_pct": 1.9151300781397846,
+    "outpainted_area_pct": 0.6974053480129137,
+    "remaining_black_pixels": 0,
+    "core_valid_changed_pixels": 0,
+    "valid_changed_pixels": 0,
+    "boundary_jump": 5.939649661168649,
+    "elapsed_seconds": 0.1441,
+    "tiles": []
+  },
+  "projector": "planar"
+}

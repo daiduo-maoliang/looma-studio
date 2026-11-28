@@ -1,0 +1,11 @@
+{
+  "command": "python -m pytest -q",
+  "QT_QPA_PLATFORM": "offscreen",
+  "exit_code": 0,
+  "tests": 357,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "passed": 357,
+  "elapsed_seconds": 52.637
+}

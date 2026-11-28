@@ -5,16 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "xiyuan-stitch"
 dynamic = ["version"]
-description = "Xiyuan Studio: offline panorama editing, synchronized comparison and batch stitching"
+description = "Xiyuan Panorama Studio: offline photo, video, 360-degree and planar mosaic stitching with desktop finishing and web editors"
 requires-python = ">=3.10,<3.13"
 dependencies = [
   "numpy>=1.26,<3",
+  "scipy>=1.11",
   "opencv-python>=4.8",
   "Pillow>=10",
   "PyYAML>=6",
 ]
 
 [project.optional-dependencies]
+lens = ["scipy>=1.11"]
 ai = [
   "torch>=2.2",
   "diffusers>=0.30",
@@ -39,7 +41,7 @@ xiyuan-benchmark = "xiyuan_mvp.benchmark:main"
 include = ["xiyuan_mvp*", "gpt_fusion_mvp"]
 
 [tool.setuptools.package-data]
-xiyuan_mvp = ["default.yaml"]
+xiyuan_mvp = ["default.yaml", "spherical_viewer.html", "web_studio.html"]
 
 [tool.setuptools.dynamic]
 version = {attr = "xiyuan_mvp.__version__"}

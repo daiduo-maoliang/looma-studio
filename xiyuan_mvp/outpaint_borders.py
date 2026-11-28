@@ -107,7 +107,7 @@ def _check_cancel(cancelled):
         raise CancelledError("已取消全景补边。")
 
 
-def _cloud(image, alpha, prompt, cancelled):
+def _cloud(image, alpha, prompt, cancelled, *, confirmed_rejection_only=False):
     # The pinned project client enforces connect/read timeouts and sanitizes status errors.
     # Only bounded retries for known transient conditions; never retry auth/validation failures.
     for attempt in range(3):
@@ -115,13 +115,19 @@ def _cloud(image, alpha, prompt, cancelled):
         try:
             return project_edit(image, alpha, prompt)
         except RuntimeError as exc:
+            # A timed-out POST or failed download may already have generated
+            # a billable image. Clone erasure retries only pre-submission
+            # failures or an explicit rejection of the edit POST itself.
+            if (confirmed_rejection_only and "edit not sent" not in str(exc)
+                    and not getattr(exc, "edit_not_accepted", False)):
+                raise
             retry = re.search(r"HTTP (?:408|429|500|502|503|504)\b|ConnectionError|Timeout|ChunkedEncodingError", str(exc))
             if not retry or attempt == 2:
                 raise
             sleep(2 ** (attempt+1))
 
 
-def _tile_edit(image, alpha, editor, prompt, namespace, directory):
+def _tile_edit(image, alpha, editor, prompt, namespace, directory, *, reject_black_void=True):
     path = None
     if directory is not None:
         digest = hashlib.sha256(namespace.encode())
@@ -138,7 +144,7 @@ def _tile_edit(image, alpha, editor, prompt, namespace, directory):
     if (not isinstance(generated, np.ndarray) or generated.dtype != np.uint8
             or generated.shape != (SIZE, SIZE, 3)):
         raise ValueError("Editor must return an opaque native-grid uint8 BGR square")
-    if not generated[alpha == 0].any() and image[alpha != 0].any():
+    if reject_black_void and not generated[alpha == 0].any() and image[alpha != 0].any():
         raise ValueError("Editor returned only black pixels throughout the requested area")
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)

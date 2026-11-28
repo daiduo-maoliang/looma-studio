@@ -1,7 +1,7 @@
 """Build a self-contained private notebook from an explicit source allowlist.
 
 Run from the repository root with python -m scripts.build_kaggle_notebook --owner USER.
-Only Python source and default configuration are embedded; no local data or credentials.
+Only allowlisted source, static HTML and default configuration are embedded.
 """
 from __future__ import annotations
 
@@ -14,9 +14,34 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     "xiyuan_mvp/__init__.py", "xiyuan_mvp/types.py", "xiyuan_mvp/errors.py",
     "xiyuan_mvp/config.py", "xiyuan_mvp/image_io.py", "xiyuan_mvp/registration.py",
+    "xiyuan_mvp/registration_enhancements.py", "xiyuan_mvp/extreme_matching.py",
+    "xiyuan_mvp/_extreme_features.py", "xiyuan_mvp/lens_undistort.py",
+    "xiyuan_mvp/lens_evidence.py", "xiyuan_mvp/lens_geometry.py",
     "xiyuan_mvp/seam_mask.py", "xiyuan_mvp/blending.py", "xiyuan_mvp/inpainting.py",
     "xiyuan_mvp/refinement.py", "xiyuan_mvp/loftr.py",
+    "xiyuan_mvp/perf_engine.py", "xiyuan_mvp/hierarchical_seam.py",
+    "xiyuan_mvp/stage_profiler.py", "xiyuan_mvp/seam_detail_enhancer.py",
+    "xiyuan_mvp/mosaic_2d.py", "xiyuan_mvp/mosaic_2d_geometry.py", "xiyuan_mvp/mosaic_2d_compose.py",
     "xiyuan_mvp/neural_alignment.py", "xiyuan_mvp/structural_repair.py", "xiyuan_mvp/tiled_inpainting.py",
+    # Optional two-plane and motion-aware workflows. Include their local CPU/
+    # SDXL dependencies, never the desktop provider profile or credentials.
+    "xiyuan_mvp/layered_parallax.py", "xiyuan_mvp/apap_registration.py",
+    "xiyuan_mvp/dynamic_ghost_cleaner.py", "xiyuan_mvp/optimal_seam.py", "xiyuan_mvp/multiband.py",
+    "xiyuan_mvp/cloud_seam_repair.py", "xiyuan_mvp/seam_attachment.py", "xiyuan_mvp/seam_flatfield.py",
+    "xiyuan_mvp/outpaint_borders.py", "xiyuan_mvp/outpaint_alignment.py", "xiyuan_mvp/sdxl_inpainting.py",
+    "xiyuan_mvp/local_gpu_runtime.py",
+    # Headless routes usable through the bundled CLI. No Qt workspace,
+    # provider profile, model cache, photographs or sample video belongs here.
+    "xiyuan_mvp/hdr_exposure_fusion.py", "xiyuan_mvp/auto_seam_router.py",
+    "xiyuan_mvp/video_panorama.py", "xiyuan_mvp/_video_keyframes.py",
+    "xiyuan_mvp/multi_stitch.py", "xiyuan_mvp/multi_geometry.py",
+    "xiyuan_mvp/multi_input.py", "xiyuan_mvp/multi_photometry.py",
+    "xiyuan_mvp/__main__.py", "xiyuan_mvp/spherical_pano.py", "xiyuan_mvp/spherical_pose.py",
+    "xiyuan_mvp/spherical_render.py", "xiyuan_mvp/spherical_blend.py", "xiyuan_mvp/spherical_features.py",
+    "xiyuan_mvp/pano_viewer_export.py", "xiyuan_mvp/spherical_viewer.html",
+    "xiyuan_mvp/interactive_seam.py", "xiyuan_mvp/project_io.py", "xiyuan_mvp/web_server.py",
+    "xiyuan_mvp/web_studio.html", "xiyuan_mvp/upright_geometry.py", "xiyuan_mvp/smart_eraser.py",
+    "xiyuan_mvp/pano_postprocess.py", "xiyuan_mvp/finish_cli.py",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
     "scripts/generate_demo_pair.py", "scripts/kaggle_smoke.py",
 )

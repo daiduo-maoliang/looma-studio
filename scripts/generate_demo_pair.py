@@ -32,7 +32,7 @@ def main() -> None:
     output = Path("data")
     write_image(output / "demo_a.png", first)
     write_image(output / "demo_b.png", second)
-    print(f"Demo pair written to {output.resolve()}")
+    print(f"Demo pair written to {output}/")
 
 
 if __name__ == "__main__":

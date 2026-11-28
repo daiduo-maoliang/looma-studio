@@ -1,0 +1,303 @@
+{
+  "release_app_revision": "0c3bb9d1bdc6742b8f4cf7a2df697a87232be6d8",
+  "scope": "Pinned v2.2 baseline and all nine accepted tips vs release worktree. Path inclusion, not byte identity, for all files. For experiments, compare recursive Git tree IDs and require clean tracked working copies. Git cannot attest to untracked historical files. Test functions/methods (decorators included in AST comparison), not parametrized pytest item counts. CLI comparison covers primary stitch/serve parser option spellings including argparse aliases, not option semantics. YAML comparison covers raw per-file leaf paths, types and values.",
+  "sources": {
+    "v2.2 baseline": {
+      "commit": "026d14b2df486fbcdc0702ffbaf7c1e9f7dfd1fb",
+      "tracked_paths": 1015,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 365,
+      "test_names_sha256": "9c919db53a27c3236b9af27b120020abe16e9f875fa809a6fd67f58b34b79e66",
+      "cli_option_counts": {
+        "stitch": 40,
+        "serve": 5
+      }
+    },
+    "order13": {
+      "commit": "44bca7d86f81676c5e529dd6bba2c95078d09047",
+      "tracked_paths": 909,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 248,
+      "test_names_sha256": "2ffa8c56419917e8c795c445c679d8789c9cb9cd301eee9db5e5ce4de8bc0a82",
+      "cli_option_counts": {
+        "stitch": 16
+      }
+    },
+    "order14": {
+      "commit": "2af79ac30b766f4156811f003f724d0ea38dc5b7",
+      "tracked_paths": 876,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 240,
+      "test_names_sha256": "826234fb28042006f80a104661d8ece8866bc249a736b4fb2ce999b3fd586c9b",
+      "cli_option_counts": {
+        "stitch": 22
+      }
+    },
+    "order15": {
+      "commit": "88453f53a2bf03673b4c3a91d75c75f8b71517ee",
+      "tracked_paths": 861,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 244,
+      "test_names_sha256": "db68862dcd812bcb5910cf11bc223c1cb6bc81a6c917c5e59fc027ce80214e5a",
+      "cli_option_counts": {
+        "stitch": 16
+      }
+    },
+    "order16": {
+      "commit": "e4c5dbbc81fc9cbbe278073e95f06aa46326c567",
+      "tracked_paths": 893,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 265,
+      "test_names_sha256": "6d4889989d6d030147aefa8ad419332cc37b0abf74319459a9b960570d2f16d4",
+      "cli_option_counts": {
+        "stitch": 21
+      }
+    },
+    "order17": {
+      "commit": "34aade9ed44e380d3a164f261a8c5acae1de73ca",
+      "tracked_paths": 868,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 248,
+      "test_names_sha256": "9d9b51d837bef40ed968819f000e988eb4f3bb5fcad8638be0955d49a8d29ba2",
+      "cli_option_counts": {
+        "stitch": 16
+      }
+    },
+    "order18": {
+      "commit": "edc01ddbe67a726f0b5e8fc0e40249d3530b018b",
+      "tracked_paths": 868,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 255,
+      "test_names_sha256": "338b6e0d8e942c1a1a421b343f18d983310e1f55ac1deaa67242d6ac993182d2",
+      "cli_option_counts": {
+        "stitch": 16,
+        "serve": 4
+      }
+    },
+    "order20": {
+      "commit": "7af8e5281b6391c0b4a2855f421f733ca07c5eac",
+      "tracked_paths": 876,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 253,
+      "test_names_sha256": "6ffcd6ce7fa4590d5162003a5359075e64e749275c3ec045889278f8512120fe",
+      "cli_option_counts": {
+        "stitch": 18
+      }
+    },
+    "order22": {
+      "commit": "a8b42a609724c7c3de3459272417adff01fbc3a3",
+      "tracked_paths": 868,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 254,
+      "test_names_sha256": "ef80c157d6194ec7fa6b51823d70ede7321fd38e596decca629bf49f848cbf03",
+      "cli_option_counts": {
+        "stitch": 18
+      }
+    },
+    "order23": {
+      "commit": "807924b2c1dcb4a9b8a9b3d8a0127f4c7c14f56e",
+      "tracked_paths": 886,
+      "ancestor_of_HEAD": true,
+      "test_definitions": 269,
+      "test_names_sha256": "cf82312d349dbe3777dbe55ced531d9f2754a73ae5ab1d0147f085d737dc7c6f",
+      "cli_option_counts": {
+        "stitch": 16
+      }
+    }
+  },
+  "paths": {
+    "expected_union": 1086,
+    "expected_paths_sha256": "566d849fa4f3c91344ac29ff47edf1401c9e25208a9092d780d467eae3d41247",
+    "missing_or_untracked": []
+  },
+  "tests": {
+    "expected_union": 445,
+    "expected_names_sha256": "f8eb28ecfba648580f0514ced2b2b231a24e140da837ad2b8d1aea14f6ac2a76",
+    "release": 478,
+    "missing": [],
+    "not_AST_identical_to_any_input": [
+      {
+        "test": "tests/test_kaggle_notebook.py::test_bundled_sources_run_without_repository_files",
+        "review": "Extend the existing detached Kaggle source probe from six to nine engines.",
+        "matches_reviewed_ast": true
+      },
+      {
+        "test": "tests/test_order11_v2_studio.py::test_modes_and_actual_qthread_queue",
+        "review": "Update the existing current-version assertion from 2.2.0 to 2.3.0.",
+        "matches_reviewed_ast": true
+      },
+      {
+        "test": "tests/test_order4_gui_v1.py::test_flagship_selectors_and_legacy_defaults",
+        "review": "Update the existing current-version assertion from 2.2.0 to 2.3.0.",
+        "matches_reviewed_ast": true
+      },
+      {
+        "test": "tests/test_v22_mega_integration.py::test_health_reports_live_package_version_and_all_six_engines",
+        "review": "Update the existing current-version assertion from 2.2.0 to 2.3.0.",
+        "matches_reviewed_ast": true
+      }
+    ]
+  },
+  "console_script_targets": {
+    "xiyuan-stitch": "xiyuan_mvp.cli:main",
+    "xiyuan-stitch-gui": "xiyuan_mvp.gui:main",
+    "xiyuan-benchmark": "xiyuan_mvp.benchmark:main"
+  },
+  "cli": {
+    "stitch": {
+      "expected_union": [
+        "--ai",
+        "--allow-cloud",
+        "--auto-lens-undistort",
+        "--auto-router",
+        "--clone-mask",
+        "--config",
+        "--deblur",
+        "--defect-overlay",
+        "--detail-enhance-warped",
+        "--export-tiny-planet",
+        "--export-viewer-html",
+        "--extreme-matching",
+        "--fast-hierarchical-seam",
+        "--fov-deg",
+        "--hdr-color-harmony",
+        "--help",
+        "--mask",
+        "--mosaic-2d",
+        "--mosaic-model",
+        "--motion-aware-seam",
+        "--no-deblur",
+        "--no-detail-enhance-warped",
+        "--no-fast-hierarchical-seam",
+        "--no-hdr-color-harmony",
+        "--no-motion-aware-seam",
+        "--no-reject-blur",
+        "--no-straighten",
+        "--no-tiled-multiband",
+        "--optimal-seam",
+        "--outpaint",
+        "--output-dir",
+        "--pano-width",
+        "--projection",
+        "--reject-blur",
+        "--router-policy",
+        "--seed",
+        "--spherical-360",
+        "--straighten",
+        "--target-overlap",
+        "--tiled-multiband",
+        "--version",
+        "--video",
+        "--warp-mode",
+        "-h"
+      ],
+      "release_new": [
+        "--export-gpano-jpeg"
+      ],
+      "missing": []
+    },
+    "serve": {
+      "expected_union": [
+        "--config",
+        "--help",
+        "--host",
+        "--port",
+        "-h"
+      ],
+      "release_new": [],
+      "missing": []
+    }
+  },
+  "yaml": {
+    "configs/default.yaml": {
+      "expected_leaf_keys": 44,
+      "release_leaf_keys": 137,
+      "expected_keys_sha256": "0e7158d6f28ff0fedf390daa09b6215d3099d909fcd680605248a4be6e42f60e",
+      "missing": [],
+      "default_value_differences": []
+    },
+    "xiyuan_mvp/default.yaml": {
+      "expected_leaf_keys": 134,
+      "release_leaf_keys": 137,
+      "expected_keys_sha256": "f9cac2880aff21e23d93b2185053a35879749ded6da61c004bb193dda1f2c082",
+      "missing": [],
+      "default_value_differences": []
+    }
+  },
+  "experiment_trees": [
+    {
+      "order": "order13",
+      "path": "outputs/order13-dynamic-parallax-20261128",
+      "files": 49,
+      "tip_tree": "19cdc205fa90bfe2a72af429d292483bbced5dc8",
+      "release_tree": "19cdc205fa90bfe2a72af429d292483bbced5dc8",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order14",
+      "path": "outputs/order14-video-pano-20261128",
+      "files": 19,
+      "tip_tree": "17e54e3319ca56931c7392096bd2d4c01bec273f",
+      "release_tree": "17e54e3319ca56931c7392096bd2d4c01bec273f",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order15",
+      "path": "outputs/order15-hdr-exposure-20261128",
+      "files": 6,
+      "tip_tree": "2a4bef22ee03c533c396065a49eae24d21e448b7",
+      "release_tree": "2a4bef22ee03c533c396065a49eae24d21e448b7",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order16",
+      "path": "outputs/order16-spherical-360-20261128",
+      "files": 25,
+      "tip_tree": "0435f70cd12f28df271812a866629bac4b0d0fa3",
+      "release_tree": "0435f70cd12f28df271812a866629bac4b0d0fa3",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order17",
+      "path": "outputs/order17-perf-superres-20261128",
+      "files": 5,
+      "tip_tree": "5bda6376d4add0a874d0cd5030713bb859aae144",
+      "release_tree": "5bda6376d4add0a874d0cd5030713bb859aae144",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order18",
+      "path": "outputs/order18-interactive-web-studio-20261128",
+      "files": 5,
+      "tip_tree": "012b42b8d9ea70b57aad40b34870e8dc771cdb5e",
+      "release_tree": "012b42b8d9ea70b57aad40b34870e8dc771cdb5e",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order20",
+      "path": "outputs/order20-lens-extreme-20261128",
+      "files": 7,
+      "tip_tree": "6890836c31d317bc8bc941e87de7e97f175f0bc3",
+      "release_tree": "6890836c31d317bc8bc941e87de7e97f175f0bc3",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order22",
+      "path": "outputs/order22-mosaic-2d-20261128",
+      "files": 7,
+      "tip_tree": "2c5fd54e22e5845dfcc92d1b8c98e07dcab6471e",
+      "release_tree": "2c5fd54e22e5845dfcc92d1b8c98e07dcab6471e",
+      "working_tree_changes": []
+    },
+    {
+      "order": "order23",
+      "path": "outputs/order23-postprocess-upright-20261128",
+      "files": 18,
+      "tip_tree": "fecab32c45712702c970c4986e04a8fc39ba6799",
+      "release_tree": "fecab32c45712702c970c4986e04a8fc39ba6799",
+      "working_tree_changes": []
+    }
+  ],
+  "failures": [],
+  "passed": true
+}
