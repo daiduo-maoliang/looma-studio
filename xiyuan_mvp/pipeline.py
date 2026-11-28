@@ -403,7 +403,7 @@ class StitchPipeline:
         return result
 
     def run_many(self, images, *, use_ai=False, custom_mask=None, progress=None,
-                 cancelled=None, cloud_confirmed=False):
+                 cancelled=None, cloud_confirmed=False, keep_borders=False):
         """Register a whole sequence once; all repairs use that same panorama coordinate space."""
         images = list(images)
         if not 2 <= len(images) <= 8:
@@ -430,7 +430,7 @@ class StitchPipeline:
             return lambda message, percent: progress(message, start + int((stop - start) * percent / 100))
 
         borders = self.config.get("outpainting", {}).get("mode", "off") != "off"
-        result = _stitch_many_base(images, self.config, cancelled=cancelled, keep_borders=borders,
+        result = _stitch_many_base(images, self.config, cancelled=cancelled, keep_borders=borders or keep_borders,
                                    progress=stage_progress(0, 70) if needs_repair or borders else progress)
         if needs_repair:
             result = self.run(images[0], images[-1], prepared=result, use_ai=use_ai, custom_mask=custom_mask,

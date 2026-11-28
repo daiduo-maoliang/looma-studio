@@ -178,3 +178,12 @@ blind_eval_results*.json
 !/outputs/order10-outpaint-20261128/outpaint_5_overview.png
 !/outputs/order10-outpaint-20261128/summary.csv
 !/outputs/order10-outpaint-20261128/summary.json
+
+# Order 11: keep reviewable release evidence, not the redistributable DLLs or source photos.
+!/outputs/order11-v2-release/
+/outputs/order11-v2-release/*
+!/outputs/order11-v2-release/screenshots/
+!/outputs/order11-v2-release/release_verification.json
+!/outputs/order11-v2-release/SHA256SUMS.txt
+!/outputs/order11-v2-release/studio-self-check.png
+!/outputs/order11-v2-release/pytest.log

@@ -17,6 +17,8 @@ from .config import load_config, validate_config
 from .image_io import read_image, write_image
 from .multi_input import sequence_preview, validate_sources
 from .pipeline import StitchPipeline
+from .studio_actions import StudioActions, new_history
+from .studio_widgets import BatchPage, QuadCompare
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
@@ -28,7 +30,7 @@ try:
         QGraphicsScene, QGraphicsView, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
         QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
         QScrollArea, QSpinBox, QSplitter, QTabWidget, QToolBar, QVBoxLayout, QWidget,
-        QListWidget, QListWidgetItem, QFrame,
+        QListWidget, QListWidgetItem, QFrame, QStackedWidget,
     )
 except ImportError as exc:
     raise SystemExit('缺少 PySide6，请先安装 .[gui] 可选依赖。') from exc
@@ -51,6 +53,8 @@ def cloud_available():
 
 class ImageView(QGraphicsView):
     mask_changed = Signal()
+    edit_finished = Signal()
+    navigation_changed = Signal()
     # A one-byte mask can be rendered with a translucent red indexed palette.
     _overlay_colors = [((i * 122 // 255) << 24) | 0xF54B00 for i in range(256)]
 
@@ -76,6 +80,8 @@ class ImageView(QGraphicsView):
         self._image_item = None
         self._mask_item = None
         self._auto_fit = True
+        self._fit_scale = 1.
+        self.external_history = False
 
     @property
     def mask(self):
@@ -103,6 +109,7 @@ class ImageView(QGraphicsView):
     def fit_image(self):
         if self._image is not None:
             self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
+            self._fit_scale = self.transform().m11()
         self._auto_fit = True
 
     def set_source_photo(self, image):
@@ -126,7 +133,7 @@ class ImageView(QGraphicsView):
         self._erase = erase
 
     def _remember(self):
-        if self._mask is not None:
+        if self._mask is not None and not self.external_history:
             self._history.append(self._mask.copy())
             # Fifteen full masks on an 8–12 MP panorama would dwarf the undo budget.
             capacity = min(15, max(1, (32 << 20) // self._mask.nbytes))
@@ -138,6 +145,7 @@ class ImageView(QGraphicsView):
             self._mask.fill(0)
             self._update_overlay()
             self.mask_changed.emit()
+            self.edit_finished.emit()
 
     def undo_mask(self):
         if self._history:
@@ -167,6 +175,7 @@ class ImageView(QGraphicsView):
             if 0.02 < self.transform().m11() * factor < 30:
                 self.scale(factor, factor)
                 self._auto_fit = False
+                self.navigation_changed.emit()
         event.accept()
 
     def mousePressEvent(self, event):
@@ -189,12 +198,15 @@ class ImageView(QGraphicsView):
             self.verticalScrollBar().setValue(self.verticalScrollBar().value()-delta.y())
             self._pan = point
             self._auto_fit = False
+            self.navigation_changed.emit()
         elif self._drawing:
             self._paint_at(point)
         else:
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        if self._drawing:
+            self.edit_finished.emit()
         self._drawing = False
         self._pan = None
         self._last_point = None
@@ -203,6 +215,7 @@ class ImageView(QGraphicsView):
 
     def mouseDoubleClickEvent(self, event):
         self.fit_image()
+        self.navigation_changed.emit()
         event.accept()
 
     def resizeEvent(self, event):
@@ -317,7 +330,7 @@ class PipelineWorker(QThread):
         try:
             if self.sequence and len(self.sequence) > 2 and self.prepared is None:
                 result = self.pipeline.run_many(
-                    self.sequence, use_ai=self.use_ai, custom_mask=self.custom_mask,
+                    self.sequence, use_ai=self.use_ai, custom_mask=self.custom_mask, keep_borders=True,
                     cancelled=self.isInterruptionRequested, progress=self.progress.emit,
                     cloud_confirmed=self.cloud_confirmed,
                 )
@@ -340,7 +353,7 @@ class PipelineWorker(QThread):
             self.failed.emit(f"{type(exc).__name__}: {exc}")
 
 
-class MainWindow(QMainWindow):
+class MainWindow(StudioActions, QMainWindow):
     def __init__(self, output_root=None):
         app = QApplication.instance()
         if app is not None and not app.property("xiyuan_fonts_configured"):
@@ -350,7 +363,7 @@ class MainWindow(QMainWindow):
             app.setFont(QFont("Microsoft YaHei", 9))
             app.setProperty("xiyuan_fonts_configured", True)
         super().__init__()
-        self.setWindowTitle(f"曦源 {__version__} · 图像无缝拼接")
+        self.setWindowTitle(f"曦源全景工作室 v{__version__} · Panorama Studio")
         self.resize(1380, 900)
         self.config = load_config()
         # Flagship presets apply to *new desktop sessions*, never to historical CLI runs/configs.
@@ -371,8 +384,16 @@ class MainWindow(QMainWindow):
         self.output_root = Path(output_root or "outputs/gui")
         self.last_output = None
         self._closing = False
+        self.history = new_history()
+        self._restoring = False
+        self._editor_mode = "pair"
+        self._documents = {}
+        self._derived_cache = {}
+        self.batch_summary = None
         self._build_ui()
         self._load_controls()
+        self._change_mode()
+        self._commit(reset=True)
 
     def _build_ui(self):
         toolbar = QToolBar("文件")
@@ -392,33 +413,40 @@ class MainWindow(QMainWindow):
             action.triggered.connect(handler)
             toolbar.addAction(action)
             self.file_actions.append(action)
-        undo = QAction("撤销画笔", self)
-        undo.setShortcut(QKeySequence.Undo)
-        undo.triggered.connect(lambda: self.mask_view.undo_mask() if not self._is_busy() else None)
-        self.addAction(undo)
         root = QWidget()
         root.setObjectName("appRoot")
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(10)
 
         header = QFrame()
         header.setObjectName("heroHeader")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(18, 14, 18, 14)
+        header_layout.setContentsMargins(20, 11, 20, 11)
         header_layout.setSpacing(14)
         header_copy = QVBoxLayout()
         header_copy.setSpacing(2)
-        eyebrow = QLabel("XIYUAN  ·  IMAGE STITCHING WORKBENCH")
+        eyebrow = QLabel("XIYUAN   /   PANORAMA STUDIO")
         eyebrow.setObjectName("eyebrow")
-        title = QLabel("曦源图像拼接")
+        title = QLabel("曦源全景工作室")
         title.setObjectName("heroTitle")
-        subtitle = QLabel("从重叠图片开始，完成配准、接缝编辑、结构修复与原尺寸导出")
+        subtitle = QLabel("影像编排  /  接缝精修  /  原尺寸交付")
         subtitle.setObjectName("heroSubtitle")
         header_copy.addWidget(eyebrow)
         header_copy.addWidget(title)
         header_copy.addWidget(subtitle)
         header_layout.addLayout(header_copy, 1)
+        mode_layout = QVBoxLayout()
+        mode_label = QLabel("WORKSPACE   /   工作模式")
+        mode_label.setObjectName("eyebrow")
+        self.work_mode = QComboBox()
+        self.work_mode.setObjectName("workspaceSelector")
+        self.work_mode.setAccessibleName("工作模式")
+        for label, key in (("单对精修", "pair"), ("多图宽幅全景 (3–8张)", "multi"), ("文件夹批量队列", "batch")):
+            self.work_mode.addItem(label, key)
+        mode_layout.addWidget(mode_label)
+        mode_layout.addWidget(self.work_mode)
+        header_layout.addLayout(mode_layout)
         version_badge = QLabel(f"v{__version__}")
         version_badge.setObjectName("versionBadge")
         version_badge.setAlignment(Qt.AlignCenter)
@@ -428,18 +456,29 @@ class MainWindow(QMainWindow):
 
         self.workflow_hint = QLabel("① 导入图片  ② 自动配准  ③ 编辑接缝  ④ 运行修复  ⑤ 导出结果")
         self.workflow_hint.setObjectName("workflowHint")
-        layout.addWidget(self.workflow_hint)
+        trail = QHBoxLayout()
+        trail.addWidget(self.workflow_hint)
 
         self.path_label = QLabel("请导入图片 A / B，或一次导入 3–8 张具有连续重叠区域的全景照片")
         self.path_label.setObjectName("pathSummary")
         self.path_label.setWordWrap(True)
-        layout.addWidget(self.path_label)
+        trail.addWidget(self.path_label, 1)
+        trail.addStretch()
+        self.undo_button, self.redo_button = QPushButton("撤销  Ctrl+Z"), QPushButton("重做  Ctrl+Y")
+        for button, key, redo in ((self.undo_button, "Ctrl+Z", False), (self.redo_button, "Ctrl+Y", True)):
+            action = QAction(button.text(), self)
+            action.setShortcut(QKeySequence(key))
+            action.triggered.connect(lambda checked=False, forward=redo: self._travel(forward))
+            self.addAction(action)
+            button.clicked.connect(lambda checked=False, forward=redo: self._travel(forward))
+            trail.addWidget(button)
+        layout.addLayout(trail)
         split = QSplitter()
         panel = QWidget()
         panel.setMinimumWidth(290)
         panel.setMaximumWidth(360)
         controls = QVBoxLayout(panel)
-        panel_heading = QLabel("工作台控制")
+        panel_heading = QLabel("场景检查器")
         panel_heading.setObjectName("panelHeading")
         controls.addWidget(panel_heading)
         self.sequence_group = QGroupBox("多图序列 · 自动配对，无需排序")
@@ -483,8 +522,14 @@ class MainWindow(QMainWindow):
                             ("本地 SDXL", "local_sdxl"), ("云端 GPT-2.6", "cloud_gpt26")):
             self.outpaint_mode.addItem("一键去黑边 · " + label, mode)
         self.outpaint_mode.setToolTip("生成全景时保留完整视野，只补黑边；云端会在发送前询问。")
-        self.outpaint_mode.currentIndexChanged.connect(self._warp_changed)
-        controls.addWidget(self.outpaint_mode)
+
+        border_row = QHBoxLayout()
+        border_row.addWidget(self.outpaint_mode, 1)
+        self.outpaint_button = QPushButton("应用去黑边")
+        self.outpaint_button.setToolTip("在当前成片上应用补边，保留 AI 修缝和可编辑蒙版；可撤销。")
+        self.outpaint_button.clicked.connect(self._apply_border_tool)
+        border_row.addWidget(self.outpaint_button)
+        controls.addLayout(border_row)
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
         self.run_button = QPushButton("开始配准")
@@ -614,6 +659,7 @@ class MainWindow(QMainWindow):
         form.insertRow(1, "智能路由策略", self.router_policy)
         self.auto_router.toggled.connect(self._auto_router_changed)
         self.outpaint_mode.currentIndexChanged.connect(self._update_engine_controls)
+        self.outpaint_mode.currentIndexChanged.connect(self._border_controls_changed)
         self.repair_engine.currentIndexChanged.connect(self._engine_changed)
         self.hybrid_policy.currentIndexChanged.connect(self._hybrid_policy_changed)
         controls.addWidget(self.settings_group)
@@ -642,12 +688,10 @@ class MainWindow(QMainWindow):
         mask_layout.addLayout(row)
         row = QHBoxLayout()
         self.clear_button = QPushButton("清空")
-        self.undo_button = QPushButton("撤销")
         self.reset_mask_button = QPushButton("自动区域")
         self.clear_button.clicked.connect(lambda: self.mask_view.clear_mask())
-        self.undo_button.clicked.connect(lambda: self.mask_view.undo_mask())
         self.reset_mask_button.clicked.connect(self._reset_mask)
-        for widget in (self.clear_button, self.undo_button, self.reset_mask_button):
+        for widget in (self.clear_button, self.reset_mask_button):
             row.addWidget(widget)
         mask_layout.addLayout(row)
         controls.addWidget(self.mask_group)
@@ -662,7 +706,7 @@ class MainWindow(QMainWindow):
         self.job_button.clicked.connect(self._export_job)
         controls.addWidget(self.save_button)
         controls.addWidget(self.job_button)
-        hint = QLabel("操作提示\n先配准，再在接缝页调整红色区域。\n滚轮缩放，中键 / 右键拖动画布。\n双击画布适应窗口，Ctrl+Z 撤销画笔。")
+        hint = QLabel("操作提示\n先配准，再在接缝页调整红色区域。\n滚轮缩放，中键 / 右键拖动画布。\n双击画布适应窗口，Ctrl+Z / Ctrl+Y 撤销或重做编辑。")
         hint.setObjectName("helpCard")
         hint.setWordWrap(True)
         controls.addWidget(hint)
@@ -679,6 +723,8 @@ class MainWindow(QMainWindow):
         self.traditional_view, self.poisson_view = ImageView(), ImageView()
         self.initial_view = ComparisonView()
         self.mask_view, self.final_view = ImageView(True), ComparisonView()
+        self.mask_view.external_history = True
+        self.mask_view.edit_finished.connect(self._commit)
         tab_help = {
             "原图 A": "输入图片 A。双击画布适应窗口，滚轮缩放。",
             "原图 B": "输入图片 B。双击画布适应窗口，滚轮缩放。",
@@ -699,10 +745,17 @@ class MainWindow(QMainWindow):
         canvas_layout.setContentsMargins(4, 0, 0, 0)
         compare_bar = QHBoxLayout()
         self.defect_view = ImageView()
+        self.seam_preview = QCheckBox("切缝线预览")
+        self.seam_preview.setToolTip("高亮实际避障路径，不改变导出像素。")
+        self.seam_preview.toggled.connect(self._show_defect_overlay)
+        self.quad_toggle = QCheckBox("四宫格对比")
+        self.quad_toggle.setObjectName("featureCheck")
+        self.quad_toggle.setToolTip("四张视图共享缩放与拖动；双击恢复全景。")
+        self.quad_view = QuadCompare(ImageView)
         self.defect_preview = QCheckBox("缺陷热力图叠加")
         self.defect_preview.setToolTip("配准时扫描；切换只影响预览，不会更改底图或最终结果。")
         self.defect_preview.toggled.connect(self._show_defect_overlay)
-        compare_bar.addWidget(self.defect_preview)
+
         self.comparison_toggle = QCheckBox("滑块对比模式")
         self.comparison_toggle.setObjectName("featureCheck")
         self.comparison_baseline = QComboBox()
@@ -710,17 +763,36 @@ class MainWindow(QMainWindow):
         self.comparison_baseline.addItem("左 · 传统泊松", "poisson")
         compare_bar.addWidget(self.comparison_toggle)
         compare_bar.addWidget(self.comparison_baseline)
-        compare_bar.addWidget(QLabel("右 · 当前结果    /    拖动分割线或按 ← →"))
+        compare_bar.addWidget(self.quad_toggle)
+        compare_bar.addStretch()
+        compare_bar.addWidget(self.defect_preview)
+        compare_bar.addWidget(self.seam_preview)
         compare_bar.addStretch()
         canvas_layout.addLayout(compare_bar)
-        canvas_layout.addWidget(self.tabs)
+        self.canvas_stack = QStackedWidget()
+        self.canvas_stack.addWidget(self.tabs)
+        self.canvas_stack.addWidget(self.quad_view)
+        canvas_layout.addWidget(self.canvas_stack)
+        self.quad_toggle.toggled.connect(self._quad_changed)
         self.comparison_toggle.toggled.connect(self._refresh_comparison)
         self.comparison_baseline.currentIndexChanged.connect(self._refresh_comparison)
         self.tabs.currentChanged.connect(self._comparison_tab_changed)
         split.addWidget(canvas)
         split.setStretchFactor(1, 1)
         split.setSizes([320, 1020])
-        layout.addWidget(split, 1)
+        self.editor_workspace = split
+        self.workspace = QStackedWidget()
+        self.workspace.addWidget(split)
+        self.batch_page = batch = BatchPage()
+        self.workspace.addWidget(batch)
+        self.batch_input, self.batch_output, self.batch_table = batch.input, batch.output, batch.table
+        self.batch_start, self.batch_report_button = batch.start, batch.report
+        self.batch_recursive, self.batch_auto_route, self.batch_fast_outpaint = batch.recursive, batch.auto_route, batch.fast_outpaint
+        self.batch_start.clicked.connect(self._start_batch)
+        batch.cancel.clicked.connect(self._cancel)
+        batch.report.clicked.connect(self._open_batch_report)
+        self.work_mode.currentIndexChanged.connect(self._change_mode)
+        layout.addWidget(self.workspace, 1)
         status_panel = QFrame()
         status_panel.setObjectName("statusPanel")
         status_layout = QVBoxLayout(status_panel)
@@ -739,7 +811,8 @@ class MainWindow(QMainWindow):
         self.log = QPlainTextEdit()
         self.log.setObjectName("runLog")
         self.log.setReadOnly(True)
-        self.log.setMaximumHeight(84)
+        self.log.setMaximumHeight(60)
+        self.log.setMaximumBlockCount(500)
         self.log.setPlaceholderText("运行记录与错误信息")
         layout.addWidget(self.log)
         self.setCentralWidget(root)
@@ -761,7 +834,7 @@ class MainWindow(QMainWindow):
         }
         QToolBar#mainToolbar QToolButton:hover { background: #e9f3f5; color: #0f6875; }
         QFrame#heroHeader {
-            background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #0f6674, stop:1 #214f78);
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #133040, stop:0.57 #125064, stop:1 #156a70);
             border-radius: 12px;
         }
         QLabel#eyebrow { color: #bce7e5; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
@@ -827,6 +900,16 @@ class MainWindow(QMainWindow):
         QProgressBar#taskProgress::chunk { background: #1b8b91; border-radius: 4px; }
         QPlainTextEdit#runLog { background: #1c2832; color: #c1d0d6; border: 0; border-radius: 7px; padding: 7px; font-family: Consolas; font-size: 11px; }
         QLabel#helpCard { background: #edf2f5; color: #657681; border: 1px solid #d9e3e8; border-radius: 7px; padding: 9px; line-height: 1.45; }
+        QFrame#proofCard {background: #11232f; border: 1px solid #294352; border-radius: 7px;}
+        QLabel#proofLabel {color:#e5f1f4; font-size: 13px; font-weight:700;}
+        QLabel#proofBadge {color:#8bd6c9; font-size:11px;}
+        QLabel#proofEmpty {background:#162530; color:#abc0c8; padding:14px;}
+        QComboBox#workspaceSelector {min-width:175px; background:#eef9f8; color:#0b4248; font-weight:700;}
+        QFrame#batchCard {background:white; border:1px solid #cbdde2; border-radius:9px;}
+        QTableWidget {background:white; alternate-background-color:#eef6f7; border:1px solid #cbdde2;
+                      selection-background-color:#d3e9e7; selection-color:#123742; color:#243f4c;}
+        QTableWidget::item {padding:6px;}
+        QHeaderView::section {background:#213f4b; color:#ecf6f6; padding:8px; border:0; text-align:left;}
         QSplitter::handle { background: #dce5eb; width: 6px; }
         QScrollBar:vertical { background: #edf1f3; width: 10px; margin: 2px; border-radius: 5px; }
         QScrollBar::handle:vertical { background: #b7c8d0; border-radius: 5px; min-height: 30px; }
@@ -936,21 +1019,6 @@ class MainWindow(QMainWindow):
         self.fusion_mode.setEnabled(not enabled)
         self._update_engine_controls()
 
-    def _show_defect_overlay(self):
-        overlay = getattr(self.result, "defect_overlay", None)
-        idx = self.tabs.indexOf(self.defect_view)
-        if self.defect_preview.isChecked() and overlay is not None:
-            self.defect_view.set_image(overlay)
-            if idx < 0:
-                self.tabs.addTab(self.defect_view, "缺陷热力图")
-            self.tabs.setCurrentWidget(self.defect_view)
-        else:
-            if idx >= 0:
-                self.tabs.removeTab(idx)
-                self.defect_view.set_image(None)
-            if self.result is not None and self.defect_preview.isChecked():
-                self.status_label.setText("当前记录没有缺陷扫描，请重新配准以生成热力图。")
-
     def _update_controlnet_mask_control(self):
         self.controlnet_mask_mode.setEnabled(
             self.repair_engine.currentData() in ('diffusion', 'hybrid')
@@ -993,6 +1061,7 @@ class MainWindow(QMainWindow):
         if self.result is not None:
             self._sequence_reordered()
             self.status_label.setText("配准变形模式已更改，请点击「开始配准」重新计算。")
+            self._commit()
 
     def _fusion_changed(self):
         allow_refinement = self.fusion_mode.currentData() == "feather"
@@ -1002,9 +1071,12 @@ class MainWindow(QMainWindow):
         if self.result is not None:
             self._sequence_reordered()
             self.status_label.setText("融合模式已更改，请点击「开始配准」生成新底图。")
+        self._commit()
 
     def _refresh_comparison(self):
         enabled = self.comparison_toggle.isChecked() and self.result is not None
+        if enabled:
+            self.quad_toggle.setChecked(False)
         self.comparison_baseline.setEnabled(enabled)
         # Only cache the additional native pixmap while the comparison is active.
         target = self.final_view if self.result is not None and self.result.has_processed_output else self.initial_view
@@ -1099,24 +1171,23 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._on_error(str(exc))
             return
+        self._pick_mode("multi")
         self.image_a_path, self.image_b_path = paths[0], paths[-1]
         self.source_a_view.set_image(first)
         self.source_b_view.set_image(last)
-        self.sequence_list.clear()
-        for path in paths:
-            item = QListWidgetItem(Path(path).name)
-            item.setData(Qt.UserRole, path)
-            item.setToolTip(path)
-            self.sequence_list.addItem(item)
+        self._fill_sequence(paths)
         self._sequence_reordered()
         self.path_label.setText(f"已导入 {len(paths)} 张照片 · 无需排序 · 全局曝光补偿 / 避障切缝 / 多频段融合")
         self.status_label.setText("点击「生成全景」自动配对，可在结果页滑动比较。")
         if first is None or last is None:
             self.status_label.setText(self.status_label.text() + " 大图预览将在后台读取后显示。")
         self.tabs.setCurrentWidget(self.source_a_view)
+        self._commit(reset=True)
 
     def _sequence_reordered(self,*args):
         self.result=None
+        self._derived_cache.clear()
+        self.quad_view.clear()
         self._show_defect_overlay()
         self.last_output=None
         for view in (self.traditional_view,self.poisson_view,self.initial_view,self.mask_view,self.final_view):
@@ -1127,6 +1198,7 @@ class MainWindow(QMainWindow):
     def set_input(self, slot, path):
         try:
             image = read_image(path)
+            self._pick_mode("pair")
             self.sequence_list.clear()
             if slot == "a":
                 self.image_a_path = str(path)
@@ -1135,6 +1207,8 @@ class MainWindow(QMainWindow):
                 self.image_b_path = str(path)
                 self.source_b_view.set_image(image)
             self.result = None
+            self._derived_cache.clear()
+            self.quad_view.clear()
             self._show_defect_overlay()
             for view in (self.traditional_view, self.poisson_view, self.initial_view, self.mask_view, self.final_view):
                 view.set_image(None)
@@ -1142,14 +1216,25 @@ class MainWindow(QMainWindow):
             self.path_label.setText(f"A: {self.image_a_path or '未选择'}    B: {self.image_b_path or '未选择'}")
             self.tabs.setCurrentIndex(0 if slot == "a" else 1)
             self._set_busy(False)
+            self._commit(reset=True)
         except Exception as exc:
             self._on_error(str(exc))
 
     def _is_busy(self):
-        return self.worker is not None and self.worker.isRunning()
+        # Also busy after native execution until queued success/error callbacks are consumed.
+        # A fast job can finish before the main event loop receives its result.
+        return self.worker is not None
 
     def _set_busy(self, busy):
-        multi = self.sequence_list.count() >= 3
+        multi = self._editor_mode == "multi"
+        self.work_mode.setEnabled(not busy)
+        self.batch_page.controls_card.setEnabled(not busy)
+        self.batch_page.cancel.setEnabled(busy and self.work_mode.currentData() == "batch")
+        self.quad_toggle.setEnabled(not busy and self.result is not None)
+        self.seam_preview.setEnabled(not busy and self.result is not None)
+        self.outpaint_button.setEnabled(not busy and self.result is not None and self.outpaint_mode.currentData() != "off")
+        self.undo_button.setEnabled(not busy and self.work_mode.currentData() != "batch" and self.history.can_undo)
+        self.redo_button.setEnabled(not busy and self.work_mode.currentData() != "batch" and self.history.can_redo)
         self.sequence_group.setVisible(multi)
         self.fusion_mode.setVisible(not multi)
         self.warp_mode.setVisible(not multi)
@@ -1173,16 +1258,22 @@ class MainWindow(QMainWindow):
         self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
         self.outpaint_mode.setEnabled(not busy)
-        self.comparison_toggle.setEnabled(self.result is not None)
-        self.comparison_baseline.setEnabled(self.result is not None and self.comparison_toggle.isChecked())
+        self.comparison_toggle.setEnabled(not busy and self.result is not None)
+        self.comparison_baseline.setEnabled(not busy and self.result is not None and self.comparison_toggle.isChecked())
         self.mask_group.setEnabled(not busy and self.result is not None)
         self.mask_view.setEnabled(not busy)
         self.sequence_group.setEnabled(not busy)
         for action in self.file_actions:
             action.setEnabled(not busy)
 
+    def _border_controls_changed(self):
+        self.outpaint_button.setEnabled(not self._is_busy() and self.result is not None and self.outpaint_mode.currentData() != "off")
+
     def _start(self, use_ai):
         if self._is_busy():
+            return
+        if self._editor_mode == "multi" and self.sequence_list.count() < 3 and not use_ai:
+            self._on_error("请先导入 3–8 张全景照片。")
             return
         if not self.image_a_path or not self.image_b_path:
             self._on_error("请先导入图片 A 和图片 B。")
@@ -1223,17 +1314,20 @@ class MainWindow(QMainWindow):
                         self.status_label.setText("已取消云端修复，未发送图片。")
                         return
                     cloud_confirmed = answer == QMessageBox.Yes
-            self.last_output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             self._set_busy(True)
             self.progress_bar.setValue(0)
             self.worker = PipelineWorker(
                 self.pipeline, self.image_a_path, self.image_b_path, use_ai, custom,
-                self.result if use_ai else None, self.last_output,
+                self.result if use_ai else None, output,
                 [self.sequence_list.item(i).data(Qt.UserRole) for i in range(self.sequence_list.count())],
                 cloud_confirmed=cloud_confirmed,
             )
             self.worker.progress.connect(self._on_progress)
-            self.worker.succeeded.connect(self._on_result)
+            def accept(result):
+                self.last_output = output
+                self._on_result(result)
+            self.worker.succeeded.connect(accept)
             self.worker.failed.connect(self._on_error)
             self.worker.finished.connect(self._worker_finished)
             self.worker.start()
@@ -1242,9 +1336,24 @@ class MainWindow(QMainWindow):
             self._set_busy(False)
 
     def _worker_finished(self):
+        # Qt posts this after the same worker's succeeded/failed event. Detach references
+        # only here; callbacks may still need the result, its canvas or the queue ledger.
+        done = self.sender()
+        if done is not self.worker or done is None:
+            return
+        done.wait()
+        self.worker = None
+        done.succeeded.disconnect()
+        done.failed.disconnect()
+        done.setParent(None)
         self._set_busy(False)
         if self._closing:
             self.close()
+        elif self.quad_toggle.isChecked():
+            self._render_quad()
+        elif self.defect_preview.isChecked() and self.result is not None and self.result.defect_overlay is None:
+            if "heat" not in self._derived_cache and "heat_error" not in self._derived_cache:
+                self._show_defect_overlay()
 
     def _cancel(self):
         if self._is_busy():
@@ -1255,7 +1364,8 @@ class MainWindow(QMainWindow):
         self.status_label.setText(message)
         self.progress_bar.setValue(value)
 
-    def _on_result(self, result):
+    def _on_result(self, result, *, edited_mask=None):
+        self._derived_cache.clear()
         self.result = result
         multi = result.metrics.get("sequence_count", 2) > 2
         self.tabs.setTabEnabled(self.tabs.indexOf(self.poisson_view), result.poisson_image is not None)
@@ -1275,12 +1385,12 @@ class MainWindow(QMainWindow):
         self.poisson_view.set_image(result.poisson_image)
         initial = result.repair_base_image if result.repair_base_image is not None else result.traditional_image
         self.initial_view.set_image(initial)
-        self.mask_view.set_image(initial, result.mask.binary_mask, shared_pixmap=self.initial_view._image_item.pixmap())
+        self.mask_view.set_image(initial, result.mask.binary_mask if edited_mask is None else edited_mask, shared_pixmap=self.initial_view._image_item.pixmap())
         self.tabs.setTabText(self.tabs.indexOf(self.final_view), "去黑边成片" if result.metrics.get("outpainting") else "AI 结果")
         self.final_view.set_image(result.final_image if result.has_processed_output else None)
         self.tabs.setCurrentWidget(self.final_view if result.has_processed_output else self.initial_view)
         self.comparison_toggle.setEnabled(True)
-        if multi and not result.has_processed_output:
+        if multi and not result.has_processed_output and not self.quad_toggle.isChecked():
             self.comparison_baseline.blockSignals(True)
             self.comparison_baseline.setCurrentIndex(0)
             self.comparison_baseline.blockSignals(False)
@@ -1358,8 +1468,11 @@ class MainWindow(QMainWindow):
             if guard and not guard["accepted"]:
                 self.status_label.setText(self.status_label.text() + " · 二次质检已回退底图")
         self._show_defect_overlay()
-        if self.last_output:
+        if self.last_output and not self._restoring:
             self.log.appendPlainText(f"运行记录：{self.last_output.resolve()}")
+        self._set_busy(self._is_busy())
+        self._commit()
+        self._render_quad()
 
     def _on_error(self, message):
         self.status_label.setText("处理未完成，详情见运行记录")
@@ -1372,6 +1485,7 @@ class MainWindow(QMainWindow):
             if self.auto_router.isChecked() and self.result.auto_repair_mask is not None:
                 self.mask_view.set_image(self.initial_view._image, self.result.auto_repair_mask,
                                          shared_pixmap=self.initial_view._image_item.pixmap())
+                self._commit()
                 return
             if self.result.seam_mask is not None:
                 allowed = self.result.repair_region if self.result.repair_region is not None else self.result.registration.overlap_mask
@@ -1382,6 +1496,7 @@ class MainWindow(QMainWindow):
                 mask = generate_seam_mask(self.result.registration, self.config["mask"])
             self.mask_view.set_image(self.initial_view._image, mask.binary_mask,
                                      shared_pixmap=self.initial_view._image_item.pixmap())
+            self._commit()
 
     def _set_brush_mode(self, erase):
         """Keep the editing mode visible while preserving the existing mask API."""
@@ -1391,7 +1506,10 @@ class MainWindow(QMainWindow):
         self.status_label.setText("接缝编辑 · 橡皮擦除模式" if erase else "接缝编辑 · 画笔添加模式")
 
     def _save(self):
-        self._export_image(self.tabs.currentWidget()._image)
+        if self.quad_toggle.isChecked():
+            self._save_result()
+        else:
+            self._export_image(self.tabs.currentWidget()._image)
 
     def _save_result(self):
         if self.result is not None:
@@ -1414,6 +1532,8 @@ class MainWindow(QMainWindow):
         if path:
             try:
                 result, report = load_run(path)
+                self._pick_mode("multi" if result.metrics.get("sequence_count", 2) > 2 else "pair")
+                self.history.clear()
                 self.config = load_config(overrides=report["config"])
                 self.pipeline = StitchPipeline(self.config)
                 self.image_a_path = str(Path(path).parent / "input_a.png")

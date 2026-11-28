@@ -7,6 +7,7 @@ and final pixel lock. A cached diffusers pipeline operates on that same grid.
 from __future__ import annotations
 
 import gc
+import sys
 from time import perf_counter
 
 import cv2
@@ -208,6 +209,13 @@ class SquareDiffusionInpainter:
     def repair(self, base, hard, soft=None, *, hint="", request_grid=None, progress=None, cancelled=None,
                precropped=False):
         """Return native-grid BGR + diagnostics. An archived model grid must match the source."""
+        if getattr(sys, "frozen", False):
+            from .local_gpu_runtime import run_external
+            arrays = {"base": base, "mask": hard, "soft": soft}
+            if request_grid is not None:
+                arrays.update(grid=request_grid[0], editable=request_grid[1])
+            return run_external("repair", arrays, dict(sdxl_options=self.config, hint=hint, precropped=precropped),
+                                progress=progress, cancelled=cancelled)
         metrics = {}
         def edit(image, alpha, _cloud_prompt):
             editable = 255 - alpha  # diffusers: white = redraw; project API: transparent = redraw

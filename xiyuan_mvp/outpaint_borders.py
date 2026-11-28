@@ -458,6 +458,14 @@ def outpaint_borders(pano_bgr, valid_mask, mode="fast_local", *, editor=None, ch
     if type(tile_size) is not int or not 2 <= tile_size <= 4096 or type(overlap) is not int or not 0 <= overlap < tile_size:
         raise ValueError("Require tile_size in [2,4096] and 0 <= overlap < tile_size")
     _check_cancel(cancelled)
+    if mode == "local_sdxl" and editor is None and not valid.all():
+        import sys
+        if getattr(sys, "frozen", False):
+            from .local_gpu_runtime import run_external
+            return run_external("outpaint", {"base": pano_bgr, "mask": valid_mask}, dict(
+                tile_size=tile_size, overlap=overlap, sdxl_options=sdxl_options, hint=hint,
+                checkpoint_dir=str(checkpoint_dir) if checkpoint_dir else None,
+            ), progress=progress, cancelled=cancelled)
     rect = largest_inscribed_rectangle(valid_mask)
     records = []
     if valid.all():

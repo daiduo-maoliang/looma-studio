@@ -1,0 +1,343 @@
+"""Build, audit and independently exercise the Windows x64 portable studio.
+
+    .venv/Scripts/python.exe scripts/build_v2_release.py
+
+No user photographs, model caches, provider profiles or repository snapshots
+are release inputs. Only the freezer's output may enter the distribution.
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import importlib.util
+import io
+import json
+import marshal
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import stat
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[1]
+PYTHON = ROOT / ".venv/Scripts/python.exe"
+VERSION = "2.0.0"
+NAME = "XiyuanStudio"
+ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
+WORK = ROOT / ".work/order11-freezer"
+DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
+EVIDENCE = ROOT / "outputs/order11-v2-release"
+# Never collect optional model runtimes or developer/experiment stacks.
+EXCLUDED = (
+    "torch", "torchvision", "kornia", "diffusers", "transformers", "peft", "scipy", "skimage",
+    "lpips", "kaggle", "matplotlib", "pandas", "IPython", "pytest", "tensorboard", "notebook",
+    "jupyter", "tkinter", "onnxruntime", "tensorflow", "huggingface_hub", "accelerate",
+    "setuptools", "sphinx", "sympy",
+)
+
+# Real provider/credential formats and quoted secret assignments. The matched
+# bytes are never included in exception strings or machine-readable reports.
+TOKEN = re.compile(
+    rb"(?:(?<![A-Za-z0-9])sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}|"
+    rb"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|"
+    rb"(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{35}|hf_[A-Za-z0-9]{25,}|"
+    rb"xox[baprs]-[0-9A-Za-z-]{20,}|-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----[\r\n]+[A-Za-z0-9+/=]{16,})"
+)
+ASSIGNMENT = re.compile(
+    rb'''(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|aws_secret_access_key|password)["']?'''
+    rb'''\s*[:=]\s*["']([A-Za-z0-9+/=._-]{16,})["']'''
+)
+SENSITIVE_NAMES = {
+    ".env", ".netrc", "_netrc", ".git-credentials", ".pypirc", ".npmrc", "id_rsa", "id_ed25519",
+    "kaggle.json", "fusion-provider.json", "credentials", "credentials.json", "application_default_credentials.json",
+    "auth.json", "secrets.json", "secrets.toml", "config.toml", "token.json", ".git", ".ssh", ".aws", ".venv",
+}
+SENSITIVE_SUFFIXES = {
+    ".doc", ".docx", ".docm", ".ppt", ".pptx", ".xls", ".xlsx", ".pdf", ".pst", ".ost", ".kdbx",
+    ".key", ".pfx", ".p12", ".ppk", ".jks", ".pth", ".pt", ".ckpt", ".safetensors", ".gguf", ".onnx",
+    ".tflite", ".joblib", ".pickle", ".pkl", ".h5", ".hdf5", ".bin",
+}
+
+
+def check_name(name, *, outer=False):
+    parts = name.rstrip("/").split("/")
+    p = PurePosixPath(name.lower())
+    if (not name or "\\" in name or ":" in name or "\0" in name or
+            any(not n or n in (".", "..") or n.endswith((".", " ")) or
+                Path(n).is_reserved() for n in parts)):
+        raise ValueError("Unsafe archive member path")
+    if outer and not (name == f"{NAME}/{NAME}.exe" or name.startswith(f"{NAME}/_internal/")):
+        raise ValueError("Unexpected release layout")
+    if (any(n in SENSITIVE_NAMES or n.startswith(".env.") or n.endswith(".env") or
+            re.match(r"(?:client[_-]?secret|service[_-]?account|credentials)[._-]", n)
+            for n in p.parts) or p.suffix in SENSITIVE_SUFFIXES or
+            (p.suffix == ".pem" and p.name != "cacert.pem")):
+        raise ValueError("Prohibited credential, personal document or model filename")
+
+
+def check_bytes(name, data):
+    if TOKEN.search(data) or ASSIGNMENT.search(data):
+        raise ValueError(f"Credential signature in {name}")
+    # Windows applications can store UTF-16LE instead of UTF-8 credentials.
+    if any(marker.encode("utf-16le") in data for marker in
+           ("sk-", "ghp_", "github_pat_", "AKIA", "ASIA", "AIza", "hf_", "xox", "PRIVATE KEY", "api_key", "password")):
+        for offset in (0, 1):
+            packed = data[offset::2]
+            if TOKEN.search(packed) or ASSIGNMENT.search(packed):
+                raise ValueError(f"Wide credential signature in {name}")
+
+
+def check_provenance():
+    """Permit no arbitrary user directory/file as a freezer input."""
+    data = ast.literal_eval((WORK / "build" / NAME / "Analysis-00.toc").read_text(encoding="utf-8"))
+    trusted = (Path(sys.base_prefix).resolve(), (ROOT / ".venv").resolve(),
+               Path(os.environ["SystemRoot"]).resolve())
+    app_sources = set()
+    count = 0
+    for entries in data:
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, tuple) or len(entry) != 3:
+                continue
+            target, source, kind = entry
+            if kind not in {"PYMODULE", "PYMODULE-1", "PYMODULE-2", "PYSOURCE", "BINARY", "DATA", "EXTENSION"}:
+                continue
+            if source == "-" and kind == "PYMODULE":  # synthetic namespace package: no file input
+                continue
+            source = Path(source).resolve()
+            count += 1
+            if any(source.is_relative_to(prefix) for prefix in trusted):
+                continue
+            if source == WORK / "build" / NAME / "base_library.zip":
+                continue
+            if not source.is_relative_to(ROOT):
+                raise ValueError(f"Unapproved external input for {target}")
+            rel = source.relative_to(ROOT).as_posix()
+            if not (rel in {"xiyuan_mvp/default.yaml", "scripts/desktop_entry.py"} or
+                    (source.suffix == ".py" and source.parent in (ROOT / "xiyuan_mvp", ROOT / "gpt_fusion_mvp"))):
+                raise ValueError(f"Unapproved repository input for {target}")
+            app_sources.add(rel)
+            check_bytes(rel, source.read_bytes())
+    required = {"scripts/desktop_entry.py", "xiyuan_mvp/default.yaml"}
+    required.update(f"xiyuan_mvp/{m}.py" for m in (
+        "gui", "studio_actions", "studio_widgets", "history_stack", "batch_queue",
+        "studio_self_check", "local_gpu_runtime"))
+    if not required <= app_sources:
+        raise ValueError("Freezer provenance is incomplete")
+    return {"checked_input_entries": count, "application_sources": sorted(app_sources)}
+
+
+def audit_zip(path, *, app_sources=()):
+    """Fail closed; inspect ZIP members, embedded stdlib and the EXE bytecode."""
+    totals = dict(zip_members=0, nested_zip_members=0, exe_members=0, pyz_modules=0, violations=0)
+    exe_name = f"{NAME}/{NAME}.exe"
+    expected_code = {
+        ("desktop_entry" if rel == "scripts/desktop_entry.py" else
+         ".".join(Path(rel).with_suffix("").parts).removesuffix(".__init__")):
+        compile((ROOT / rel).read_bytes(), rel, "exec", dont_inherit=True, optimize=0)
+        for rel in app_sources if rel.endswith(".py")
+    }
+    totals["current_source_modules_verified"] = len(expected_code)
+
+    def verify_code(name, data):
+        if name in expected_code and marshal.loads(data) != expected_code.pop(name):
+            raise ValueError(f"Frozen code does not match current source: {name}")
+
+    def walk(zf, level=0):
+        if level > 3:
+            raise ValueError("Unexpected nesting")
+        seen = set()
+        for info in zf.infolist():
+            name = info.filename
+            check_name(name, outer=level == 0)
+            mode = info.external_attr >> 16
+            if name.lower() in seen or stat.S_ISLNK(mode) or info.flag_bits & 1:
+                raise ValueError("Duplicate, symbolic-link or encrypted member")
+            seen.add(name.lower())
+            if info.is_dir():
+                continue
+            if info.file_size > 250 * 1024**2:
+                raise ValueError("Unexpectedly large release member")
+            totals["nested_zip_members" if level else "zip_members"] += 1
+            data = zf.read(info)  # verifies decompressed bytes and CRC
+            check_bytes(name, data)
+            if data.startswith(b"PK\x03\x04") or name.lower().endswith((".zip", ".whl")):
+                with ZipFile(io.BytesIO(data)) as nested:
+                    walk(nested, level + 1)
+
+    with ZipFile(path) as zf, tempfile.TemporaryDirectory(prefix="xiyuan-audit-") as temp:
+        walk(zf)
+        if exe_name not in zf.namelist() or f"{NAME}/_internal/xiyuan_mvp/default.yaml" not in zf.namelist():
+            raise ValueError("Missing desktop executable or application configuration")
+        exe = Path(temp) / f"{NAME}.exe"
+        exe.write_bytes(zf.read(exe_name))
+        from PyInstaller.archive.readers import CArchiveReader
+        reader = CArchiveReader(str(exe))
+        for name, entry in reader.toc.items():
+            totals["exe_members"] += 1
+            check_name(name)
+            if entry[-1] == "z":
+                pyz = reader.open_embedded_archive(name)
+                for module in pyz.toc:
+                    check_name(module)
+                    totals["pyz_modules"] += 1
+                    raw = pyz.extract(module, raw=True)
+                    if raw:
+                        check_bytes(module, raw)
+                        verify_code(module, raw)
+            else:
+                data = reader.extract(name)
+                if data:
+                    check_bytes(name, data)
+                    verify_code(name, data)
+        if not totals["pyz_modules"] or not totals["nested_zip_members"]:
+            raise ValueError("Embedded Python archives missing or empty")
+        if expected_code:
+            raise ValueError("Audited application modules missing from archive")
+    return totals
+
+
+def sha256(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def pack(archive):
+    bundle = DELIVERY / NAME
+    # A stale or manually copied file in dist must not enter the public ZIP.
+    collect, = ast.literal_eval((WORK / "build" / NAME / "COLLECT-00.toc").read_text(encoding="utf-8"))
+    expected = {("_internal/" if kind != "EXECUTABLE" else "") + name.replace("\\", "/")
+                for name, _, kind in collect}
+    files = sorted(p for p in bundle.rglob("*") if p.is_file())
+    if {p.relative_to(bundle).as_posix() for p in files} != expected:
+        raise ValueError("Portable directory differs from PyInstaller's explicit collection")
+    listing = []
+    with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=6) as zf:
+        for file in files:
+            name = file.relative_to(DELIVERY).as_posix()
+            check_name(name, outer=True)
+            if not file.resolve().is_relative_to(bundle.resolve()) or file.is_symlink():
+                raise ValueError("Linked release input")
+            zf.write(file, name)
+            listing.append(f"{file.stat().st_size:12d}  {name}\n")
+    return listing
+
+
+def verify_independent(archive):
+    """Run only extracted files, with a new home, a clean CWD and OS-only PATH."""
+    system = Path(os.environ["SystemRoot"])
+    with tempfile.TemporaryDirectory(prefix="xiyuan-studio-accept-") as scratch:
+        root = Path(scratch).resolve()
+        if root.is_relative_to(ROOT) or ROOT.is_relative_to(root):
+            raise RuntimeError("Verification must be outside the checkout")
+        child_cwd = root / "workspace"
+        child_cwd.mkdir()
+        profile = root / "empty-profile"
+        for d in ["Local", "Roaming", "Temp"]:
+            (profile / d).mkdir(parents=True)
+        with ZipFile(archive) as zf:
+            zf.extractall(root)
+        exe = root / NAME / f"{NAME}.exe"
+        env = {
+            "SystemRoot": str(system), "WINDIR": str(system), "PATH": f"{system / 'System32'};{system}",
+            "USERPROFILE": str(profile), "HOME": str(profile), "LOCALAPPDATA": str(profile / "Local"),
+            "APPDATA": str(profile / "Roaming"), "TMP": str(profile / "Temp"), "TEMP": str(profile / "Temp"),
+            "COMSPEC": str(system / "System32/cmd.exe"), "QT_QPA_PLATFORM": "offscreen",
+            "PYTHONNOUSERSITE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+        }
+        def run(flag):
+            start = time.perf_counter()
+            proc = subprocess.run([str(exe), flag], cwd=child_cwd, env=env, capture_output=True, timeout=180)
+            if proc.returncode:
+                crash = child_cwd / "desktop-crash.log"
+                reason = crash.read_text(encoding="utf-8").splitlines()[-1] if crash.is_file() else "no diagnostic"
+                raise RuntimeError(f"{flag} returned {proc.returncode}: {reason}")
+            return dict(command=f"{NAME}.exe {flag}", exit_code=proc.returncode,
+                        seconds=round(time.perf_counter() - start, 3), stdout=proc.stdout.decode("utf-8").strip())
+        version = run("--version")
+        if version["stdout"] != VERSION:
+            raise RuntimeError("Wrong or missing version output")
+        check = run("--self-check")
+        result = json.loads((child_cwd / "studio-self-check.json").read_text(encoding="utf-8"))
+        if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
+                or result["qt_platform"] != "offscreen" or not result["network_guard"]):
+            raise RuntimeError("Incomplete standalone self-check")
+        png = child_cwd / "studio-self-check.png"
+        if not png.is_file() or not png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError("Missing PNG export")
+        EVIDENCE.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(png, EVIDENCE / png.name)
+        check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
+        return dict(extracted_in_new_system_temp=True, outside_source_tree=True, venv_activated=False,
+                    path="System32;Windows", isolated_user_profile=True, version=version, self_check=check)
+
+
+def main():
+    freeze()
+    provenance = check_provenance()
+    archive = DELIVERY / ZIP_NAME
+    # Work on a candidate; do not leave a failed audit masquerading as the release.
+    with tempfile.TemporaryDirectory(dir=WORK, prefix="candidate-") as temp:
+        candidate = Path(temp) / ZIP_NAME
+        listing = pack(candidate)
+        audit = audit_zip(candidate, app_sources=provenance["application_sources"])
+        acceptance = verify_independent(candidate)
+        digest = sha256(candidate)
+        candidate.replace(archive)
+    (DELIVERY / "members.txt").write_text("".join(listing), encoding="utf-8")
+    (DELIVERY / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    shutil.copyfile(DELIVERY / "SHA256SUMS.txt", EVIDENCE / "SHA256SUMS.txt")
+    report = dict(status="passed", version=VERSION, verified_utc=datetime.now(timezone.utc).isoformat(),
+                  zip=archive.relative_to(ROOT).as_posix(), zip_bytes=archive.stat().st_size, sha256=digest,
+                  audit={**audit, **provenance}, independent=acceptance)
+    (EVIDENCE / "release_verification.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Verified {archive.name}: {archive.stat().st_size:,} bytes; SHA-256 {digest}")
+
+
+def freeze():
+    if sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64") or sys.maxsize < 2**32:
+        raise RuntimeError("A native 64-bit x86 Windows Python is required")
+    if not PYTHON.samefile(sys.executable):
+        raise RuntimeError("Run this builder with .venv/Scripts/python.exe")
+    if importlib.util.find_spec("PyInstaller") is None:
+        subprocess.run([str(PYTHON), "-m", "pip", "install", "pyinstaller>=6.11,<7"], check=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    # Limit LOAD_LIBRARY search paths (do not import unrelated PATH DLLs).
+    keys = ("SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "USERPROFILE",
+            "LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)",
+            "PROGRAMDATA", "HOMEDRIVE", "HOMEPATH", "NUMBER_OF_PROCESSORS",
+            "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER", "PATHEXT")
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    system = Path(os.environ["SystemRoot"])
+    env["PATH"] = os.pathsep.join(map(str, [PYTHON.parent, Path(sys.base_prefix),
+                                           system / "System32", system]))
+    env["PYTHONNOUSERSITE"] = "1"
+    version_file = WORK / "version.txt"
+    version_file.write_text(
+        "VSVersionInfo(ffi=FixedFileInfo(filevers=(2,0,0,0),prodvers=(2,0,0,0),"
+        "mask=63,flags=0,OS=262148,fileType=1,subtype=0,date=(0,0)),"
+        "kids=[StringFileInfo([StringTable('040904b0',[StringStruct('ProductName','Xiyuan Studio'),"
+        "StringStruct('FileDescription','Xiyuan Panorama Studio'),StringStruct('FileVersion','2.0.0'),"
+        "StringStruct('ProductVersion','2.0.0'),StringStruct('OriginalFilename','XiyuanStudio.exe')])]),"
+        "VarFileInfo([VarStruct('Translation',[1033,1200])])])", encoding="utf-8")
+    args = [str(PYTHON), "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--noupx",
+            "--name", NAME, "--paths", str(ROOT), "--contents-directory", "_internal",
+            "--version-file", str(version_file), "--workpath", str(WORK / "build"),
+            "--specpath", str(WORK), "--distpath", str(DELIVERY),
+            "--add-data", f"{ROOT / 'xiyuan_mvp/default.yaml'};xiyuan_mvp"]
+    for module in EXCLUDED:
+        args += ["--exclude-module", module]
+    subprocess.run(args + [str(ROOT / "scripts/desktop_entry.py")], cwd=ROOT, check=True, env=env)
+
+
+if __name__ == "__main__":
+    main()

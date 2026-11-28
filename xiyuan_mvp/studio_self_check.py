@@ -1,0 +1,88 @@
+"""Offline release acceptance: exercise real file I/O, panorama math and Qt."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import sys
+
+import cv2
+import numpy as np
+
+from . import __version__
+from .config import load_config
+from .image_io import read_image, write_image
+from .pipeline import StitchPipeline
+
+
+def run_self_check(app, window, output):
+    dest = Path(output)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    config = load_config()
+    config["registration"]["warp_mode"] = "apap"
+    config["clear_fusion"].update(enabled=True, mode="optimal_multiband")
+    config["outpainting"]["mode"] = "fast_local"
+
+    # Staggered viewpoints leave actual geometric voids. Mild local parallax
+    # exercises the APAP mesh rather than its intentional planar fallback.
+    rng = np.random.default_rng(11)
+    scene = rng.integers(24, 233, (260, 760, 3), dtype=np.uint8)
+    for _ in range(110):
+        x, y = rng.integers([0, 0], [760, 260])
+        color = tuple(int(c) for c in rng.integers(32, 240, 3))
+        cv2.circle(scene, (int(x), int(y)), int(rng.integers(2, 12)), color, -1)
+    y, x = np.indices((228, 490), dtype=np.float32)
+    second = cv2.remap(scene, x + 237 + 2.6 * np.sin(y / 31),
+                       y + 21 + 1.5 * np.sin(x / 37), cv2.INTER_LINEAR)
+    with TemporaryDirectory(prefix="xiyuan-pair-") as tmp:
+        a, b = Path(tmp) / "left.png", Path(tmp) / "right.png"
+        write_image(a, scene[:228, :490])
+        write_image(b, second)
+        result = StitchPipeline(config).run(a, b)
+    m = result.metrics
+    seam_pixels = int(np.count_nonzero(result.seam_mask))
+    borders = m["outpainting"]
+    if not (m["inliers"] >= 8 and m["warp_mode_applied"] == "apap"
+            and seam_pixels > 0 and m["clear_fusion_method"] == "optimal_multiband"
+            and m["clear_bands"] >= 2 and borders["mode"] == "fast_local"
+            and borders["outpainted_area_pct"] > 0 and borders["valid_changed_pixels"] == 0
+            and borders["remaining_black_pixels"] == 0):
+        raise RuntimeError("Self-check failed: incomplete registration, seam, blend or border fill")
+    window._on_result(result)
+    window.show()
+    app.processEvents()
+    if not window.isVisible() or window.result is not result:
+        raise RuntimeError("Studio failed to display the stitched panorama")
+    modes = [window.work_mode.itemData(i) for i in range(window.work_mode.count())]
+    if modes != ["pair", "multi", "batch"] or len(window.quad_view.views) != 4:
+        raise RuntimeError("Portable studio does not contain the v2 workspaces and quad view")
+    png = dest.with_suffix(".png")
+    write_image(png, result.final_image)
+    if not np.array_equal(read_image(png), result.final_image):
+        raise RuntimeError("Panorama PNG failed lossless round-trip")
+    frozen = bool(getattr(sys, "frozen", False))
+    bundled = []
+    virtual = []
+    if frozen:
+        internal = Path(sys._MEIPASS).resolve()
+        if any(not Path(path).resolve().is_relative_to(internal) for path in sys.path):
+            raise RuntimeError("External Python import search path in frozen runtime")
+        for name, module in sys.modules.copy().items():
+            filename = getattr(module, "__file__", None)
+            if filename and not filename.startswith("<"):
+                path = Path(filename)
+                # The bootloader (struct.pyc, pyimod*.pyc) and PySide's
+                # signature support expose in-memory code via virtual names.
+                # They are not files read from CWD, which is not on sys.path.
+                if not path.is_absolute() and not path.exists():
+                    virtual.append(name)
+                elif not path.resolve().is_relative_to(internal):
+                    raise RuntimeError(f"Module {name} was loaded outside the extracted runtime")
+                else:
+                    bundled.append(name)
+    report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
+                  qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
+                  workspaces=modes, quad_views=len(window.quad_view.views), virtual_modules=virtual,
+                  input_pngs=2, registration=m["warp_mode_applied"], inliers=m["inliers"],
+                  seam_pixels=seam_pixels, fusion=m["clear_fusion_method"], bands=m["clear_bands"],
+                  outpainting=borders, panorama_png=png.name, image_shape=list(result.final_image.shape))
+    dest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    window.close()

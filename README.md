@@ -1,6 +1,14 @@
-# 曦源图像拼接 · 1.0.0
+# 曦源全景工作室 · v2.0.0
 
-Windows 桌面图像拼接工作台。1.0 默认用避障切缝与多频段融合，可用滑块对照羽化 / 泊松，或切回经典 0.5.1。支持 SIFT / LoFTR 配准、独立错配预警、接缝画笔、原尺寸导出，以及本地扩散、云端局部重绘和 RAFT 光流修复。CLI 和历史运行记录保留原默认行为。
+解压 `deliverables/v2.0.0/XiyuanStudio-v2.0.0-win64.zip` 后双击 `XiyuanStudio/XiyuanStudio.exe`；请保留同级 `_internal` 目录。免安装包不含模型权重，配准、避障切缝、多频段融合与极速去黑边均可离线运行。
+
+- **单对精修**：导入 A/B 后配准。用滑块或同步四宫格对照羽化、泊松、避障底图和成品。热力图与切缝线只改变预览，不写入导出的 PNG；画笔、融合切换、修缝和去黑边可用 Ctrl+Z / Ctrl+Y 回退或重做。
+- **多图宽幅全景**：导入同一场景 3–8 张有重叠的图片，不必预先排序。需要保留完整视野时可启用波浪拉直和极速去黑边。
+- **文件夹批量队列**：每个子文件夹放一个场景，选择输入、输出目录后启动。坏图会单独报错；双击输出中的 `batch_report.html` 查看各场景成品，或用 `batch_summary.csv` 统计结果。
+
+从源码构建：`.venv/Scripts/python.exe scripts/build_v2_release.py`。发布包独立验收记录位于 `outputs/order11-v2-release/release_verification.json`；命令行支持 `--version` 与 `--self-check`。CLI 与历史运行记录保留原默认行为。
+
+**可选的本地 SDXL**：在有 CUDA 的电脑上准备好同版本曦源的 Python 环境（安装项目 `.[ai]` 及本地模型），将用户环境变量 `XIYUAN_SDXL_PYTHON` 设为该环境的 `python.exe` 绝对路径，重启工作室后选「本地 SDXL」。整个修缝 / 去边任务使用一个离线 GPU 子进程；没有这个环境也不影响 CPU 批处理。云端操作须另行配置并逐次确认。
 
 ## 答辩与验收
 
