@@ -1,0 +1,54 @@
+{
+  "rules": [
+    "bare_11_digit_id",
+    "bearer",
+    "cn_mobile",
+    "labelled_phone",
+    "labelled_student_id",
+    "legacy_kaggle_key",
+    "private_key",
+    "provider_key",
+    "secret_assignment"
+  ],
+  "scope": "Tracked and nonignored worktree files plus outputs text/logs (except this receipt); ZIP members, nested archives, frozen Python literals and native printable strings. No OCR or Git history scan.",
+  "repository": {
+    "counts": {
+      "repository_files": 1099,
+      "repository_bytes": 417977875,
+      "text_members": 936,
+      "png_metadata_scans": 323,
+      "binary_members": 85,
+      "archive_members": 270,
+      "inline_assets": 4
+    },
+    "reviewed_nonsecrets": {
+      "runtime provider property reference": 1,
+      "public Flickr image identifier": 2,
+      "offline provider fixture": 7
+    },
+    "violation_count": 0,
+    "violations": [],
+    "corpus_sha256": "f802bc36cf55b0df468a8bfe3c15cf7bd890dde3aac28feabeced8e02801d989"
+  },
+  "portable_zip": {
+    "sha256": "bfb7c4207251394ca2f1d2395344ebd0c65c0644d913ffe8666562512536d291",
+    "counts": {
+      "outer_zip_members": 374,
+      "binary_members": 285,
+      "archive_members": 155,
+      "pyc_members": 155,
+      "text_members": 88,
+      "exe_entries": 12,
+      "pyz_modules": 1109
+    },
+    "reviewed_nonsecrets": {
+      "public CA subject/issuer organization identifier": 2,
+      "digit runs in native lookup tables, numeric format templates or codec data": 178,
+      "mangled native HiGHS optimization symbol": 1,
+      "public numerical examples in scientific library docstrings": 3
+    },
+    "violation_count": 0,
+    "violations": []
+  },
+  "status": "passed"
+}
