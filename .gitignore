@@ -278,3 +278,18 @@ blind_eval_results*.json
 !/outputs/order22-mosaic-2d-20261128/mosaic_2d_overview.png
 !/outputs/order22-mosaic-2d-20261128/pytest.json
 !/outputs/order22-mosaic-2d-20261128/mosaics/
+
+# Order 23: replayable local evidence; exclude scratch rasters and test temp dirs.
+!data/order23/
+data/order23/*
+!data/order23/SOURCES.md
+!data/order23/urban_courtyard_3k.jpg
+!data/order23/kloofendal_1536.jpg
+!/outputs/order23-postprocess-upright-20261128/
+/outputs/order23-postprocess-upright-20261128/*
+!/outputs/order23-postprocess-upright-20261128/upright_and_eraser_overview.png
+!/outputs/order23-postprocess-upright-20261128/color_presets_gallery.png
+!/outputs/order23-postprocess-upright-20261128/demo_gpano_360.jpg
+!/outputs/order23-postprocess-upright-20261128/postprocess_report.json
+!/outputs/order23-postprocess-upright-20261128/pytest_summary.json
+!/outputs/order23-postprocess-upright-20261128/eraser/

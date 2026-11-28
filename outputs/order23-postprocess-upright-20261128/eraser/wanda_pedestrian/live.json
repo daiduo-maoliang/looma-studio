@@ -1,0 +1,62 @@
+{
+  "status": "success",
+  "stats": {
+    "backend": "cloud_gpt26",
+    "window": {
+      "xyxy": [
+        62,
+        23,
+        286,
+        247
+      ],
+      "side": 224,
+      "valid_xyxy": [
+        62,
+        23,
+        286,
+        247
+      ],
+      "pad_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "elapsed_s": 56.0147174000158,
+    "outside_changed_pixels": 0,
+    "editable_changed_pixels": 2447,
+    "boundary_before": 4.969594594594595,
+    "boundary_after": 8.292792792792794,
+    "boundary_metric": "mean absolute BGR step across 4-neighbor mask edges (0–255)",
+    "requested_model": "gpt-image-2.6-sunburst",
+    "api_elapsed_s": 55.881337800004985,
+    "api_size": [
+      1024,
+      1024
+    ],
+    "anchor": {
+      "ring_pixels": 7181,
+      "radius_px": 24,
+      "gain": [
+        0.8909861465512203,
+        0.85,
+        0.85
+      ],
+      "mean_delta_lab": [
+        -5.238186531189079,
+        -2.4531989799470826,
+        -4.345501584041218
+      ]
+    },
+    "receipt": {
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true
+    }
+  },
+  "cloud_sha256_bgr": "988e3cc2a823def854b718623ed6981eccd079a1792c9b3360b144db9cdaa758",
+  "original_sha256_bgr": "790f432f7d820e9bbbeac785af5a3ff11f0a0107b155c24044fbc9bc85c9c87e",
+  "mask_sha256_u8": "b0f9088227447e1d47dc92451c0efa82ecd4f143d05e3fbf0cf8f61afbda38cc",
+  "stage": "native_multiband_before_inward_feather"
+}

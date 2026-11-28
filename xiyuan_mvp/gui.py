@@ -22,6 +22,8 @@ from .studio_widgets import BatchPage, QuadCompare
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
+_SPHERE_FILTER = "Photo Sphere JPEG — 仅限已投影的完整 2:1 等距柱状全景 (*.jpg *.jpeg)"
+
 try:
     from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
     from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPen, QPixmap, QKeySequence, QFont, QFontDatabase
@@ -1597,10 +1599,26 @@ class MainWindow(StudioActions, QMainWindow):
         if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result.png", "PNG (*.png);;JPEG (*.jpg)")
+        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result",
+                                                 "PNG (*.png);;JPEG (*.jpg);;" + _SPHERE_FILTER)
         if path:
             try:
-                write_image(path, image)
+                if not Path(path).suffix:
+                    path += ".jpg" if kind in ("JPEG (*.jpg)", _SPHERE_FILTER) else ".png"
+                if kind == _SPHERE_FILTER:
+                    # Only the explicit sphere export is an assertion of projection;
+                    # a wide stitched canvas (even a 2:1 one) isn't necessarily 360°.
+                    from .pano_postprocess import inject_gpano_xmp_jpeg
+                    if Path(path).suffix.lower() not in {".jpg", ".jpeg"}:
+                        raise ValueError("Photo Sphere 需要 .jpg 或 .jpeg 文件名。")
+                    if image.shape[1] != 2 * image.shape[0]:
+                        raise ValueError("完整球面需要 2:1 等距柱状图；普通拼接请选 PNG 或 JPEG。")
+                    ok, encoded = cv2.imencode(".jpg", image)
+                    if not ok:
+                        raise ValueError("JPEG 编码失败。")
+                    inject_gpano_xmp_jpeg(encoded.tobytes(), path)
+                else:
+                    write_image(path, image)
                 self.log.appendPlainText(f"已导出：{path}")
             except Exception as exc:
                 self._on_error(str(exc))

@@ -1,0 +1,217 @@
+{
+  "cloud_mode": "replay",
+  "mask_policy": "Only the native binary silhouette is writable.",
+  "quality_limit": "No clean ground truth; low boundary steps do not prove semantic removal.",
+  "cases": [
+    {
+      "id": "wanda_pedestrian",
+      "target": "Pedestrian in yellow",
+      "source": "outputs/order7-multi-pano-20261128/figures/wanda.png",
+      "source_crop_xyxy": [
+        655,
+        1778,
+        1075,
+        2108
+      ],
+      "roi_xyxy": [
+        153,
+        87,
+        195,
+        182
+      ],
+      "original": "eraser/wanda_pedestrian/original.png",
+      "mask": "eraser/wanda_pedestrian/mask.png",
+      "offline": "eraser/wanda_pedestrian/offline.png",
+      "cloud": "eraser/wanda_pedestrian/cloud.png",
+      "cloud_stats": {
+        "backend": "cloud_gpt26",
+        "window": {
+          "xyxy": [
+            62,
+            23,
+            286,
+            247
+          ],
+          "side": 224,
+          "valid_xyxy": [
+            62,
+            23,
+            286,
+            247
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "elapsed_s": 56.023340000072494,
+        "outside_changed_pixels": 0,
+        "editable_changed_pixels": 2440,
+        "boundary_before": 4.969594594594595,
+        "boundary_after": 5.083333333333333,
+        "boundary_metric": "mean absolute BGR step across 4-neighbor mask edges (0–255)",
+        "requested_model": "gpt-image-2.6-sunburst",
+        "api_elapsed_s": 55.881337800004985,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 7181,
+          "radius_px": 24,
+          "gain": [
+            0.8909861465512203,
+            0.85,
+            0.85
+          ],
+          "mean_delta_lab": [
+            -5.238186531189079,
+            -2.4531989799470826,
+            -4.345501584041218
+          ]
+        },
+        "receipt": {
+          "http_status": 200,
+          "requested_model": "gpt-image-2.6-sunburst",
+          "response_model_matches": true
+        },
+        "cloud_feather_px": 3,
+        "inward_feather_and_audit_s": 0.008622600056696683,
+        "time_basis": "measured live core + measured local edge finish/audit"
+      },
+      "original_sha256_bgr": "790f432f7d820e9bbbeac785af5a3ff11f0a0107b155c24044fbc9bc85c9c87e",
+      "mask_sha256_u8": "b0f9088227447e1d47dc92451c0efa82ecd4f143d05e3fbf0cf8f61afbda38cc",
+      "offline_stats": {
+        "backend": "offline",
+        "window": {
+          "valid_xyxy": [
+            0,
+            0,
+            385,
+            330
+          ]
+        },
+        "elapsed_s": 0.13782260002335533,
+        "outside_changed_pixels": 0,
+        "editable_changed_pixels": 2445,
+        "boundary_before": 4.969594594594595,
+        "boundary_after": 5.66554054054054,
+        "boundary_metric": "mean absolute BGR step across 4-neighbor mask edges (0–255)",
+        "method": "telea_ns_guided_local_exemplars",
+        "donor_offset_xy": null,
+        "donor_tiles": 53
+      },
+      "offline_sha256_bgr": "94ae62f0ba9ec0acd59cdacfd1710f6a0253533dc15e38ad9cac9b10ea9f1916",
+      "cloud_status": "success",
+      "cloud_sha256_bgr": "8600032ac5057e571ba5a9f5ace2799b085ba07f7ada0ecf45c0c05449357ec2",
+      "cloud_receipt": "eraser/wanda_pedestrian/live.json"
+    },
+    {
+      "id": "rail_cabinet",
+      "target": "Trackside cabinet and shadow",
+      "source": "outputs/order1-seam-cut-20261127/cases/rew-apap-railtracks-76259972/08_optimal_multiband.png",
+      "source_crop_xyxy": [
+        1950,
+        1050,
+        2526,
+        1562
+      ],
+      "roi_xyxy": [
+        199,
+        204,
+        426,
+        383
+      ],
+      "original": "eraser/rail_cabinet/original.png",
+      "mask": "eraser/rail_cabinet/mask.png",
+      "offline": "eraser/rail_cabinet/offline.png",
+      "cloud": "eraser/rail_cabinet/cloud.png",
+      "cloud_stats": {
+        "backend": "cloud_gpt26",
+        "window": {
+          "xyxy": [
+            32,
+            0,
+            576,
+            544
+          ],
+          "side": 544,
+          "valid_xyxy": [
+            32,
+            0,
+            576,
+            512
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            32
+          ]
+        },
+        "elapsed_s": 66.41415800002869,
+        "outside_changed_pixels": 0,
+        "editable_changed_pixels": 18612,
+        "boundary_before": 16.179783950617285,
+        "boundary_after": 12.058641975308642,
+        "boundary_metric": "mean absolute BGR step across 4-neighbor mask edges (0–255)",
+        "requested_model": "gpt-image-2.6-sunburst",
+        "api_elapsed_s": 66.27425660000881,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 19415,
+          "radius_px": 24,
+          "gain": [
+            0.85,
+            0.85,
+            0.85
+          ],
+          "mean_delta_lab": [
+            -9.772001389771923,
+            -1.1748406515580736,
+            -3.9964774336852944
+          ]
+        },
+        "receipt": {
+          "http_status": 200,
+          "requested_model": "gpt-image-2.6-sunburst",
+          "response_model_matches": true
+        },
+        "cloud_feather_px": 3,
+        "inward_feather_and_audit_s": 0.021323900029528886,
+        "time_basis": "measured live core + measured local edge finish/audit"
+      },
+      "original_sha256_bgr": "ccb6b9f38631bcfceb8152cc4d2a91415038003507abb3c63e07dee7a94bd0b6",
+      "mask_sha256_u8": "d87b53fc170b090dc8ca03df61b9ed199451ba677aff4aaf66e3c5a1f2728a78",
+      "offline_stats": {
+        "backend": "offline",
+        "window": {
+          "valid_xyxy": [
+            0,
+            0,
+            576,
+            512
+          ]
+        },
+        "elapsed_s": 0.6971269999630749,
+        "outside_changed_pixels": 0,
+        "editable_changed_pixels": 18612,
+        "boundary_before": 16.179783950617285,
+        "boundary_after": 11.984953703703704,
+        "boundary_metric": "mean absolute BGR step across 4-neighbor mask edges (0–255)",
+        "method": "telea_ns_guided_local_exemplars",
+        "donor_offset_xy": null,
+        "donor_tiles": 159
+      },
+      "offline_sha256_bgr": "81bb30a6022118799255ad52c27797c22852c9858c81313d67af721afb613f6d",
+      "cloud_status": "success",
+      "cloud_sha256_bgr": "2a7dfe0eac38cae490a3a6a29b9ad0d34f86159c82b9695dc4399b10e35e7d99",
+      "cloud_receipt": "eraser/rail_cabinet/live.json"
+    }
+  ]
+}

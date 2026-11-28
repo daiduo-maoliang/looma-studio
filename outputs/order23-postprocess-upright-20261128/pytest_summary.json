@@ -1,0 +1,15 @@
+{
+  "tests": 395,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 395,
+  "elapsed_seconds": 58.897,
+  "exit_code": 0,
+  "python": "3.12.10",
+  "pytest": "9.1.1",
+  "order23_test_cases": 79,
+  "suite": "full worktree; python -m pytest -q",
+  "QT_QPA_PLATFORM": "offscreen",
+  "PYTHONPATH": "worktree root"
+}
