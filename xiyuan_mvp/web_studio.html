@@ -174,5 +174,5 @@ $('export').onclick=()=>run('正在导出…',async()=>{if(dirty)await recut();d
 $('save').onclick=()=>run('正在保存工程…',async()=>{if(dirty)await recut();const d=await post('project/save',{session_id:state.id});download(d.project_b64,'application/octet-stream','panorama.xiyuan');msg('已保存工程，原图和画笔已内嵌。')});
 $('open').onclick=()=>{if(mayReplace())$('archive').click()};
 $('archive').onchange=()=>{const f=$('archive').files[0];if(!f)return;$('archive').value='';run('正在校验并恢复工程…',async()=>{await applyResponse(await post('project/load',{project_b64:await readFile(f)}));files=[null,null];$('slotA').lastElementChild.textContent='工程原图 A';$('slotB').lastElementChild.textContent='工程原图 B';msg('工程已恢复，可继续编辑。')})};
-fetch('/api/health').then(r=>r.json()).then(d=>{if(!d.version)throw Error();$('health').textContent='本地引擎在线';$('lamp').classList.add('on')}).catch(()=>{$('health').textContent='未连接引擎'});
+fetch('/api/health').then(r=>r.json()).then(d=>{if(d.status!=='ok')throw Error();$('health').textContent='本地引擎 v'+d.version+' 在线';$('lamp').classList.add('on')}).catch(()=>{$('health').textContent='引擎未就绪'});
 </script></body></html>

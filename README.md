@@ -1,4 +1,15 @@
-# 曦源全景工作室 · v2.1.0（源码集成版）
+# 曦源全景工作室 · v2.2.0（源码集成版）
+
+同一入口按输入选择流程，默认仍是双图拼接。以下均为本地操作示例（输出目录需为空）：
+
+```console
+python -m xiyuan_mvp left.png right.png --hdr-color-harmony --fast-hierarchical-seam --tiled-multiband --detail-enhance-warped --output-dir outputs/pair-hdr
+python -m xiyuan_mvp ring/01.jpg ring/02.jpg ring/03.jpg ring/04.jpg ring/05.jpg ring/06.jpg --spherical-360 --export-viewer-html outputs/ring/viewer.html --export-tiny-planet outputs/ring/planet.png --output-dir outputs/ring
+python -m xiyuan_mvp --video sweep.mp4 --hdr-color-harmony --output-dir outputs/video
+python -m xiyuan_mvp serve --host 127.0.0.1 --port 8765
+```
+
+球面模式按输入顺序求解旋转；画笔和 `.xiyuan` 工程编辑的是一对图像，而不是球面相机图。细节增强锁定的是**增强前**底图的锚区；HDR 本身会调整曝光，不能用原片色值来衡量锐化漂移。
 
 v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。双图可叠加 `--warp-mode layered_parallax --motion-aware-seam --optimal-seam`：先完成分层配准，再让切缝避开运动区域，最后融合曝光；检测到运动不会自动移除物体。要消除分身，需在桌面端导入蒙版或用 `--clone-mask` 显式提供同一画布上的黑白蒙版。HDR、分层配准和运动感知均默认关闭。
 

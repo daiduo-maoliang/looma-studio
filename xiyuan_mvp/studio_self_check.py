@@ -19,7 +19,7 @@ def _check_workspaces(app, window):
     """Exercise real selector signals, document restoration and the modal video editor."""
     modes = [window.work_mode.itemData(i) for i in range(window.work_mode.count())]
     if modes != ["pair", "multi", "batch", "video"] or len(window.quad_view.views) != 4:
-        raise RuntimeError("Studio is missing a v2.1 workspace or quad comparison view")
+        raise RuntimeError("Studio is missing a required workspace or quad comparison view")
 
     window.warp_mode.setCurrentIndex(window.warp_mode.findData("layered_parallax"))
     window.motion_aware.setChecked(True)

@@ -4,23 +4,26 @@ import argparse
 from pathlib import Path
 import sys
 
+import yaml
+
 from . import __version__
-from .config import load_config
+from .config import PERF_FLAGS, load_config
 from .image_io import read_image, write_image
 from .pipeline import StitchPipeline
 from .run_io import save_failure, save_run, write_json
 
 
-def _spherical(args: argparse.Namespace, output: Path) -> None:
+def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     """Separate mode: do not silently apply or bypass legacy repair settings."""
     from .pano_viewer_export import export_spherical_viewer_html
     from .spherical_pano import stitch_spherical_360
 
     if (args.ai or args.auto_router or args.router_policy or args.defect_overlay
             or args.allow_cloud or args.outpaint or args.straighten is not None
-            or args.seed is not None or args.mask or args.projection or args.config
+            or args.seed is not None or args.mask or args.projection
             or args.video or args.hdr_color_harmony is not None or args.optimal_seam
-            or args.motion_aware_seam is not None or args.warp_mode or args.clone_mask):
+            or args.motion_aware_seam is not None or args.warp_mode or args.clone_mask
+            or any(getattr(args, key) is not None for key in PERF_FLAGS)):
         raise ValueError("--spherical-360 为独立离线模式，不与旧版配准/修补配置混用。")
     names = [args.image_a, args.image_b, *args.more_images]
     viewer = Path(args.export_viewer_html) if args.export_viewer_html else None
@@ -35,11 +38,8 @@ def _spherical(args: argparse.Namespace, output: Path) -> None:
     targets = [p.resolve() for p in (equi, mask, report, planet, viewer) if p is not None]
     if len(set(targets)) != len(targets) or any(p.exists() for p in targets):
         raise ValueError("球面导出文件已存在或路径互相冲突，请指定新的文件名。")
-    options = {}
-    if args.fov_deg is not None:
-        options["fov_deg"] = args.fov_deg
-    if args.pano_width is not None:
-        options["width"] = args.pano_width
+    options = {k: config["spherical_360"][k] for k in ("fov_deg", "width")
+               if config["spherical_360"].get(k) is not None}
     result = stitch_spherical_360([read_image(p) for p in names], **options)
     write_image(equi, result.equirectangular)
     write_image(mask, (result.coverage_mask != 0).astype("uint8") * 255)
@@ -55,13 +55,18 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["serve"]:
         from .web_server import serve
         server = argparse.ArgumentParser(prog="xiyuan_mvp serve", description="启动本地拼缝画笔工作台")
-        server.add_argument("--host", default="127.0.0.1", help="监听地址；默认仅本机可访问")
-        server.add_argument("--port", type=int, default=8765, help="监听端口（0 为自动分配）")
+        server.add_argument("--host", help="监听地址；默认仅本机可访问")
+        server.add_argument("--port", type=int, help="监听端口（默认 8765，0 为自动分配）")
+        server.add_argument("--config", help="从 YAML 的 web_studio 段读取默认地址和端口")
         options = server.parse_args(argv[1:])
-        if not 0 <= options.port <= 65535:
-            server.error("--port 必须在 0–65535 之间")
+        overrides = {k: v for k, v in (("host", options.host), ("port", options.port)) if v is not None}
         try:
-            serve(options.host, options.port)
+            settings = load_config(options.config, overrides={"web_studio": overrides})["web_studio"]
+        except (OSError, ValueError, yaml.YAMLError):
+            # A YAML parser error may contain paths or neighboring private fields.
+            server.error("配置无法读取；请检查 YAML 格式、web_studio.host 和端口（0–65535）。")
+        try:
+            serve(settings["host"], settings["port"])
         except OSError:
             print("无法绑定地址或端口；请检查地址，或使用 --port 0。", file=sys.stderr)
             return 2
@@ -78,6 +83,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reject-blur", "--deblur", action=argparse.BooleanOptionalAction,
                         default=None, help="按局部锐度剔除视频中的运动模糊帧（默认开启）")
     parser.add_argument("--config")
+    acceleration = parser.add_argument_group("性能引擎（双图、多图及视频，按需启用）")
+    for flag, help_text in (
+        ("fast_hierarchical_seam", "分层加速寻找避障切缝"),
+        ("tiled_multiband", "分块执行内存有界的多频段融合"),
+        ("detail_enhance_warped", "增强变形区域细节，保护锚区"),
+    ):
+        acceleration.add_argument("--" + flag.replace("_", "-"), action=argparse.BooleanOptionalAction,
+                                  default=None, help=help_text)
     parser.add_argument("--hdr-color-harmony", action=argparse.BooleanOptionalAction, default=None,
                         help="为双图、多图或视频启用 HDR 曝光和色温融合")
     parser.add_argument("--optimal-seam", action="store_true", help="使用避障切缝与多频段融合")
@@ -122,14 +135,19 @@ def main(argv: list[str] | None = None) -> int:
         print("输出目录已有文件，请指定一个新的目录，避免混淆实验。", file=sys.stderr)
         return 2
     try:
+        overrides = {
+            "perf_engine": {k: getattr(args, k) for k in PERF_FLAGS if getattr(args, k) is not None},
+            "spherical_360": {k: v for k, v in (("width", args.pano_width), ("fov_deg", args.fov_deg))
+                              if v is not None},
+        }
+        config = load_config(args.config, overrides=overrides)
         if args.spherical_360:
-            _spherical(args, output)
+            _spherical(args, output, config)
             print(f"球面全景已写入：{output.resolve()}")
             return 0
         if (args.export_viewer_html or args.export_tiny_planet or args.fov_deg is not None
                 or args.pano_width is not None):
             raise ValueError("球面查看器、小行星、视场角与球面宽度选项需要 --spherical-360。")
-        config = load_config(args.config)
         if (args.video or args.more_images) and (args.warp_mode or args.motion_aware_seam is not None or args.clone_mask):
             raise ValueError("--warp-mode、--motion-aware-seam、--clone-mask 仅用于双图。")
         if args.hdr_color_harmony is not None:

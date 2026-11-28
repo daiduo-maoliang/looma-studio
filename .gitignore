@@ -254,3 +254,8 @@ blind_eval_results*.json
 !/outputs/order18-interactive-web-studio-20261128/demo_project.xiyuan
 !/outputs/order18-interactive-web-studio-20261128/pytest.json
 !/outputs/order18-interactive-web-studio-20261128/browser_smoke.json
+
+# Only publish the sanitized integration receipt.
+!/outputs/v22-mega-integration-20261128/
+/outputs/v22-mega-integration-20261128/*
+!/outputs/v22-mega-integration-20261128/integration_summary.json

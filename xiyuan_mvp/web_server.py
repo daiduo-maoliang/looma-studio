@@ -7,6 +7,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+from importlib import import_module
 import json
 from pathlib import Path
 import threading
@@ -16,7 +17,7 @@ import uuid
 import cv2
 import numpy as np
 
-from . import __version__
+import xiyuan_mvp
 from .errors import RegistrationError
 from .interactive_seam import UserBrushConstraints, prepare_brush_cache, stitch_with_user_brushes
 from .project_io import (
@@ -132,6 +133,18 @@ class StudioServer(ThreadingHTTPServer):
 
     def __init__(self, address, max_body_bytes):
         self.max_body_bytes = max_body_bytes
+        # Probe once at startup; health polling never runs a render or loads models.
+        self.modules = {}
+        for name in ("pipeline", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
+                     "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
+                     "interactive_seam", "project_io"):
+            try:
+                import_module("." + name, __package__)
+            except (ImportError, OSError):
+                self.modules[name] = False
+            else:
+                self.modules[name] = True
+        self.modules["web_studio"] = Path(__file__).with_name("web_studio.html").is_file()
         self.sessions = OrderedDict()
         self.cache_lock = threading.Lock()
         # Bound concurrent JSON/base64 decodes, CV allocations and archive reads.
@@ -243,8 +256,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                 with self.server.cache_lock:
                     self.server.prune()
                     count = len(self.server.sessions)
-                self._reply(200, dict(version=__version__, active_sessions=count, status="ok",
-                                      modules=dict(interactive_seam=True, project_io=True, web_studio=True)))
+                ready = all(self.server.modules.values())
+                self._reply(200 if ready else 503, dict(version=xiyuan_mvp.__version__, active_sessions=count,
+                            status="ok" if ready else "degraded", modules=self.server.modules))
             else:
                 raise ApiError(404, "Unknown route")
         except ApiError as exc:

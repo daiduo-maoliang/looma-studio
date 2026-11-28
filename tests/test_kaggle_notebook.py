@@ -11,7 +11,8 @@ def test_notebook_is_self_contained_python_without_local_data():
     assert set(manifest) == set(SOURCE_FILES)
     for name in manifest:
         assert name.startswith(('xiyuan_mvp/', 'scripts/', 'configs/'))
-        assert name.endswith(('.py', '.yaml'))
+        assert name.endswith(('.py', '.yaml')) or name in {
+            'xiyuan_mvp/spherical_viewer.html', 'xiyuan_mvp/web_studio.html'}
         assert (ROOT / name).is_file()
     for cell in notebook['cells']:
         if cell['cell_type'] == 'code':
@@ -50,7 +51,8 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         "from importlib import import_module; from pathlib import Path; "
         "assert all(Path(import_module('xiyuan_mvp.'+mod).__file__).resolve().is_relative_to(Path.cwd()) "
         "for mod in ('video_panorama','_video_keyframes','multi_stitch','multi_geometry','multi_input',"
-        "'multi_photometry','auto_seam_router','hdr_exposure_fusion')); "
+        "'multi_photometry','auto_seam_router','hdr_exposure_fusion','spherical_pano',"
+        "'pano_viewer_export','perf_engine','seam_detail_enhancer','web_server')); "
         "c['hdr_color_harmony']=True; c['auto_router']['preview_overlay']=True; "
         "r=StitchPipeline(c).run('data/demo_a.png','data/demo_b.png'); "
         "assert r.metrics['clear_fusion_method']=='hdr_exposure_fusion' and r.metrics['clear_motion_aware']; "

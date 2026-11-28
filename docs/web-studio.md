@@ -22,6 +22,8 @@
 | POST /api/project/save | session_id | project_b64（解码为 ZIP 格式 .xiyuan） |
 | POST /api/project/load | project_b64 | 新会话、原自动版、重新渲染结果及三层蒙版 |
 
+`/api/health` 的版本来自当前 Python 包；`modules` 记录服务启动时各引擎能否导入以及页面资源是否就绪。缺失时返回 HTTP 503，不输出异常细节。此检查不加载模型，也不表示执行过实际拼接。
+
 渲染结果含 `session_id, stitched_b64, before_b64, overlap_b64, old_path, new_path, metrics, masks`。三种图片和蒙版均为全画布无损 PNG。路径是画布坐标系（左上原点）的 **[x,y] 边界像素集合**；边界可能不连通，不能把整个数组当作一根折线。`masks` 的键为 `keep_left, keep_right, avoid_seam`；均须是同尺寸、像素值为 0/255 的不透明黑白 PNG，省略的层为空。
 
 最小 Python 客户端（将 a.png / b.png 换成自己的重叠图）：

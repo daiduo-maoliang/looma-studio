@@ -44,6 +44,22 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    sphere = config.get("spherical_360", {})
+    if not isinstance(sphere, dict):
+        raise ValueError("spherical_360 must be a mapping")
+    fov, width = sphere.get("fov_deg"), sphere.get("width")
+    if fov is not None and (type(fov) not in (int, float) or not 0 < fov < 180):
+        raise ValueError("spherical_360.fov_deg must be null or strictly between 0 and 180")
+    if width is not None and (type(width) is not int or width % 2 or not 16 <= width <= 32762):
+        raise ValueError("spherical_360.width must be null or an even integer in [16,32762]")
+    studio = config.get("web_studio", {})
+    if not isinstance(studio, dict):
+        raise ValueError("web_studio must be a mapping")
+    host, port = studio.get("host", "127.0.0.1"), studio.get("port", 8765)
+    if not isinstance(host, str) or not host.strip() or any(c.isspace() or c == "\0" for c in host):
+        raise ValueError("web_studio.host must be a nonempty host name or address")
+    if type(port) is not int or not 0 <= port <= 65535:
+        raise ValueError("web_studio.port must be an integer in [0,65535]")
     hdr = config.get("hdr_color_harmony", False)
     if type(hdr) is not bool:
         raise ValueError("hdr_color_harmony 必须是布尔值。")

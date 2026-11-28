@@ -1,7 +1,7 @@
 """Build a self-contained private notebook from an explicit source allowlist.
 
 Run from the repository root with python -m scripts.build_kaggle_notebook --owner USER.
-Only Python source and default configuration are embedded; no local data or credentials.
+Only allowlisted source, static HTML and default configuration are embedded.
 """
 from __future__ import annotations
 
@@ -26,12 +26,17 @@ SOURCE_FILES = (
     "xiyuan_mvp/cloud_seam_repair.py", "xiyuan_mvp/seam_attachment.py", "xiyuan_mvp/seam_flatfield.py",
     "xiyuan_mvp/outpaint_borders.py", "xiyuan_mvp/outpaint_alignment.py", "xiyuan_mvp/sdxl_inpainting.py",
     "xiyuan_mvp/local_gpu_runtime.py",
-    # Headless v2.1 routes usable through the bundled CLI. No Qt workspace,
+    # Headless routes usable through the bundled CLI. No Qt workspace,
     # provider profile, model cache, photographs or sample video belongs here.
     "xiyuan_mvp/hdr_exposure_fusion.py", "xiyuan_mvp/auto_seam_router.py",
     "xiyuan_mvp/video_panorama.py", "xiyuan_mvp/_video_keyframes.py",
     "xiyuan_mvp/multi_stitch.py", "xiyuan_mvp/multi_geometry.py",
     "xiyuan_mvp/multi_input.py", "xiyuan_mvp/multi_photometry.py",
+    "xiyuan_mvp/__main__.py", "xiyuan_mvp/spherical_pano.py", "xiyuan_mvp/spherical_pose.py",
+    "xiyuan_mvp/spherical_render.py", "xiyuan_mvp/spherical_blend.py", "xiyuan_mvp/spherical_features.py",
+    "xiyuan_mvp/pano_viewer_export.py", "xiyuan_mvp/spherical_viewer.html",
+    "xiyuan_mvp/interactive_seam.py", "xiyuan_mvp/project_io.py", "xiyuan_mvp/web_server.py",
+    "xiyuan_mvp/web_studio.html",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
     "scripts/generate_demo_pair.py", "scripts/kaggle_smoke.py",
 )
