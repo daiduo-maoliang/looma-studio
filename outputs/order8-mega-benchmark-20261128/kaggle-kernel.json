@@ -1,0 +1,18 @@
+{
+  "kernel": "hunuunnn/xiyuan-order8-mega-20261128",
+  "dataset": "hunuunnn/xiyuan-order8-fixtures-20261128",
+  "private": true,
+  "stage": "full",
+  "manifest_sha256": "93853f5ce7683d733a4b26b2c7c4efda8d886305132dec3ade9debf405165791",
+  "dataset_archive_sha256": "f3cde2f0f2b655f635260f3d1794e3cda357e3b02aca1476fb6c49b7b94cefde",
+  "notebook_sha256": "ce656b358bd7c86475e2707497c5294b2a3d904a3dc2543649311c4bc39d0c6a",
+  "device": "Tesla T4",
+  "generated_planned": 21,
+  "preflight": "pass",
+  "version": 1,
+  "status": "COMPLETE",
+  "csv_sha256": "ba856de67933af61bce99bd1eb055dfa182c47923b98a3742f62cc6caf829c59",
+  "archive_sha256": "3d61aa5f440380ad0bcc73a3da6d17bc3fe90d69255f8b219f087754ca2b3b01",
+  "verified_generated": 21,
+  "download": "version-pinned, range-verified and SHA-256 matched"
+}

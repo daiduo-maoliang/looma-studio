@@ -9,4 +9,8 @@
 # Preserve the exact byte stream hashed by the frozen Kaggle ledgers.
 outputs/order3-full-eval-20261128/*.csv text eol=crlf
 outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv text eol=crlf
+# The Order 8 ledger authenticates the original downloaded bytes (mixed producers/OS).
+outputs/order8-mega-benchmark-20261128/**/*.json -text
+outputs/order8-mega-benchmark-20261128/*.json -text
+outputs/order8-mega-benchmark-20261128/*.csv -text
 docs/delivery/third-party/** -whitespace

@@ -96,22 +96,11 @@ def verify(folder):
     return case
 
 
-def freeze(cid):
-    root = OUT / cid
-    if (root / "case.json").exists():
-        return verify(root)
-    src = SOURCE_DIR / (cid + ".jpg")
-    im = cv2.imdecode(np.frombuffer(src.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
-    n = CASES.index(cid)
-    if cid == "fine_grained_wood":  # run grain across, not along, the joint
-        im = cv2.rotate(im, cv2.ROTATE_90_CLOCKWISE)
-    h, w = 576, 832
-    sx, sy = (im.shape[1]-w)//2, (im.shape[0]-h)//2
-    truth = im[sy:sy+h, sx:sx+w].copy()
+def hard_seam_fixture(truth, phase, observe=obs):
+    """Shared native hard-seam recipe. No fusion method receives truth."""
+    h, w = truth.shape[:2]
     xl, xr = w//2-24, w//2+24
-    phase = n*.63
-    a = obs(truth, 1, phase)[:, :xr].copy()
-    b = obs(truth, -1, phase)[:, xl:].copy()
+    a, b = observe(truth, 1, phase)[:, :xr].copy(), observe(truth, -1, phase)[:, xl:].copy()
     ca, cb = np.zeros_like(truth), np.zeros_like(truth)
     ca[:, :xr], cb[:, xl:] = a, b
     ma, mb = np.zeros((h,w), np.uint8), np.zeros((h,w), np.uint8)
@@ -139,6 +128,26 @@ def freeze(cid):
              "evaluation-only/reference.png": truth, "evaluation-only/score_mask.png": hard}
     for name, im in baselines.items():
         files[f"base_{name}.png"] = im
+    return files, timings
+
+
+def freeze(cid):
+    root = OUT / cid
+    if (root / "case.json").exists():
+        return verify(root)
+    src = SOURCE_DIR / (cid + ".jpg")
+    im = cv2.imdecode(np.frombuffer(src.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+    n = CASES.index(cid)
+    if cid == "fine_grained_wood":  # run grain across, not along, the joint
+        im = cv2.rotate(im, cv2.ROTATE_90_CLOCKWISE)
+    h, w = 576, 832
+    sx, sy = (im.shape[1]-w)//2, (im.shape[0]-h)//2
+    truth = im[sy:sy+h, sx:sx+w].copy()
+    phase = n*.63
+    files, timings = hard_seam_fixture(truth, phase)
+    hard = files["seam_hard.png"]
+    baselines = {k: files[f"base_{k}.png"] for k in timings}
+    xl, xr = w//2-24, w//2+24
     for name, image in files.items():
         png(root / name, image)
     metrics = {k: dict(score(v, truth, hard), elapsed_s=timings[k]) for k,v in baselines.items()}

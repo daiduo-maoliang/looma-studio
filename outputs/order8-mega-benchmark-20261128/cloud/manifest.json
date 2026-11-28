@@ -1,0 +1,309 @@
+{
+  "cases": [
+    {
+      "case_id": "brick_wall_003",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+        "hard": "78385731655c09722c350c6e509880eebe59cc29af1e4d547538c4ad7b42a787",
+        "soft": "ac266e0a51d0eb644567d6369db35e7f2b6254a70d5c5f2fe5627adc7ff4e17c"
+      },
+      "repair_sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
+      "request_sha256": "3c5fb44cae8dbfcac9b84f54a8e36be16abb3a4ff86d4ad1c8b993112dbff0c8",
+      "response_sha256": "c8ac53ac289a02cb7b63b8734357958c0f1f250eb7623414c6986ee34620848f",
+      "elapsed_s": 447.4052112000063,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 32965
+    },
+    {
+      "case_id": "brick_wall_005",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+        "hard": "91c321db6cd4dc8112604141d130e3e4aa499e14da6b25f057b0a313f0d82c0c",
+        "soft": "c62404783cb4604ce2124fb09f52f0902d4a82919d59c3254c8064a9e1b7ff8e"
+      },
+      "repair_sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
+      "request_sha256": "c81a9c4d691edc8caa964be97592c48c01f53cd8b3648bb1204645f495ca7129",
+      "response_sha256": "7918c59f9956d7d43ccaeda47e650873b40ccf9f1503cb720045ca8584516600",
+      "elapsed_s": 54.104991400032304,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 33665
+    },
+    {
+      "case_id": "dark_wooden_planks",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+        "hard": "2c6aecd8d8f4fe7c5e7656bd89bc58a1a6368715c9c3e7a85df7422505e639cd",
+        "soft": "75f090121001d5324487bb516910d82c1a6f6d3f683161e2435d9b5b399227bc"
+      },
+      "repair_sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
+      "request_sha256": "238ec07a4feb58e7c2958e0f8e155dcd93873dbaf90e300eee53a6a0238ebcad",
+      "response_sha256": "63d0c9aef1f3e7d8b9c61fc668117658fdf791ec70275b8c297db51c05085624",
+      "elapsed_s": 96.97164770000381,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 31778
+    },
+    {
+      "case_id": "fine_grained_wood",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "022b6ac441a4f0612ad02e0daa7857b6a7c0c8218eff8577e7548df01677d48d",
+        "hard": "55775058e05a7968e147a19de6df28c9f044af6406b473ae62aae84ae9062da6",
+        "soft": "f6e4204cc30d7ed889c2e615a56037d0a0d6b7bad10148bd83dded503c0defce"
+      },
+      "repair_sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
+      "request_sha256": "e6fa61c773e9fde220598ff2366c79405957a91a86243fac8e7ea790c331830d",
+      "response_sha256": "4423d43600808b6f91727a8044592f7649cc6ea76a7e572c8acb15160f703c25",
+      "elapsed_s": 74.93203720002202,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 31337
+    },
+    {
+      "case_id": "brick_wall_003_local_light",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "dce2ea154bda78e6f93d3e5197aff7a4f8c5876caef574e602fb2b355237d2f8",
+        "hard": "1aba0da5b08cd7fcb6f7c15ea81c8d96da34c36dbf92701f34c7a3e0b624afa5",
+        "soft": "012051fcc1c11d653dd6ca57ebe627d44db9c7a984a64122da6cb54802958d04"
+      },
+      "repair_sha256": "a2b0abf73b8a88503d2eb781df1f5cba9bb947fc596de54aed014f36acb0fa6f",
+      "request_sha256": "904ea5b9427c953c6d002798c13a17f27083bd3a0710f14caf1065a9b349360a",
+      "response_sha256": "0219d59b3ca87f0dcb9ee240172b59d112c9462efc23534e8db0094bb4a281d1",
+      "elapsed_s": 68.43894620001083,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 37806
+    },
+    {
+      "case_id": "brick_wall_005_local_light",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "62e7eb286748801319be83d81d571a983faad9d6dac477aff5995c56231665c8",
+        "hard": "be658b36fb4edd28a9c37519f09130ad981c0420240e8abfbf1bebfa1a305fcd",
+        "soft": "0c2e6cc25572ecb06c203c13d8eecf5715ad13d90647fcdf528f01942a866984"
+      },
+      "repair_sha256": "4bc84a398c92e5460bca51ada874043544d27eea357819f6728b8ee8d30cec9b",
+      "request_sha256": "387eb1028218713149ac23a731803afb9e1d7017b84aedd605450ab6946b2b97",
+      "response_sha256": "ed893790771cf4dd1aca35337be4838da671e3eebb053af48a080eca54d41d1c",
+      "elapsed_s": 62.13292860001093,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 36662
+    },
+    {
+      "case_id": "dark_wooden_planks_local_11",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "319fc12fe2ef47469c556d5fd435ce779919d84efd317fea9c863e7741fe6ccf",
+        "hard": "1ecb0935140ee20e19298bcb3dbcba942d79932c38b41d1c29681f5383343b08",
+        "soft": "05221c2eb2888c48780f2630abef1e1d2539291f6f9a9d1ef1e6feb09e47739c"
+      },
+      "repair_sha256": "aa5a57351f09c7ad50b55a61615c39d0e0f8da449bd3f0a3b7d27fdef915ab81",
+      "request_sha256": "e3f2d3af1a9fd4b9d19f51acafe88ed1bb6efec598b73f0ba0cdbb9bba7bdcc1",
+      "response_sha256": "970b07485f191c712e06106158a0205c4e71eba6189ab9bc58342c25c989a9d4",
+      "elapsed_s": 51.98918949998915,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 49159
+    },
+    {
+      "case_id": "fine_grained_wood_local_light",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "315f0935bf50e2cb136a6c9904659000281dbd05d5bb28f156a13a04d905b4db",
+        "hard": "335cbae7c0d98f15eb4e6ab67eef63ecebf69f4b67ae70d9c567349f0f988819",
+        "soft": "48274fdea8620a176d195b1197bb605b654cf9caebc40eb651941b83c808d424"
+      },
+      "repair_sha256": "5fed79bc4631cf3b8a9e6977599e9d1cfbc2c5dcc8ffb092678027790c1eb9f4",
+      "request_sha256": "354d7bb4dd054b4578933e34642987ebf85535835c9fb4ef529c4c78793f78d8",
+      "response_sha256": "53c402b07c611e9efac570699c1733f17e24e457ca43c94ee0ec46c3e004060a",
+      "elapsed_s": 56.080589599965606,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 46331
+    },
+    {
+      "case_id": "grass_hard",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "6d9d3cb69cb51de41ce83bd07e1ebac184f9483e61ff3fc8c6a4e82f535635d8",
+        "hard": "61e1683fbb6ceea86e85840cac279365cc280e22fd4ab03298e77f543d3aa958",
+        "soft": "f21037a1ec7effe15b3bc6db4d675f00c5c68ec32d02075fff2d5981adc3c6ed"
+      },
+      "repair_sha256": "bb4054093a1d2cef215706622733ae1fd7867acfb019122a7aae68edb1cc24b9",
+      "request_sha256": "7a5d8073946a325c8e572710465420c2317a4be3cee4ce7902a2b795fb89e879",
+      "response_sha256": "027adf7a13b5f8ce8537346dc48080e79477aec60d57ce6e43e039a1cc1b0d1c",
+      "elapsed_s": 72.43184940004721,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 32725
+    },
+    {
+      "case_id": "gravel_hard",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "00b59f4ecc14c1b5a13d68561f3f5b4b7bb708a586e7d6aa800d3e2170cf1b00",
+        "hard": "e06d9bbce352d6addfacf3d8b75fca706d755b4122e57a7a73c454d08fe17ea0",
+        "soft": "4113238f5bcc5b8231873568be0062eda9f23e0f4bfba2b36240adb8d5e27b12"
+      },
+      "repair_sha256": "32c5ded49a9b780508d6e49d0ee496c8fb562f990f61dfcd0703dedeb5914bc9",
+      "request_sha256": "bb8bbd192055fcb2915528a524411293e36a3297ca61ca405b99753d27dd2053",
+      "response_sha256": "63689f0a35ccf892f8ee3bd9cc749af42e74d8699c3074866eab2ccaf69e2dfd",
+      "elapsed_s": 68.58630379999522,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 33167
+    },
+    {
+      "case_id": "coffee_hard",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "7cc9fa9d0769484a6e7e9a7b4e6d74ffc419a61ddaf9588e7f1cfdc5c80720ce",
+        "hard": "b8336a7973f077b81087c80f8972294c586606f63304d8133e76d188bd2beee1",
+        "soft": "f72c45f9f5f5e80bb85f22464ff313e3c7e5f884637a431cc7343c4206bd94c0"
+      },
+      "repair_sha256": "25dd969c6b6b4bf68d2af882251cf2482b8a8274ae8d9d6ca6489ec10b40bb1f",
+      "request_sha256": "8862779bbf39db4b97f50feeb037544b44497897a8fb2d88dcda2f5d8cf250b1",
+      "response_sha256": "407f35feb0c156ceef687c09780aa09a5a71be59d6b8d571b461968e62a14547",
+      "elapsed_s": 55.88404580001952,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 32049
+    },
+    {
+      "case_id": "brick03_lit_hard",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "1f0cc443d4467bc3f2b832a1816f3fa58b45b7570c168c2a15306932bf836036",
+        "hard": "8bc74f6e1bcd910e0ffe8805a4061891bc11b50eee5fe6dfc033a2b83e9024b1",
+        "soft": "8aa85acca904dfb32cb3b7565719c63f657dacee71989d0576ce7879996e5045"
+      },
+      "repair_sha256": "63f4c4fdb6ed0642c519efd9b0c539b42421d155fa87d993710cbb4b00b46f01",
+      "request_sha256": "d4b124ae9371d24a8912bc0236fdb9ea2a00e3a7ab430d73f7fa44dc79945f20",
+      "response_sha256": "003b9c9e40a387738235a856c19d1d0b24cf89f99774218c105c89fe7390c3be",
+      "elapsed_s": 59.72507769998629,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 32616
+    },
+    {
+      "case_id": "rew-anap-intersection-88514d1e",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "57eab618308ae01a30cd98272166a2c1db89e10e87a86b8340da78b25c7a303f",
+        "hard": "afcfdde5155c545374722c952951b2d071ffc5910cc7c57d14ee2b10fcbf5d45",
+        "soft": "df8aaf8e3e79f26b3279fd7adddc99a443c2ba69890e54d301a98ca2d36f4efe"
+      },
+      "repair_sha256": "c37e68b0f2da2827d4f3d9f84df7e936d522178dece52901242e5c389d17078f",
+      "request_sha256": "7fbe5638675c07318d9a6b006a1a9c2c3e9830240b0fbad878f0e36a323cf098",
+      "response_sha256": "878c3a7b5b69e0567b2d85f1e11b6f93906b2305d6dfe705ded1528d4901d7be",
+      "elapsed_s": 59.062725899973884,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 20311
+    },
+    {
+      "case_id": "ges-ges-18-railstation-1-3afa9293",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "9729f8fb676c1940801bf9883146366b5f3b0b11ba33aefc487a7e8c3286c4af",
+        "hard": "dececaa34ac8d9fd0a0d21c36a82feba9c9ff083046ea7158b85b4c8d5aa099c",
+        "soft": "22f70a5327632c75796588ddb7ba9325a4715000a305e48f2690d84895593484"
+      },
+      "repair_sha256": "5f1d7c4ae55368ee1efdbb94fee409bab13932e3ca75201078adfbe40afa4dad",
+      "request_sha256": "eb20aa9e6e7aee1b17d68a4cd3618138c4e736a7702c220ce0c74658f72144a3",
+      "response_sha256": "d0f4af589497ab09f15bf544203b40fc63d07653c7879a57c85d7c0af7f2e8fa",
+      "elapsed_s": 59.29804930003593,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 21904
+    },
+    {
+      "case_id": "rew-apap-railtracks-76259972",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "997b57ff316cc84f7cabdcebf95f8d02fd086d669ae63e11690e97ac6cd92427",
+        "hard": "d462060b0b26dec7273a2e5221ecb066d65f2ce92db0b2e6d94d63a2fb257cd8",
+        "soft": "85e907a864f3d1d0e01be22a524e983125441aa943a5495a49416e46a91bbccd"
+      },
+      "repair_sha256": "379329e448fa372b872cc514206965a27970317b0b44d3fe4e7a073c0ea1d488",
+      "request_sha256": "94ab03f55fa76c13abd265ec97a85b1fed71fe200f964c827973e1437bd9a73b",
+      "response_sha256": "1571baa784d7aa349c82b6e23a065f4d4901d6308a388401f21d43ed2ff2b226",
+      "elapsed_s": 73.06403130001854,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 26333
+    },
+    {
+      "case_id": "ges-apap-01-garden-b6f9916a",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "9024bd1a31c0191ea53b6792c49147e90534043a10d2bd37a21ee538e063f743",
+        "hard": "121043e027e871300cc681b8444e795a1762b89eb80d35440efa06e1e3f6c5fa",
+        "soft": "aa7270a4097502772eb542456f25986c7e34885cd7a7e7d8e57283260c04ede9"
+      },
+      "repair_sha256": "0e8250bcf131eabc3fddd7ed37d06f29eeab07b179656514d2371d696f581dd0",
+      "request_sha256": "27eac474fbb3c1860da0daab777fe5bcd3e340a6d8e79fb3c417ee40ab8749c2",
+      "response_sha256": "db3bdf30d76f45b4210ba4af4d34ac660d48b5f4978e679938d9003649ca5da4",
+      "elapsed_s": 72.73910690000048,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 20346
+    },
+    {
+      "case_id": "rew-rew-wall-de776f7d",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "ce0f27c37dd082bc9ffb10622eb5de398337a96abf799e925f23fb9b6a03e505",
+        "hard": "93ce62eb7ecf4d551b2de51a12036150004a864c7f1adf1d6d0b30be2d3a1564",
+        "soft": "136cda4649d55b9d83966175b7e243ba29b70341b9e700286f4e026b4c1fe14e"
+      },
+      "repair_sha256": "64828a2151a68a11e6d11d4702f3eb9c6266f5d55ae97d8d32e8e0ff334d409b",
+      "request_sha256": "40d4169edfaac40f60d52323bfe82f01c3803e9efb4c33ef4652b4cbd76298dd",
+      "response_sha256": "611368e29d88ce118d27b4c4452e1e1330f4e3b2e9111fb16339fb480737ed67",
+      "elapsed_s": 78.483227299992,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 22125
+    },
+    {
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "source": "SHA-verified Order2 reply",
+      "input_sha256": {
+        "base": "d3c13e3a4e125e98bc1c800b1d3ad8344a7403c2e924f7d21d5264fd7b2ff832",
+        "hard": "a0f893e1b0962afa8c4ef40a9dbfd6891a7ebce60efc3ccfb9eddd26f55226a7",
+        "soft": "99a2914aa1af8c7eb70941949e2416b6404d73994afa67607af03d42a0640822"
+      },
+      "repair_sha256": "2cf95ddda75d5690e907f0a9aacc3e11e7ca35d8ca724fd95f97f33835267f74",
+      "request_sha256": "97c5ff70b8c742d478752d99c9b2fffe97b6c23d873bf2c532a7e33b3c660912",
+      "response_sha256": "d61dd8cef20b66415efacb933e46206d58c45a4c489186cf0f86ef39fbc5476a",
+      "elapsed_s": 62.96662490000017,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 87563
+    },
+    {
+      "case_id": "rew-fcase-guardbar-e6936384",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "cad36aabccd668c7ea5ffbd9a80f81d494fdfd097524aa1e094584e8f6c877be",
+        "hard": "ba8f4124ef1f74437fb556c620993612a064e21bc1da23f82db70bd0009143c7",
+        "soft": "d68e0f60836acd0199c299e998b5e20afe47e50a2d8a0fc119202dee7e84a5ea"
+      },
+      "repair_sha256": "400203f5b5f9a30abc9f159d796b580737aa527be7fdf095f64563ef851e2366",
+      "request_sha256": "9acbee7ab79df1cc5fe77730ce6ee21769cbf2ab40c8b5d0c844ae58f8386c3f",
+      "response_sha256": "b73c541033b9baa4c44a41c888babb2805db2531a818c869be7e6b5093f47c29",
+      "elapsed_s": 70.07623589999275,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 22096
+    },
+    {
+      "case_id": "ges-ges-22-wandaindoor-1-e6cdae8f",
+      "source": "Order8 project_edit",
+      "input_sha256": {
+        "base": "c89ee4fab63ce114dad9c3ce09e1e099d04f7aeb8fcdfa55a58076a15613be25",
+        "hard": "9b22e0be861c03503cac2ee14167d9009c68646fc179f1d8be2a1527b3599793",
+        "soft": "7b3a8533dcdbc3170717b992b26e55c340eebc116f2cd456aace9a7901ee8c34"
+      },
+      "repair_sha256": "c80a67afb103bf53da7dd8022226ad309b70f9010dda2539b3b0933d116ad519",
+      "request_sha256": "cd239317a92cb7cab5092284c398f74e767a60298ce4d935aaa9af57b52e078c",
+      "response_sha256": "ef56f7715b5b7c8866a51b461ed0c52760de746c48897cf91a4a17b4b3cb65eb",
+      "elapsed_s": 51.28435019997414,
+      "protected_changed_pixels": 0,
+      "editable_changed_pixels": 18555
+    }
+  ],
+  "completed_cases": 20,
+  "protected_changed_pixels": 0,
+  "model": "gpt-image-2.6-sunburst",
+  "independent_reference_sent": false,
+  "draws_reused": 8
+}

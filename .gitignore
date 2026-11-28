@@ -139,3 +139,28 @@ blind_eval_results*.json
 !/outputs/order7-multi-pano-20261128/scenes/
 /outputs/order7-multi-pano-20261128/scenes/*/*
 !/outputs/order7-multi-pano-20261128/scenes/*/combined_seam_mask.png
+
+# Order 8: publish final tables, figures and verifiable receipts, not provider
+# responses, private fixture images, notebooks, temporary data or CLI output.
+!/outputs/order8-mega-benchmark-20261128/
+/outputs/order8-mega-benchmark-20261128/*
+!/outputs/order8-mega-benchmark-20261128/README.md
+!/outputs/order8-mega-benchmark-20261128/mega_metrics_12truth.csv
+!/outputs/order8-mega-benchmark-20261128/mega_real_8.csv
+!/outputs/order8-mega-benchmark-20261128/statistical_tests.csv
+!/outputs/order8-mega-benchmark-20261128/summary.json
+!/outputs/order8-mega-benchmark-20261128/kaggle-submission.json
+!/outputs/order8-mega-benchmark-20261128/kaggle-kernel.json
+!/outputs/order8-mega-benchmark-20261128/kaggle-privacy.json
+!/outputs/order8-mega-benchmark-20261128/kaggle-audit.json
+!/outputs/order8-mega-benchmark-20261128/kaggle-sealed.json
+!/outputs/order8-mega-benchmark-20261128/pytest.log
+!/outputs/order8-mega-benchmark-20261128/charts/
+!/outputs/order8-mega-benchmark-20261128/figures/
+!/outputs/order8-mega-benchmark-20261128/cloud/
+/outputs/order8-mega-benchmark-20261128/cloud/*
+!/outputs/order8-mega-benchmark-20261128/cloud/manifest.json
+!/outputs/order8-mega-benchmark-20261128/fixtures/
+/outputs/order8-mega-benchmark-20261128/fixtures/*
+!/outputs/order8-mega-benchmark-20261128/fixtures/README.md
+!/outputs/order8-mega-benchmark-20261128/fixtures/manifest.json

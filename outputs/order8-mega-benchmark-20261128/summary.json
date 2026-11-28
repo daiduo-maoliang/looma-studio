@@ -1,0 +1,1698 @@
+{
+  "status": "complete",
+  "device": "Tesla T4",
+  "truth_rows": 72,
+  "real_rows": 8,
+  "protected_changed_repair_pixels": 0,
+  "groups": {
+    "hard_8": [
+      "brick_wall_003",
+      "brick_wall_005",
+      "dark_wooden_planks",
+      "fine_grained_wood",
+      "grass_hard",
+      "gravel_hard",
+      "coffee_hard",
+      "brick03_lit_hard"
+    ],
+    "lighting_4": [
+      "brick_wall_003_local_light",
+      "brick_wall_005_local_light",
+      "dark_wooden_planks_local_11",
+      "fine_grained_wood_local_light"
+    ],
+    "all_12": [
+      "brick_wall_003",
+      "brick_wall_005",
+      "dark_wooden_planks",
+      "fine_grained_wood",
+      "brick_wall_003_local_light",
+      "brick_wall_005_local_light",
+      "dark_wooden_planks_local_11",
+      "fine_grained_wood_local_light",
+      "grass_hard",
+      "gravel_hard",
+      "coffee_hard",
+      "brick03_lit_hard"
+    ]
+  },
+  "methods": [
+    "feather",
+    "poisson",
+    "optimal_seam",
+    "sd15",
+    "sdxl25",
+    "gpt26"
+  ],
+  "summaries": {
+    "hard_8": {
+      "feather": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.5133627876639366,
+          "sd": 0.11012741492604976,
+          "ci_low": 0.4418714605271816,
+          "ci_high": 0.5834033762104809
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.38035483384580404,
+          "sd": 0.2626647423232247,
+          "ci_low": 0.22448051263828986,
+          "ci_high": 0.5603119041751217
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 18.71512216717828,
+          "sd": 5.961053132210888,
+          "ci_low": 15.244693811408592,
+          "ci_high": 22.977596920096616
+        },
+        "mae": {
+          "n": 8,
+          "mean": 26.23716677277086,
+          "sd": 12.379128315538178,
+          "ci_low": 17.774603637501716,
+          "ci_high": 33.83679993278487
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.06568499037501851,
+          "sd": 0.0780442331175368,
+          "ci_low": 0.035973580456273524,
+          "ci_high": 0.12174283656880326
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.35357666015625,
+          "sd": 0.2997419061689523,
+          "ci_low": 165.24114990234375,
+          "ci_high": 165.56829833984375
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 0.022077962501498405,
+          "sd": 0.0007402553406653112,
+          "ci_low": 0.021558738452040416,
+          "ci_high": 0.02251618938098545
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "poisson": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.5439430698752403,
+          "sd": 0.1007523414647592,
+          "ci_low": 0.4802869393490255,
+          "ci_high": 0.6074618414975703
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.36490596343016,
+          "sd": 0.24934913482957055,
+          "ci_low": 0.21714068172144294,
+          "ci_high": 0.5337260898307503
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 17.588715008806574,
+          "sd": 5.734050584325358,
+          "ci_low": 14.196271691783684,
+          "ci_high": 21.569415932800347
+        },
+        "mae": {
+          "n": 8,
+          "mean": 30.90641908071987,
+          "sd": 16.174295869432015,
+          "ci_low": 20.802418178614634,
+          "ci_high": 41.66405236221635
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.0395356727500058,
+          "sd": 0.007066952767645201,
+          "ci_low": 0.03534438262813779,
+          "ci_high": 0.0443684622718802
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.24798583984375,
+          "sd": 0.012795358016644848,
+          "ci_low": 165.2399887084961,
+          "ci_high": 165.2564697265625
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 0.034940687502967194,
+          "sd": 0.0014645470096695107,
+          "ci_low": 0.03397551406524144,
+          "ci_high": 0.03587978811956418
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "optimal_seam": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.5109077729284763,
+          "sd": 0.0993623557094247,
+          "ci_low": 0.4466453669592738,
+          "ci_high": 0.5740358792245388
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.3722271810404875,
+          "sd": 0.2615126709300284,
+          "ci_low": 0.21886630986088904,
+          "ci_high": 0.5520823766888694
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 18.322990712077313,
+          "sd": 5.896386078633484,
+          "ci_low": 14.874403226127066,
+          "ci_high": 22.545208651300307
+        },
+        "mae": {
+          "n": 8,
+          "mean": 27.48925813643315,
+          "sd": 13.019351351311917,
+          "ci_low": 18.633451116194852,
+          "ci_high": 35.4841377445334
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.039229378500010625,
+          "sd": 0.0068894131267131144,
+          "ci_low": 0.03518284828125644,
+          "ci_high": 0.04397233992812986
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.24798583984375,
+          "sd": 0.012795358016644848,
+          "ci_low": 165.2399887084961,
+          "ci_high": 165.2564697265625
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 0.17422048749722308,
+          "sd": 0.1402375127544202,
+          "ci_low": 0.10464223530634627,
+          "ci_high": 0.27494265000132145
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "sd15": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.528103444725275,
+          "sd": 0.09757138807214479,
+          "ci_low": 0.4654319956898689,
+          "ci_high": 0.5893578492105007
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.37878048011747145,
+          "sd": 0.25124902572543534,
+          "ci_low": 0.22865687083115224,
+          "ci_high": 0.5496784723129312
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 18.148365781049154,
+          "sd": 5.771277260029481,
+          "ci_low": 14.783972935963629,
+          "ci_high": 22.25038495417391
+        },
+        "mae": {
+          "n": 8,
+          "mean": 27.990669699226068,
+          "sd": 12.729189083928585,
+          "ci_low": 19.351596872770124,
+          "ci_high": 35.68110550225529
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.03867593924999824,
+          "sd": 0.006615156152020658,
+          "ci_low": 0.034851880624998444,
+          "ci_high": 0.043369109715611386
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.24798583984375,
+          "sd": 0.012795358016644848,
+          "ci_low": 165.2399887084961,
+          "ci_high": 165.2564697265625
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 6.53131651812501,
+          "sd": 0.12248577900206334,
+          "ci_low": 6.451185443884373,
+          "ci_high": 6.610504817125019
+        },
+        "generation_peak_vram_mib": {
+          "n": 8,
+          "mean": 2538.5439453125,
+          "sd": 0.0,
+          "ci_low": 2538.5439453125,
+          "ci_high": 2538.5439453125
+        }
+      },
+      "sdxl25": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.5096455626189709,
+          "sd": 0.06585440255959359,
+          "ci_low": 0.4662621505558491,
+          "ci_high": 0.5502905891276896
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.36451297130934024,
+          "sd": 0.2654037054047909,
+          "ci_low": 0.20729359898564143,
+          "ci_high": 0.5463280497971955
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 18.18220691817162,
+          "sd": 6.2486436150565865,
+          "ci_low": 14.524580601558501,
+          "ci_high": 22.637335446313333
+        },
+        "mae": {
+          "n": 8,
+          "mean": 28.761387734783792,
+          "sd": 14.97517159721561,
+          "ci_low": 19.02622955651134,
+          "ci_high": 38.310018823003176
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.03773691425003278,
+          "sd": 0.005482909443241054,
+          "ci_low": 0.03481136400003493,
+          "ci_high": 0.04174839712503342
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.24798583984375,
+          "sd": 0.012795358016644848,
+          "ci_low": 165.2399887084961,
+          "ci_high": 165.2564697265625
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 28.96623186487497,
+          "sd": 1.0183224396438764,
+          "ci_low": 28.334680075624973,
+          "ci_high": 29.652937131374955
+        },
+        "generation_peak_vram_mib": {
+          "n": 8,
+          "mean": 5499.2548828125,
+          "sd": 0.0,
+          "ci_low": 5499.2548828125,
+          "ci_high": 5499.2548828125
+        }
+      },
+      "gpt26": {
+        "lpips": {
+          "n": 8,
+          "mean": 0.39806437119841576,
+          "sd": 0.08626985674705442,
+          "ci_low": 0.34489928632974626,
+          "ci_high": 0.4542921147309243
+        },
+        "ssim": {
+          "n": 8,
+          "mean": 0.3525486934980724,
+          "sd": 0.25546767094322487,
+          "ci_low": 0.1948696681781646,
+          "ci_high": 0.5256594871410596
+        },
+        "psnr": {
+          "n": 8,
+          "mean": 19.10651670843924,
+          "sd": 5.912600844208745,
+          "ci_low": 15.614744879419078,
+          "ci_high": 23.25738796011703
+        },
+        "mae": {
+          "n": 8,
+          "mean": 24.6911222660097,
+          "sd": 13.230230671809329,
+          "ci_low": 16.234718268035916,
+          "ci_high": 33.16075901707514
+        },
+        "eval_elapsed_s": {
+          "n": 8,
+          "mean": 0.037160045749999426,
+          "sd": 0.004673488279135005,
+          "ci_low": 0.03452960449996567,
+          "ci_high": 0.04048640987500107
+        },
+        "eval_peak_vram_mib": {
+          "n": 8,
+          "mean": 165.24798583984375,
+          "sd": 0.012795358016644848,
+          "ci_low": 165.2399887084961,
+          "ci_high": 165.2564697265625
+        },
+        "generation_elapsed_s": {
+          "n": 8,
+          "mean": 116.25514552501409,
+          "sd": 134.5020330325827,
+          "ci_low": 62.26919128751615,
+          "ci_high": 213.65530788751494
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      }
+    },
+    "lighting_4": {
+      "feather": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.15116389468312263,
+          "sd": 0.018115661621488446,
+          "ci_low": 0.13834132999181747,
+          "ci_high": 0.16766949743032455
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.8312156166877573,
+          "sd": 0.13105546281091968,
+          "ci_low": 0.724655398061923,
+          "ci_high": 0.9323900745365052
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 26.910008686572407,
+          "sd": 8.587877480932912,
+          "ci_low": 20.336669034820304,
+          "ci_high": 34.0297536793558
+        },
+        "mae": {
+          "n": 4,
+          "mean": 13.59277978816532,
+          "sd": 10.066653072918447,
+          "ci_low": 5.32183379749805,
+          "ci_high": 21.86372577883259
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.04658351699995933,
+          "sd": 0.004703328075416128,
+          "ci_low": 0.043973892999929376,
+          "ci_high": 0.0512863364999987
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.8177490234375,
+          "sd": 14.059062890226452,
+          "ci_low": 203.0244140625,
+          "ci_high": 224.75341796875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 0.02989987499313429,
+          "sd": 0.002232864176724479,
+          "ci_low": 0.028029500012053177,
+          "ci_high": 0.0317702499742154
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "poisson": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.16531545296311378,
+          "sd": 0.021359517595044057,
+          "ci_low": 0.14803286641836166,
+          "ci_high": 0.1825980395078659
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.7098511427433929,
+          "sd": 0.141588776900259,
+          "ci_low": 0.5842268769741885,
+          "ci_high": 0.8130616777406686
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 29.469150159794808,
+          "sd": 4.985569922795306,
+          "ci_low": 25.297207582534096,
+          "ci_high": 33.64109273705553
+        },
+        "mae": {
+          "n": 4,
+          "mean": 6.774087200658908,
+          "sd": 3.7722803723128666,
+          "ci_low": 3.6626372721716445,
+          "ci_high": 9.885537129146172
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.045564419500010445,
+          "sd": 0.004626011559965217,
+          "ci_low": 0.042326805000016066,
+          "ci_high": 0.050141859000007116
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.83740234375,
+          "sd": 13.979174423026118,
+          "ci_low": 203.11328125,
+          "ci_high": 224.7235107421875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 0.129590124997776,
+          "sd": 0.014771766105336374,
+          "ci_low": 0.11931104998802766,
+          "ci_high": 0.14407132501946762
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "optimal_seam": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.098947380669415,
+          "sd": 0.045856971944069236,
+          "ci_low": 0.061336247250437737,
+          "ci_high": 0.13655851408839226
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.8877030235460447,
+          "sd": 0.03790324073616914,
+          "ci_low": 0.8522197864991978,
+          "ci_high": 0.9147909892105687
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 28.987253860148876,
+          "sd": 4.539423059277343,
+          "ci_low": 25.690550068027086,
+          "ci_high": 33.34201875963611
+        },
+        "mae": {
+          "n": 4,
+          "mean": 6.604829073330742,
+          "sd": 3.2403862387630693,
+          "ci_low": 3.400575637072333,
+          "ci_high": 9.072068981759251
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.04606635599998299,
+          "sd": 0.005448360131053895,
+          "ci_low": 0.04250971349995325,
+          "ci_high": 0.05158565699997553
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.83740234375,
+          "sd": 13.979174423026118,
+          "ci_low": 203.11328125,
+          "ci_high": 224.7235107421875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 0.2031610000121873,
+          "sd": 0.040330205293083544,
+          "ci_low": 0.17153985000913963,
+          "ci_high": 0.23478215001523495
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "sd15": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.3416125737130642,
+          "sd": 0.07303050880095566,
+          "ci_low": 0.28257909789681435,
+          "ci_high": 0.3985387235879898
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.605528752332197,
+          "sd": 0.14137210272159723,
+          "ci_low": 0.48850710607060177,
+          "ci_high": 0.7225503985937923
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 24.228710279185172,
+          "sd": 3.44941644278128,
+          "ci_low": 21.268683093824006,
+          "ci_high": 27.188737464546335
+        },
+        "mae": {
+          "n": 4,
+          "mean": 12.569869681995742,
+          "sd": 4.751978024018336,
+          "ci_low": 8.509976919970427,
+          "ci_high": 16.629762444021058
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.04517697050002312,
+          "sd": 0.003293657442410004,
+          "ci_low": 0.04286367175004102,
+          "ci_high": 0.04845032075002109
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.83740234375,
+          "sd": 13.979174423026118,
+          "ci_low": 203.11328125,
+          "ci_high": 224.7235107421875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 6.741422043,
+          "sd": 0.11034916952403194,
+          "ci_low": 6.655496789000011,
+          "ci_high": 6.849421554000003
+        },
+        "generation_peak_vram_mib": {
+          "n": 4,
+          "mean": 2538.5439453125,
+          "sd": 0.0,
+          "ci_low": 2538.5439453125,
+          "ci_high": 2538.5439453125
+        }
+      },
+      "sdxl25": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.26721038296818733,
+          "sd": 0.07986534951089293,
+          "ci_low": 0.19812503084540367,
+          "ci_high": 0.3288409560918808
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.5874137606503816,
+          "sd": 0.14657823252636826,
+          "ci_low": 0.4624798055524748,
+          "ci_high": 0.7123477157482885
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 24.887639291580214,
+          "sd": 4.83811237128413,
+          "ci_low": 20.821404605719877,
+          "ci_high": 28.953873977440555
+        },
+        "mae": {
+          "n": 4,
+          "mean": 11.961602985563543,
+          "sd": 6.03572702055996,
+          "ci_low": 6.893002262228141,
+          "ci_high": 17.030203708898945
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.04478047950001951,
+          "sd": 0.0028992461670147205,
+          "ci_low": 0.04238490775003356,
+          "ci_high": 0.04759690425001395
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.83740234375,
+          "sd": 13.979174423026118,
+          "ci_low": 203.11328125,
+          "ci_high": 224.7235107421875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 28.78256692275002,
+          "sd": 0.7652579373343712,
+          "ci_low": 28.254318652000023,
+          "ci_high": 29.478785132000027
+        },
+        "generation_peak_vram_mib": {
+          "n": 4,
+          "mean": 5499.2548828125,
+          "sd": 0.0,
+          "ci_low": 5499.2548828125,
+          "ci_high": 5499.2548828125
+        }
+      },
+      "gpt26": {
+        "lpips": {
+          "n": 4,
+          "mean": 0.19319704361259937,
+          "sd": 0.09864369380089683,
+          "ci_low": 0.11670999601483345,
+          "ci_high": 0.2731793411076069
+        },
+        "ssim": {
+          "n": 4,
+          "mean": 0.7014853510739999,
+          "sd": 0.07740417015537203,
+          "ci_low": 0.6287583644044114,
+          "ci_high": 0.757665703890333
+        },
+        "psnr": {
+          "n": 4,
+          "mean": 25.97389416385068,
+          "sd": 3.4493430080651706,
+          "ci_low": 23.217415500822305,
+          "ci_high": 28.730372826879048
+        },
+        "mae": {
+          "n": 4,
+          "mean": 10.27131831150275,
+          "sd": 3.764026963764062,
+          "ci_low": 7.2828810670765245,
+          "ci_high": 13.259755555928972
+        },
+        "eval_elapsed_s": {
+          "n": 4,
+          "mean": 0.04423388425001917,
+          "sd": 0.003373278497377905,
+          "ci_low": 0.041781069249964276,
+          "ci_high": 0.04763600200001861
+        },
+        "eval_peak_vram_mib": {
+          "n": 4,
+          "mean": 210.83740234375,
+          "sd": 13.979174423026118,
+          "ci_low": 203.11328125,
+          "ci_high": 224.7235107421875
+        },
+        "generation_elapsed_s": {
+          "n": 4,
+          "mean": 59.66041347499413,
+          "sd": 7.184213807567753,
+          "ci_low": 54.03488954997738,
+          "ci_high": 65.34935704999953
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      }
+    },
+    "all_12": {
+      "feather": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.39262982333699864,
+          "sd": 0.19902389815846133,
+          "ci_low": 0.28521400010213255,
+          "ci_high": 0.4983512030914426
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.5306417614597886,
+          "sd": 0.31283801002718487,
+          "ci_low": 0.36102531286063916,
+          "ci_high": 0.698848253560116
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 21.446751006976324,
+          "sd": 7.681602027748604,
+          "ci_low": 17.517059219814957,
+          "ci_high": 25.87769287258498
+        },
+        "mae": {
+          "n": 12,
+          "mean": 22.022371111235675,
+          "sd": 12.802912653282197,
+          "ci_low": 15.084313201830579,
+          "ci_high": 28.893406044001445
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.05931783258333212,
+          "sd": 0.06301201682330673,
+          "ci_low": 0.03865690250624899,
+          "ci_high": 0.09682665782709657
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.50830078125,
+          "sd": 23.559550429807906,
+          "ci_low": 168.5124064127604,
+          "ci_high": 194.03426106770834
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 0.024685266665377032,
+          "sd": 0.00406700395815659,
+          "ci_low": 0.022657732281974555,
+          "ci_high": 0.02697203582113919
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "poisson": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.4177338642378648,
+          "sd": 0.2033170952104384,
+          "ci_low": 0.3084734791268905,
+          "ci_high": 0.5246983582774798
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.4798876898679043,
+          "sd": 0.2718064519377084,
+          "ci_low": 0.3325769592975975,
+          "ci_high": 0.625468778246609
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 21.548860059135986,
+          "sd": 7.868862957956057,
+          "ci_low": 17.359034226868758,
+          "ci_high": 25.931597533221577
+        },
+        "mae": {
+          "n": 12,
+          "mean": 22.86230845403288,
+          "sd": 17.650471032371843,
+          "ci_low": 13.81286711430627,
+          "ci_high": 33.0868248249236
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.04154525500000735,
+          "sd": 0.006813854859223518,
+          "ci_low": 0.037936060189588734,
+          "ci_high": 0.04529879832502696
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.4444580078125,
+          "sd": 23.604004843440606,
+          "ci_low": 168.45125325520834,
+          "ci_high": 193.95764567057293
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 0.0664905000012368,
+          "sd": 0.047250786963566944,
+          "ci_low": 0.042395337295844604,
+          "ci_high": 0.09307224583947875
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "optimal_seam": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.37358764217545587,
+          "sd": 0.21908536509629806,
+          "ci_low": 0.2532816866335149,
+          "ci_high": 0.48816091757422936
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.5440524618756732,
+          "sd": 0.3291319654639491,
+          "ci_low": 0.36569837404981725,
+          "ci_high": 0.718392963624036
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 21.877745094767835,
+          "sd": 7.437383190597441,
+          "ci_low": 17.96001705706643,
+          "ci_high": 25.989777406683025
+        },
+        "mae": {
+          "n": 12,
+          "mean": 20.527781782065684,
+          "sd": 14.712754358562703,
+          "ci_low": 12.733686994732675,
+          "ci_high": 28.656830530732158
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.04150837100000141,
+          "sd": 0.007045006874807949,
+          "ci_low": 0.037776641314562674,
+          "ci_high": 0.04541249010624118
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.4444580078125,
+          "sd": 23.604004843440606,
+          "ci_low": 168.45125325520834,
+          "ci_high": 193.95764567057293
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 0.18386732500221115,
+          "sd": 0.11472456011687433,
+          "ci_low": 0.12438621125450786,
+          "ci_high": 0.2476588414572082
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      },
+      "sd15": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.4659398210545381,
+          "sd": 0.12626997866350537,
+          "ci_low": 0.39799324177826445,
+          "ci_high": 0.5346119699378807
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.45436323752238,
+          "sd": 0.24101052447520416,
+          "ci_low": 0.32312842072037307,
+          "ci_high": 0.5838610097566029
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 20.175147280427826,
+          "sd": 5.779565474241524,
+          "ci_low": 17.055950907341185,
+          "ci_high": 23.386562664749935
+        },
+        "mae": {
+          "n": 12,
+          "mean": 22.850403026815957,
+          "sd": 12.919702584836244,
+          "ci_low": 16.04224852236155,
+          "ci_high": 29.979019485966244
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.0408429496666732,
+          "sd": 0.006407162142737486,
+          "ci_low": 0.03740999612501147,
+          "ci_high": 0.04434815431458101
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.4444580078125,
+          "sd": 23.604004843440606,
+          "ci_low": 168.45125325520834,
+          "ci_high": 193.95764567057293
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 6.60135169308334,
+          "sd": 0.15352476779831156,
+          "ci_low": 6.51844992217918,
+          "ci_high": 6.684320649964586
+        },
+        "generation_peak_vram_mib": {
+          "n": 12,
+          "mean": 2538.5439453125,
+          "sd": 0.0,
+          "ci_low": 2538.5439453125,
+          "ci_high": 2538.5439453125
+        }
+      },
+      "sdxl25": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.4288338360687097,
+          "sd": 0.1369226331200078,
+          "ci_low": 0.3524077141657472,
+          "ci_high": 0.4993295614297191
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.43881323442302067,
+          "sd": 0.2504581476596448,
+          "ci_low": 0.3030508786786586,
+          "ci_high": 0.573519296185668
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 20.41735104264115,
+          "sd": 6.490844498347765,
+          "ci_low": 16.94661936695307,
+          "ci_high": 24.018440746310997
+        },
+        "mae": {
+          "n": 12,
+          "mean": 23.161459485043707,
+          "sd": 14.86821217538891,
+          "ci_low": 15.412856645265702,
+          "ci_high": 31.51642848144577
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.04008476933336169,
+          "sd": 0.0057836063031314775,
+          "ci_low": 0.0370378277916719,
+          "ci_high": 0.043289462704190144
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.4444580078125,
+          "sd": 23.604004843440606,
+          "ci_low": 168.45125325520834,
+          "ci_high": 193.95764567057293
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 28.90501021749999,
+          "sd": 0.9098290265014795,
+          "ci_low": 28.438895603210405,
+          "ci_high": 29.415619266852065
+        },
+        "generation_peak_vram_mib": {
+          "n": 12,
+          "mean": 5499.2548828125,
+          "sd": 0.0,
+          "ci_low": 5499.2548828125,
+          "ci_high": 5499.2548828125
+        }
+      },
+      "gpt26": {
+        "lpips": {
+          "n": 12,
+          "mean": 0.3297752620031436,
+          "sd": 0.13253157795050807,
+          "ci_low": 0.2570733571890742,
+          "ci_high": 0.4014595697168261
+        },
+        "ssim": {
+          "n": 12,
+          "mean": 0.46886091269004826,
+          "sd": 0.26959651821212544,
+          "ci_low": 0.32068425549305374,
+          "ci_high": 0.6095753697212669
+        },
+        "psnr": {
+          "n": 12,
+          "mean": 21.39564252690972,
+          "sd": 6.076543358532242,
+          "ci_low": 18.114174134215272,
+          "ci_high": 24.707041871873837
+        },
+        "mae": {
+          "n": 12,
+          "mean": 19.884520947840716,
+          "sd": 12.870892855659699,
+          "ci_low": 13.187704947268035,
+          "ci_high": 27.130284275174652
+        },
+        "eval_elapsed_s": {
+          "n": 12,
+          "mean": 0.03951799191667268,
+          "sd": 0.0053975189193099715,
+          "ci_low": 0.03666910275623488,
+          "ci_high": 0.04251852500835938
+        },
+        "eval_peak_vram_mib": {
+          "n": 12,
+          "mean": 180.4444580078125,
+          "sd": 23.604004843440606,
+          "ci_low": 168.45125325520834,
+          "ci_high": 193.95764567057293
+        },
+        "generation_elapsed_s": {
+          "n": 12,
+          "mean": 97.3902348416741,
+          "sd": 110.91833750170102,
+          "ci_low": 60.6650821252133,
+          "ci_high": 163.95856747605563
+        },
+        "generation_peak_vram_mib": {
+          "status": "not observed for every case; no imputation"
+        }
+      }
+    }
+  },
+  "coverage": {
+    "truth_cases": 12,
+    "truth_cells": 72,
+    "real_cases": 8,
+    "real_cells": 32,
+    "locked_truth_repairs": 36,
+    "locked_real_repairs": 16,
+    "independent_reference_images": 12,
+    "inference_reference_inputs": 0
+  },
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 2026,
+    "unit": "case",
+    "interval": "95% percentile, unweighted case means",
+    "standard_deviation": "sample (ddof=1)",
+    "paired_resamples": true
+  },
+  "statistical_tests": {
+    "primary_endpoint": "lpips",
+    "test": "paired two-sided exact sign enumeration; midranks, omit zero differences; all ties p=1",
+    "differences": "rounded to 12 decimals; positive gain favours method",
+    "adjustment": "Holm over 15 pairs per subset and metric; other endpoints exploratory",
+    "win_rate": "wins / n (ties retained in denominator)"
+  },
+  "interpretation": "These are case-level summaries, not population-level proof. Some cases share source materials across/within strata. B has only four pairs; its smallest attainable two-sided exact p is 0.125 without zeros.",
+  "real_protocol": "No independent real-scene reference. No LPIPS/PSNR rankings for field photographs.",
+  "spatial_metrics": "LPIPS and SSIM maps are computed on the full native canvas with surrounding context; only frozen mask centers contribute to the mean. PSNR and MAE use only masked RGB samples, no resizing.",
+  "timings": "eval_* measures the common single-T4 scorer. generation_* measures the original CPU blend, warm T4 diffusion, or provider request, not comparable hardware timing. Provider VRAM is unobservable.",
+  "sha256": {
+    "mega_real_8.csv": "da6dc2a34e8f103dcb968a2a65572e2d8b077a52e655e22dc7d7ea63169d094d",
+    "statistical_tests.csv": "22716f6684e3171d1a4b01a7c1945fb5b5b13fa60c05c6b5b7b452ba986e0f78",
+    "mega_metrics_12truth.csv": "ba856de67933af61bce99bd1eb055dfa182c47923b98a3742f62cc6caf829c59",
+    "figures/groupC_4_overview.png": "a3b52ecfdc7de709ce5d42a770a47b6c559cc2d55a8563a408c7372efbb2feef",
+    "figures/real8_full_overview.png": "fa09eeb8f6d99a5bc412462231c7e3803bfe73a5e394ee77409002ec795e4dd2",
+    "charts/chart_mega_lpips_ci.png": "5e067e18526c45ffae3a394128f2f49d78567aa19d1febc505e0a0cad2a98c97",
+    "charts/chart_winrate_heatmap.png": "4b018263aa2b54b2fee317cb7c71d2cdf3911236b26c0b8960d520d5481118cb"
+  },
+  "gpu_run": {
+    "status": "complete",
+    "stage": "full",
+    "device": "Tesla T4",
+    "device_index": 0,
+    "gpu_uuid": "4237bf69-cfcf-4a2d-df77-77d9967cd74e",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "manifest_sha256": "93853f5ce7683d733a4b26b2c7c4efda8d886305132dec3ade9debf405165791",
+    "fixture_manifest_sha256": "bc833e4d8d2254f97a0379ac5c3062e9af805479e80a3da75905a9987f4398c3",
+    "software": {
+      "torchvision": "0.26.0+cu130",
+      "lpips": "0.1.4",
+      "diffusers": "0.35.1"
+    },
+    "evaluation_protocol": "Full native image, spatial calibrated AlexNet v0.1, float32 RGB [-1,1]; SSIM reflected population Gaussian 11x11 sigma=1.5; PSNR/MAE [0,255]; reduce on frozen nonzero score_mask. eval_elapsed_s/peak_vram_mib are synchronized GPU scorer time / absolute allocated MiB, including resident LPIPS but excluding PNG I/O. Different from generator metrics.",
+    "generated": 21,
+    "lpips_model": {
+      "alexnet_sha256": "7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02",
+      "calibration_sha256": "df73285e35b22355a2df87cdb6b70b343713b667eddbda73e1977e0c860835c0",
+      "version": "0.1.4"
+    },
+    "rows": 72,
+    "csv_sha256": "ba856de67933af61bce99bd1eb055dfa182c47923b98a3742f62cc6caf829c59"
+  },
+  "lpips_win_tie_loss": {
+    "hard_8": {
+      "feather": {
+        "feather": [
+          0,
+          8,
+          0
+        ],
+        "poisson": [
+          7,
+          0,
+          1
+        ],
+        "optimal_seam": [
+          1,
+          0,
+          7
+        ],
+        "sd15": [
+          4,
+          0,
+          4
+        ],
+        "sdxl25": [
+          3,
+          0,
+          5
+        ],
+        "gpt26": [
+          0,
+          0,
+          8
+        ]
+      },
+      "poisson": {
+        "poisson": [
+          0,
+          8,
+          0
+        ],
+        "feather": [
+          1,
+          0,
+          7
+        ],
+        "optimal_seam": [
+          1,
+          0,
+          7
+        ],
+        "sd15": [
+          2,
+          0,
+          6
+        ],
+        "sdxl25": [
+          1,
+          0,
+          7
+        ],
+        "gpt26": [
+          0,
+          0,
+          8
+        ]
+      },
+      "optimal_seam": {
+        "optimal_seam": [
+          0,
+          8,
+          0
+        ],
+        "feather": [
+          7,
+          0,
+          1
+        ],
+        "poisson": [
+          7,
+          0,
+          1
+        ],
+        "sd15": [
+          6,
+          0,
+          2
+        ],
+        "sdxl25": [
+          3,
+          0,
+          5
+        ],
+        "gpt26": [
+          0,
+          0,
+          8
+        ]
+      },
+      "sd15": {
+        "sd15": [
+          0,
+          8,
+          0
+        ],
+        "feather": [
+          4,
+          0,
+          4
+        ],
+        "poisson": [
+          6,
+          0,
+          2
+        ],
+        "optimal_seam": [
+          2,
+          0,
+          6
+        ],
+        "sdxl25": [
+          3,
+          0,
+          5
+        ],
+        "gpt26": [
+          0,
+          0,
+          8
+        ]
+      },
+      "sdxl25": {
+        "sdxl25": [
+          0,
+          8,
+          0
+        ],
+        "feather": [
+          5,
+          0,
+          3
+        ],
+        "poisson": [
+          7,
+          0,
+          1
+        ],
+        "optimal_seam": [
+          5,
+          0,
+          3
+        ],
+        "sd15": [
+          5,
+          0,
+          3
+        ],
+        "gpt26": [
+          0,
+          0,
+          8
+        ]
+      },
+      "gpt26": {
+        "gpt26": [
+          0,
+          8,
+          0
+        ],
+        "feather": [
+          8,
+          0,
+          0
+        ],
+        "poisson": [
+          8,
+          0,
+          0
+        ],
+        "optimal_seam": [
+          8,
+          0,
+          0
+        ],
+        "sd15": [
+          8,
+          0,
+          0
+        ],
+        "sdxl25": [
+          8,
+          0,
+          0
+        ]
+      }
+    },
+    "lighting_4": {
+      "feather": {
+        "feather": [
+          0,
+          4,
+          0
+        ],
+        "poisson": [
+          3,
+          0,
+          1
+        ],
+        "optimal_seam": [
+          1,
+          0,
+          3
+        ],
+        "sd15": [
+          4,
+          0,
+          0
+        ],
+        "sdxl25": [
+          4,
+          0,
+          0
+        ],
+        "gpt26": [
+          2,
+          0,
+          2
+        ]
+      },
+      "poisson": {
+        "poisson": [
+          0,
+          4,
+          0
+        ],
+        "feather": [
+          1,
+          0,
+          3
+        ],
+        "optimal_seam": [
+          1,
+          0,
+          3
+        ],
+        "sd15": [
+          4,
+          0,
+          0
+        ],
+        "sdxl25": [
+          4,
+          0,
+          0
+        ],
+        "gpt26": [
+          2,
+          0,
+          2
+        ]
+      },
+      "optimal_seam": {
+        "optimal_seam": [
+          0,
+          4,
+          0
+        ],
+        "feather": [
+          3,
+          0,
+          1
+        ],
+        "poisson": [
+          3,
+          0,
+          1
+        ],
+        "sd15": [
+          4,
+          0,
+          0
+        ],
+        "sdxl25": [
+          4,
+          0,
+          0
+        ],
+        "gpt26": [
+          4,
+          0,
+          0
+        ]
+      },
+      "sd15": {
+        "sd15": [
+          0,
+          4,
+          0
+        ],
+        "feather": [
+          0,
+          0,
+          4
+        ],
+        "poisson": [
+          0,
+          0,
+          4
+        ],
+        "optimal_seam": [
+          0,
+          0,
+          4
+        ],
+        "sdxl25": [
+          0,
+          0,
+          4
+        ],
+        "gpt26": [
+          0,
+          0,
+          4
+        ]
+      },
+      "sdxl25": {
+        "sdxl25": [
+          0,
+          4,
+          0
+        ],
+        "feather": [
+          0,
+          0,
+          4
+        ],
+        "poisson": [
+          0,
+          0,
+          4
+        ],
+        "optimal_seam": [
+          0,
+          0,
+          4
+        ],
+        "sd15": [
+          4,
+          0,
+          0
+        ],
+        "gpt26": [
+          0,
+          0,
+          4
+        ]
+      },
+      "gpt26": {
+        "gpt26": [
+          0,
+          4,
+          0
+        ],
+        "feather": [
+          2,
+          0,
+          2
+        ],
+        "poisson": [
+          2,
+          0,
+          2
+        ],
+        "optimal_seam": [
+          0,
+          0,
+          4
+        ],
+        "sd15": [
+          4,
+          0,
+          0
+        ],
+        "sdxl25": [
+          4,
+          0,
+          0
+        ]
+      }
+    },
+    "all_12": {
+      "feather": {
+        "feather": [
+          0,
+          12,
+          0
+        ],
+        "poisson": [
+          10,
+          0,
+          2
+        ],
+        "optimal_seam": [
+          2,
+          0,
+          10
+        ],
+        "sd15": [
+          8,
+          0,
+          4
+        ],
+        "sdxl25": [
+          7,
+          0,
+          5
+        ],
+        "gpt26": [
+          2,
+          0,
+          10
+        ]
+      },
+      "poisson": {
+        "poisson": [
+          0,
+          12,
+          0
+        ],
+        "feather": [
+          2,
+          0,
+          10
+        ],
+        "optimal_seam": [
+          2,
+          0,
+          10
+        ],
+        "sd15": [
+          6,
+          0,
+          6
+        ],
+        "sdxl25": [
+          5,
+          0,
+          7
+        ],
+        "gpt26": [
+          2,
+          0,
+          10
+        ]
+      },
+      "optimal_seam": {
+        "optimal_seam": [
+          0,
+          12,
+          0
+        ],
+        "feather": [
+          10,
+          0,
+          2
+        ],
+        "poisson": [
+          10,
+          0,
+          2
+        ],
+        "sd15": [
+          10,
+          0,
+          2
+        ],
+        "sdxl25": [
+          7,
+          0,
+          5
+        ],
+        "gpt26": [
+          4,
+          0,
+          8
+        ]
+      },
+      "sd15": {
+        "sd15": [
+          0,
+          12,
+          0
+        ],
+        "feather": [
+          4,
+          0,
+          8
+        ],
+        "poisson": [
+          6,
+          0,
+          6
+        ],
+        "optimal_seam": [
+          2,
+          0,
+          10
+        ],
+        "sdxl25": [
+          3,
+          0,
+          9
+        ],
+        "gpt26": [
+          0,
+          0,
+          12
+        ]
+      },
+      "sdxl25": {
+        "sdxl25": [
+          0,
+          12,
+          0
+        ],
+        "feather": [
+          5,
+          0,
+          7
+        ],
+        "poisson": [
+          7,
+          0,
+          5
+        ],
+        "optimal_seam": [
+          5,
+          0,
+          7
+        ],
+        "sd15": [
+          9,
+          0,
+          3
+        ],
+        "gpt26": [
+          0,
+          0,
+          12
+        ]
+      },
+      "gpt26": {
+        "gpt26": [
+          0,
+          12,
+          0
+        ],
+        "feather": [
+          10,
+          0,
+          2
+        ],
+        "poisson": [
+          10,
+          0,
+          2
+        ],
+        "optimal_seam": [
+          8,
+          0,
+          4
+        ],
+        "sd15": [
+          12,
+          0,
+          0
+        ],
+        "sdxl25": [
+          12,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

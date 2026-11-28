@@ -192,15 +192,23 @@ def boundary_jump(photo, mask):
     return float(total / (3 * edges))
 
 
-def repair_seam(base, seam_hard, seam_soft=None, *, hint="", editor=None):
+def repair_seam(base, seam_hard, seam_soft=None, *, hint="", editor=None, precropped=False):
     """Return a BGR result and JSON-compatible diagnostics. Images never include truth data.
 
     Native hard mask: nonzero editable. Soft mask: uint8 [0,255] fixed blend weights,
     or an 8-pixel inward ramp when omitted. API alpha: 0 editable, 255 protected.
+    precropped=True means the caller has already frozen the complete native square.
+    It must not be centered/cropped a second time (e.g. real-scene benchmarks).
     """
     _photo(base)
     hard = _hard(seam_hard, base.shape[:2])
-    win = square_window(hard)
+    if precropped:
+        h, w = hard.shape
+        if w != h or not 0 < w <= 4096:
+            raise ValueError("Expected a complete native square for a precropped edit.")
+        win = Square(0, 0, w, w, h)
+    else:
+        win = square_window(hard)
     hcut = win.cut(hard)
     src = win.cut(base, reflect=True)
     valid = np.zeros_like(hcut)

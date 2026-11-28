@@ -1,0 +1,21 @@
+{
+  "unified_metrics_rows": 72,
+  "matched_legacy_images": 24,
+  "legacy_A_max_absolute_rescoring_deltas": {
+    "lpips": 0.0,
+    "ssim": 0.0,
+    "psnr": 0.0,
+    "mae": 0.0
+  },
+  "new_diffusion": {
+    "sdxl25": {
+      "count": 13,
+      "peak_allocated_mib": 5499.2548828125
+    },
+    "sd15": {
+      "count": 8,
+      "peak_allocated_mib": 2538.5439453125
+    }
+  },
+  "protected_changes_new_diffusion": 0
+}

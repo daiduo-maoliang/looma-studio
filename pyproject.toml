@@ -28,7 +28,7 @@ neural = ["torch>=2.2", "torchvision>=0.17"]
 gui = ["PySide6>=6.7", "requests>=2.32", "tomli>=2; python_version<'3.11'"]
 kaggle = ["kaggle>=2.2,<3"]
 dev = ["pytest>=8", "scikit-image>=0.24", "requests>=2.32"]
-experiment = ["scikit-image>=0.24", "lpips>=0.1.4"]
+experiment = ["scikit-image>=0.24", "lpips>=0.1.4", "scipy>=1.11", "matplotlib>=3.6"]
 
 [project.scripts]
 xiyuan-stitch = "xiyuan_mvp.cli:main"

@@ -1,0 +1,15 @@
+{
+  "dataset": {
+    "slug": "hunuunnn/xiyuan-order8-fixtures-20261128",
+    "is_private": true,
+    "version": 1,
+    "verified_members": 168
+  },
+  "kernel": {
+    "slug": "hunuunnn/xiyuan-order8-mega-20261128",
+    "is_private": true,
+    "version": 1,
+    "enable_gpu": true,
+    "submitted_cells_match": true
+  }
+}

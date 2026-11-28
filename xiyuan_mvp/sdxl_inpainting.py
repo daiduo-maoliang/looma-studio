@@ -205,7 +205,8 @@ class SquareDiffusionInpainter:
             photo = cv2.resize(photo, (SIZE, SIZE), interpolation=cv2.INTER_LANCZOS4)
         return photo, metrics
 
-    def repair(self, base, hard, soft=None, *, hint="", request_grid=None, progress=None, cancelled=None):
+    def repair(self, base, hard, soft=None, *, hint="", request_grid=None, progress=None, cancelled=None,
+               precropped=False):
         """Return native-grid BGR + diagnostics. An archived model grid must match the source."""
         metrics = {}
         def edit(image, alpha, _cloud_prompt):
@@ -229,7 +230,10 @@ class SquareDiffusionInpainter:
             metrics.update(generation)
             return photo
 
-        final, diag = repair_seam(base, hard, soft, editor=edit)
+        # A supplied native square is already the frozen framing (real benchmarks).
+        # Keep the legacy call form when not requested.
+        window_opts = {"precropped": True} if precropped else {}
+        final, diag = repair_seam(base, hard, soft, editor=edit, **window_opts)
         diag["square_edit_seconds"] = diag.pop("api_elapsed_s")
         diag["request_size"] = diag.pop("api_size")
         keys = ("family", "model_id", "revision", "variant", "seed", "steps", "strength", "guidance_scale",
