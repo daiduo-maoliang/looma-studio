@@ -18,6 +18,7 @@ SOURCE_FILES = (
     "xiyuan_mvp/refinement.py", "xiyuan_mvp/loftr.py",
     "xiyuan_mvp/neural_alignment.py", "xiyuan_mvp/structural_repair.py", "xiyuan_mvp/tiled_inpainting.py",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
+    "xiyuan_mvp/__main__.py", "xiyuan_mvp/pano_quality_audit.py", "xiyuan_mvp/pano_quality_report.py",
     "scripts/generate_demo_pair.py", "scripts/kaggle_smoke.py",
 )
 

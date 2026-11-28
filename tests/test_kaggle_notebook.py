@@ -40,6 +40,15 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         "assert r.metrics['inliers'] >= 8; print('STANDALONE_OK')"
     )
     result = subprocess.run([sys.executable, '-I', '-c', code, str(tmp_path)],
-                            cwd=tmp_path, capture_output=True, text=True, timeout=30)
+                            cwd=tmp_path, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr
-    assert 'STANDALONE_OK' in result.stdout
+    assert b'STANDALONE_OK' in result.stdout
+
+    # -I prevents the working copy or its PYTHONPATH from hiding missing packaged modules.
+    command = ("import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+               "runpy.run_module('xiyuan_mvp', run_name='__main__', alter_sys=True)")
+    result = subprocess.run([sys.executable, '-I', '-c', command, str(tmp_path),
+                             'audit', 'data/demo_a.png', '--output-dir', 'audit-results'],
+                            cwd=tmp_path, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / 'audit-results' / 'quality_certificate.html').is_file()

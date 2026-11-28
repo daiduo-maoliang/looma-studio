@@ -187,3 +187,12 @@ blind_eval_results*.json
 !/outputs/order11-v2-release/SHA256SUMS.txt
 !/outputs/order11-v2-release/studio-self-check.png
 !/outputs/order11-v2-release/pytest.log
+
+# Order 25: publish only portable, measured audit evidence.
+!/outputs/order25-quality-audit-20261128/
+/outputs/order25-quality-audit-20261128/*
+!/outputs/order25-quality-audit-20261128/quality_audit_showcase.png
+!/outputs/order25-quality-audit-20261128/sample_quality_certificate.html
+!/outputs/order25-quality-audit-20261128/quality_audit_report.json
+!/outputs/order25-quality-audit-20261128/quality_audit_metrics.csv
+!/outputs/order25-quality-audit-20261128/pytest.log
