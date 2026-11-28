@@ -1,0 +1,763 @@
+{
+  "source_root": "xiyuan_mvp",
+  "file_sha256": {
+    "xiyuan_mvp/__init__.py": "8535b4ec2488ebdeaf0e4d9a33649a98ab637d8204467a811d9a837d67b8788f",
+    "xiyuan_mvp/acceptance.py": "bce32df34f9a9773703e4f3287cd43263ec37a7a1fdff4d9bf4e2d4ad0ca8efe",
+    "xiyuan_mvp/ai_guard.py": "1b494835df5e081582a5a0f7df3107984cf6c7e9f06fb767a9a58355c984a370",
+    "xiyuan_mvp/apap_registration.py": "2b9b1e450712398dc5b07b10af69e2adcde94d699d867b530f146934db0492cf",
+    "xiyuan_mvp/benchmark.py": "fb21a1b4bb6e58e5ef25234fb28f0c9e8aa45c4df0c4d1f49972a6349c725e95",
+    "xiyuan_mvp/blending.py": "ca52301578c77dca715fa87c9ea02130c699ee45f8c7ce4d64765f47ceeb1e6a",
+    "xiyuan_mvp/clear_fusion.py": "a3d0de659c4a6085fc6fe04264e34c0950319e3539da6df22bf5d7b6a7470671",
+    "xiyuan_mvp/cli.py": "379d39a49ffee9f9294f39f6e623358da0af1fb94c64f60bf7325dffc76b95bb",
+    "xiyuan_mvp/cloud_seam_repair.py": "571463c412454ad9dddb8bb461db87b7dd73c8b0fd9a082489c6ead1c5e91291",
+    "xiyuan_mvp/config.py": "53e78910dc39bcbff940fa9c57b2c2252ce44153478a09f7b5a3b748f27e92a5",
+    "xiyuan_mvp/dataset.py": "631d38d9ab6fc855f2abd5c5982308763ec449300951bc88066ffc5533f19b2b",
+    "xiyuan_mvp/doctor.py": "fc445a9f1039c151dc7248f5704f75251b746b9c401f1a10c69c9111587d907a",
+    "xiyuan_mvp/errors.py": "33156ddfe822e96d6ff6eef8f8988fca449d5399859efbf445f27294e829a724",
+    "xiyuan_mvp/gpu_job.py": "d1c6e9ffca68037f27f245597da67037ee88b0b9e7b290b80bc7ad528e091d0a",
+    "xiyuan_mvp/image_io.py": "c3cfa12e868e6960d39188804ad05d82be3005714d43e7a092294b9d06965d2c",
+    "xiyuan_mvp/inpainting.py": "ba7838075118fa6ca0fb4bd53b534ca33ac59ff91d1925a46dfe324afc82202f",
+    "xiyuan_mvp/loftr.py": "82fc90a2174b7485e8d293a0c6916a7b3eec66e94874ca774b51af600ff8a01d",
+    "xiyuan_mvp/model_setup.py": "cb3fd65aa4688a15c6e98ce1f45c5ef657b39d855b906b95014869a1e37e6341",
+    "xiyuan_mvp/multiband.py": "ffcf9d479eee969f60beccf1223d0e2e160dd65483a2cd9e82df0dccfd015c6c",
+    "xiyuan_mvp/neural_alignment.py": "3227078d63991c3e60a6521411936a4628edcba5fe1ad6552a34d3880fc9a6ea",
+    "xiyuan_mvp/optimal_seam.py": "9571c275472e2be780749e3da8abd23cead2698a700e8e7e0c3b7673c1e63be3",
+    "xiyuan_mvp/pipeline.py": "3148aa1e6a0a48672e4f73c914b19cc0215d3ea3f099b492a314b3c93027e9c3",
+    "xiyuan_mvp/refinement.py": "29fd95e543202089e7358a29bde9f04931165acfc62f068020bab7ebb8aeadd1",
+    "xiyuan_mvp/registration.py": "240293a1686805d50dcabc4813d5afe62f3f66dd924f16f74219951a4f762605",
+    "xiyuan_mvp/run_io.py": "89d06c0fb6b191f105c005253021c30212796961da39010b5e357f850363d2e2",
+    "xiyuan_mvp/sdxl_inpainting.py": "ddd10da711abaed69fa91134ab79b950b9f7ee2730536ca79c972edecb01ed9d",
+    "xiyuan_mvp/seam_attachment.py": "f9910d0d3bbf965089e49d513aa988171a853fb84f3b0828252b3ca778e38faa",
+    "xiyuan_mvp/seam_flatfield.py": "86dc4b40bdb954fc17ea4c3257f4336a2210a3752a8d6b9f661676d3980a9f42",
+    "xiyuan_mvp/seam_mask.py": "ded3d158d6a5afb281980f02879d830575fa397335010b1714fa7bbefc2012df",
+    "xiyuan_mvp/structural_repair.py": "92c1dbf94a58c011fdfd23ecb8edc02d93e41951e1042dc731856ebc939118c9",
+    "xiyuan_mvp/tiled_inpainting.py": "06699066d1852ab0776639b49d9d470641041f5620a23e30fc1082d0a6a1c0fc",
+    "xiyuan_mvp/types.py": "e5a1e8aeb707f7c5b0d2155919a56e74b7124ec8734913207149b6337d97d2b1",
+    "xiyuan_mvp/gui.py": "80880ffe7efb319d4e7e6e27ec2a7820b72dce0ca9fc1178c69efe39312132aa"
+  },
+  "source_nonblank_lines": 5611,
+  "selected_source_lines": 3000,
+  "order": "relative path ascending, desktop entry point gui.py last",
+  "pages": [
+    {
+      "page": 1,
+      "first": [
+        "xiyuan_mvp/__init__.py",
+        1
+      ],
+      "last": [
+        "xiyuan_mvp/acceptance.py",
+        44
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 2,
+      "first": [
+        "xiyuan_mvp/acceptance.py",
+        45
+      ],
+      "last": [
+        "xiyuan_mvp/acceptance.py",
+        94
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 3,
+      "first": [
+        "xiyuan_mvp/acceptance.py",
+        95
+      ],
+      "last": [
+        "xiyuan_mvp/ai_guard.py",
+        22
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 4,
+      "first": [
+        "xiyuan_mvp/ai_guard.py",
+        23
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        16
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 5,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        19
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        79
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 6,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        80
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        134
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 7,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        135
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        188
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 8,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        189
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        241
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 9,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        242
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        291
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 10,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        292
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        344
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 11,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        345
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        398
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 12,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        399
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        451
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 13,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        452
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        503
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 14,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        504
+      ],
+      "last": [
+        "xiyuan_mvp/apap_registration.py",
+        553
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 15,
+      "first": [
+        "xiyuan_mvp/apap_registration.py",
+        554
+      ],
+      "last": [
+        "xiyuan_mvp/benchmark.py",
+        53
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 16,
+      "first": [
+        "xiyuan_mvp/benchmark.py",
+        54
+      ],
+      "last": [
+        "xiyuan_mvp/benchmark.py",
+        109
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 17,
+      "first": [
+        "xiyuan_mvp/benchmark.py",
+        110
+      ],
+      "last": [
+        "xiyuan_mvp/benchmark.py",
+        159
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 18,
+      "first": [
+        "xiyuan_mvp/benchmark.py",
+        160
+      ],
+      "last": [
+        "xiyuan_mvp/benchmark.py",
+        211
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 19,
+      "first": [
+        "xiyuan_mvp/benchmark.py",
+        212
+      ],
+      "last": [
+        "xiyuan_mvp/blending.py",
+        45
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 20,
+      "first": [
+        "xiyuan_mvp/blending.py",
+        46
+      ],
+      "last": [
+        "xiyuan_mvp/clear_fusion.py",
+        9
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 21,
+      "first": [
+        "xiyuan_mvp/clear_fusion.py",
+        10
+      ],
+      "last": [
+        "xiyuan_mvp/clear_fusion.py",
+        63
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 22,
+      "first": [
+        "xiyuan_mvp/clear_fusion.py",
+        66
+      ],
+      "last": [
+        "xiyuan_mvp/clear_fusion.py",
+        125
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 23,
+      "first": [
+        "xiyuan_mvp/clear_fusion.py",
+        126
+      ],
+      "last": [
+        "xiyuan_mvp/clear_fusion.py",
+        180
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 24,
+      "first": [
+        "xiyuan_mvp/clear_fusion.py",
+        181
+      ],
+      "last": [
+        "xiyuan_mvp/clear_fusion.py",
+        232
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 25,
+      "first": [
+        "xiyuan_mvp/clear_fusion.py",
+        233
+      ],
+      "last": [
+        "xiyuan_mvp/cli.py",
+        20
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 26,
+      "first": [
+        "xiyuan_mvp/cli.py",
+        21
+      ],
+      "last": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        24
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 27,
+      "first": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        25
+      ],
+      "last": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        83
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 28,
+      "first": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        84
+      ],
+      "last": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        142
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 29,
+      "first": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        143
+      ],
+      "last": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        200
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 30,
+      "first": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        201
+      ],
+      "last": [
+        "xiyuan_mvp/cloud_seam_repair.py",
+        250
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 31,
+      "first": [
+        "xiyuan_mvp/structural_repair.py",
+        37
+      ],
+      "last": [
+        "xiyuan_mvp/structural_repair.py",
+        88
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 32,
+      "first": [
+        "xiyuan_mvp/structural_repair.py",
+        89
+      ],
+      "last": [
+        "xiyuan_mvp/structural_repair.py",
+        140
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 33,
+      "first": [
+        "xiyuan_mvp/structural_repair.py",
+        141
+      ],
+      "last": [
+        "xiyuan_mvp/tiled_inpainting.py",
+        42
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 34,
+      "first": [
+        "xiyuan_mvp/tiled_inpainting.py",
+        43
+      ],
+      "last": [
+        "xiyuan_mvp/tiled_inpainting.py",
+        95
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 35,
+      "first": [
+        "xiyuan_mvp/tiled_inpainting.py",
+        96
+      ],
+      "last": [
+        "xiyuan_mvp/types.py",
+        26
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 36,
+      "first": [
+        "xiyuan_mvp/types.py",
+        29
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        37
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 37,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        38
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        94
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 38,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        95
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        152
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 39,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        153
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        210
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 40,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        211
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        266
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 41,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        267
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        324
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 42,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        325
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        375
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 43,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        376
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        428
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 44,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        429
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        478
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 45,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        479
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        528
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 46,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        529
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        578
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 47,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        579
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        628
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 48,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        629
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        678
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 49,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        679
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        729
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 50,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        730
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        779
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 51,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        780
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        831
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 52,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        832
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        884
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 53,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        885
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        941
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 54,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        942
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        993
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 55,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        994
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1048
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 56,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        1049
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1102
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 57,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        1103
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1152
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 58,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        1153
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1207
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 59,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        1208
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1260
+      ],
+      "source_lines": 50
+    },
+    {
+      "page": 60,
+      "first": [
+        "xiyuan_mvp/gui.py",
+        1261
+      ],
+      "last": [
+        "xiyuan_mvp/gui.py",
+        1315
+      ],
+      "source_lines": 50
+    }
+  ]
+}

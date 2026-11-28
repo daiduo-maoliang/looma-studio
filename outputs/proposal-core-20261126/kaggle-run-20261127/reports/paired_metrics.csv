@@ -1,0 +1,13 @@
+﻿case,method,seam_mask_mae,seam_box_ssim,infer_s,peak_vram_mb
+brick,Traditional Feather,1.659,0.9179,,
+brick,Traditional Poisson,8.468,0.6396,,
+brick,Clear Fusion (0.5.1 Base),0.237,0.9858,,
+brick,SD1.5+Canny (20 steps),2.83,0.9809,6.14,3975.0
+brick,SD1.5+Canny+LCM (20 steps),2.949,0.9807,2.17,4119.0
+brick,SD1.5+Canny+LCM (8 steps),2.912,0.9811,1.21,4119.0
+wood,Traditional Feather,0.833,0.9779,,
+wood,Traditional Poisson,2.982,0.8623,,
+wood,Clear Fusion (0.5.1 Base),0.02,0.9999,,
+wood,SD1.5+Canny (20 steps),1.008,0.9968,2.09,3975.0
+wood,SD1.5+Canny+LCM (20 steps),1.01,0.9965,2.13,4119.0
+wood,SD1.5+Canny+LCM (8 steps),0.965,0.9969,1.17,4119.0

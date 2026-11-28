@@ -1,0 +1,95 @@
+{
+  "office_sha256": {
+    "01-结题研究报告/复旦曦源结题研究报告-v1.0.docx": "fec30c12dbe8db0313af2c770a077009ca7fc62c49132efe1255bc4ae4945984",
+    "02-结题答辩材料/复旦曦源结题答辩-v1.0.pptx": "97c9c7ec5ae3b76b0f3b8e8485ffa85b6a8825821540afe2415e68840bc3b52a",
+    "03-财务日志/FDUROP财务日志模板.xlsx": "d6c71abd7a77259618a97ee9a354c3082b2fbb2a6710b7983e14ea771e6660e3",
+    "04-软件著作权材料/曦源图像无缝拼接系统V1.0-源程序鉴别材料.docx": "b6e4b0e35e92024cee2479fdbaef4b3f0e6e4b5bad722f348c0cb9e2e64f1d5c",
+    "04-软件著作权材料/曦源图像无缝拼接系统V1.0-用户操作说明书.docx": "05bc9b6d2c72be15c54eb9db4efd88183b275b03c7dfe6fe13a7f745162fc7f2"
+  },
+  "report": {
+    "chapters": 6,
+    "pictures": 14,
+    "tables": 8,
+    "charts_300_dpi": 5
+  },
+  "defense": {
+    "slides": 16,
+    "pictures": 19,
+    "seconds": 480,
+    "questions": 25
+  },
+  "finance": [
+    "预算与决算汇总",
+    "逐笔支出明细日志"
+  ],
+  "source": {
+    "sections": 60,
+    "nonblank_original_lines": 3000
+  },
+  "manual_screenshots": 6,
+  "native_word": [
+    {
+      "file": "复旦曦源结题研究报告-v1.0.docx",
+      "physical_pages": 15,
+      "word_count": 6629,
+      "inline_images": 14,
+      "tables": 8
+    },
+    {
+      "file": "曦源图像无缝拼接系统V1.0-用户操作说明书.docx",
+      "physical_pages": 6,
+      "word_count": 2106,
+      "inline_images": 6,
+      "tables": 0
+    },
+    {
+      "file": "曦源图像无缝拼接系统V1.0-源程序鉴别材料.docx",
+      "physical_pages": 60,
+      "word_count": 15189,
+      "inline_images": 0,
+      "tables": 0
+    }
+  ],
+  "native_powerpoint": {
+    "deck_sha256": "97c9c7ec5ae3b76b0f3b8e8485ffa85b6a8825821540afe2415e68840bc3b52a",
+    "slides": 16,
+    "pictures": 19,
+    "native_tables": 1,
+    "notes": 16,
+    "speaker_seconds": 480,
+    "questions": 25,
+    "engine": "Microsoft PowerPoint",
+    "rendered_pngs": 16,
+    "render_resolution": [
+      1280,
+      720
+    ],
+    "out_of_bounds_text": [],
+    "blind_state": "未回填，留空非零票",
+    "image_sources": "原始归档 300 DPI 图、同坐标实拍切片与离屏 Qt 截图"
+  },
+  "native_excel": {
+    "engine": "Microsoft Excel",
+    "open_read_only": true,
+    "initial_budget": 7500,
+    "last_row_recalculation": "passed",
+    "sheets": [
+      "预算与决算汇总",
+      "逐笔支出明细日志"
+    ]
+  },
+  "source_original_pdf_lines_checked": 3000,
+  "tests": {
+    "command": "$env:QT_QPA_PLATFORM='offscreen'; .venv\\Scripts\\python.exe -m pytest -q",
+    "baseline_passed": 204,
+    "current_passed": 209,
+    "order6_passed": 5,
+    "stdout": "pytest.log"
+  },
+  "blind_eval": {
+    "official_results_present": false,
+    "scope": "Synthetic ballots used ONLY in isolated tests: valid mixed votes, snapshot replacement, invalid/incomplete/duplicate ballot rejection and rollback on a file lock."
+  },
+  "native_8gb": "已备妥盲评工具与一键验收脚本，待最终补测回填",
+  "clean_input_rebuild": "Report and defense rebuilt using only non-ignored Git-visible sources in an isolated directory."
+}

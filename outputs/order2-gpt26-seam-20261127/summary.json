@@ -1,0 +1,1484 @@
+{
+  "api_attempts_total": 19,
+  "api_returned": 9,
+  "attempts": [
+    {
+      "attempt": 1,
+      "case_id": "brick_wall_003",
+      "request_sha256": "3c5fb44cae8dbfcac9b84f54a8e36be16abb3a4ff86d4ad1c8b993112dbff0c8",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:27:04.303317+00:00",
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 194.65466810000362
+    },
+    {
+      "attempt": 2,
+      "case_id": "brick_wall_003",
+      "request_sha256": "3c5fb44cae8dbfcac9b84f54a8e36be16abb3a4ff86d4ad1c8b993112dbff0c8",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:31:50.064857+00:00",
+      "network_error": "SSLError",
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 5.1734260999946855
+    },
+    {
+      "attempt": 3,
+      "case_id": "brick_wall_003",
+      "request_sha256": "3c5fb44cae8dbfcac9b84f54a8e36be16abb3a4ff86d4ad1c8b993112dbff0c8",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:32:23.917667+00:00",
+      "api_elapsed_s": 447.4052112000063,
+      "editable_api_pixels": 60024,
+      "return_sha256": "c8ac53ac289a02cb7b63b8734357958c0f1f250eb7623414c6986ee34620848f"
+    },
+    {
+      "attempt": 4,
+      "case_id": "fine_grained_wood",
+      "request_sha256": "e6fa61c773e9fde220598ff2366c79405957a91a86243fac8e7ea790c331830d",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:40:10.304700+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 74.93203720002202,
+      "editable_api_pixels": 59600,
+      "return_sha256": "4423d43600808b6f91727a8044592f7649cc6ea76a7e572c8acb15160f703c25"
+    },
+    {
+      "attempt": 5,
+      "case_id": "brick_wall_005",
+      "request_sha256": "c81a9c4d691edc8caa964be97592c48c01f53cd8b3648bb1204645f495ca7129",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:40:10.312121+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 54.104991400032304,
+      "editable_api_pixels": 61361,
+      "return_sha256": "7918c59f9956d7d43ccaeda47e650873b40ccf9f1503cb720045ca8584516600"
+    },
+    {
+      "attempt": 6,
+      "case_id": "dark_wooden_planks",
+      "request_sha256": "238ec07a4feb58e7c2958e0f8e155dcd93873dbaf90e300eee53a6a0238ebcad",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:40:10.314410+00:00",
+      "network_error": "ChunkedEncodingError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 171.90549330000067
+    },
+    {
+      "attempt": 7,
+      "case_id": "rew-anap-intersection-88514d1e",
+      "request_sha256": "e5835386951ecb60c62dc6b16145c2debe9852984b5d18f8a81958044647efa4",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:41:05.387071+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 83.40807299996959,
+      "editable_api_pixels": 150032,
+      "return_sha256": "5aa9c0eaee188e88422fedbcf14fc7c1331f6b74d319772c44694f7dddf2482f"
+    },
+    {
+      "attempt": 8,
+      "case_id": "ges-ges-18-railstation-1-3afa9293",
+      "request_sha256": "eb20aa9e6e7aee1b17d68a4cd3618138c4e736a7702c220ce0c74658f72144a3",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:41:26.071587+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 59.29804930003593,
+      "editable_api_pixels": 89448,
+      "return_sha256": "d0f4af589497ab09f15bf544203b40fc63d07653c7879a57c85d7c0af7f2e8fa"
+    },
+    {
+      "attempt": 9,
+      "case_id": "ges-apap-01-garden-b6f9916a",
+      "request_sha256": "27eac474fbb3c1860da0daab777fe5bcd3e340a6d8e79fb3c417ee40ab8749c2",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:42:28.473243+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 72.73910690000048,
+      "editable_api_pixels": 82996,
+      "return_sha256": "db3bdf30d76f45b4210ba4af4d34ac660d48b5f4978e679938d9003649ca5da4"
+    },
+    {
+      "attempt": 10,
+      "case_id": "rew-rew-wall-de776f7d",
+      "request_sha256": "40d4169edfaac40f60d52323bfe82f01c3803e9efb4c33ef4652b4cbd76298dd",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:42:29.485001+00:00",
+      "network_error": "SSLError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 67.41788560000714
+    },
+    {
+      "attempt": 11,
+      "case_id": "rew-apap-railtracks-76259972",
+      "request_sha256": "87f863f5ca973d2d0c72bc24df452cdc60d0d72c29afaab6c1bd766e5f52ea59",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:43:02.382978+00:00",
+      "network_error": "SSLError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 64.76401230000192
+    },
+    {
+      "attempt": 12,
+      "case_id": "dark_wooden_planks",
+      "request_sha256": "238ec07a4feb58e7c2958e0f8e155dcd93873dbaf90e300eee53a6a0238ebcad",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:43:17.697669+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 96.97164770000381,
+      "editable_api_pixels": 59496,
+      "return_sha256": "63d0c9aef1f3e7d8b9c61fc668117658fdf791ec70275b8c297db51c05085624"
+    },
+    {
+      "attempt": 13,
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "request_sha256": "97c5ff70b8c742d478752d99c9b2fffe97b6c23d873bf2c532a7e33b3c660912",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:43:55.210368+00:00",
+      "network_error": "SSLError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 70.34946469997521
+    },
+    {
+      "attempt": 14,
+      "case_id": "rew-rew-wall-de776f7d",
+      "request_sha256": "40d4169edfaac40f60d52323bfe82f01c3803e9efb4c33ef4652b4cbd76298dd",
+      "status": "returned",
+      "started_utc": "2026-11-27T15:43:55.248857+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 78.483227299992,
+      "editable_api_pixels": 88956,
+      "return_sha256": "611368e29d88ce118d27b4c4452e1e1330f4e3b2e9111fb16339fb480737ed67"
+    },
+    {
+      "attempt": 15,
+      "case_id": "rew-apap-railtracks-76259972",
+      "request_sha256": "87f863f5ca973d2d0c72bc24df452cdc60d0d72c29afaab6c1bd766e5f52ea59",
+      "status": "failed",
+      "started_utc": "2026-11-27T15:44:59.657098+00:00",
+      "network_error": "ChunkedEncodingError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 377.1839660999831
+    },
+    {
+      "attempt": 16,
+      "case_id": "rew-apap-railtracks-76259972",
+      "request_sha256": "87f863f5ca973d2d0c72bc24df452cdc60d0d72c29afaab6c1bd766e5f52ea59",
+      "status": "failed",
+      "started_utc": "2026-11-27T16:20:32.594255+00:00",
+      "network_error": "ConnectionError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 34.61723920004442
+    },
+    {
+      "attempt": 17,
+      "case_id": "rew-apap-railtracks-76259972",
+      "request_sha256": "87f863f5ca973d2d0c72bc24df452cdc60d0d72c29afaab6c1bd766e5f52ea59",
+      "status": "failed",
+      "started_utc": "2026-11-27T16:21:07.484419+00:00",
+      "network_error": "SSLError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 62.10456329997396
+    },
+    {
+      "attempt": 18,
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "request_sha256": "97c5ff70b8c742d478752d99c9b2fffe97b6c23d873bf2c532a7e33b3c660912",
+      "status": "failed",
+      "started_utc": "2026-11-27T16:20:32.526846+00:00",
+      "network_error": "ConnectionError",
+      "preflight_failed": false,
+      "error_type": "RuntimeError",
+      "http_status": null,
+      "api_elapsed_s": 106.36652610002784
+    },
+    {
+      "attempt": 19,
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "request_sha256": "97c5ff70b8c742d478752d99c9b2fffe97b6c23d873bf2c532a7e33b3c660912",
+      "status": "returned",
+      "started_utc": "2026-11-27T16:22:19.004659+00:00",
+      "http_status": 200,
+      "requested_model": "gpt-image-2.6-sunburst",
+      "response_model_matches": true,
+      "api_elapsed_s": 62.96662490000017,
+      "editable_api_pixels": 88431,
+      "return_sha256": "d61dd8cef20b66415efacb933e46206d58c45a4c489186cf0f86ef39fbc5476a"
+    }
+  ],
+  "method_means_A": {
+    "feather": {
+      "ssim": 0.4845902362958917,
+      "mae": 18.297452588474833
+    },
+    "poisson": {
+      "ssim": 0.4700380427269036,
+      "mae": 20.74502046288698
+    },
+    "optimal_seam": {
+      "ssim": 0.4738363694990392,
+      "mae": 19.23367216631145
+    },
+    "gpt26": {
+      "ssim": 0.45179622470050645,
+      "mae": 16.291661711426798
+    }
+  },
+  "real_no_reference": true,
+  "definitions": {
+    "elapsed_s": "GPT single successful project_edit wall time, including connection preflight and decode; baseline native compute where available. Failed attempt times are separate.",
+    "boundary_jump_dn": "mean absolute per-channel 4-neighbor jump crossing the native hard mask; a color continuity diagnostic, not a geometry or semantic score",
+    "method_means_A": "unweighted average of per-case masked scores; full-frame SSIM map sampled at frozen score mask centers",
+    "api_attempts_total": "reserved edit attempts, including transport failures; billing for disconnected requests cannot be inferred",
+    "real_baselines": "Order 1 archived gradient residuals are whole-overlap, not local ROI scores; real scenes have no truth MAE/SSIM"
+  },
+  "cases": [
+    {
+      "case_id": "brick_wall_003",
+      "group": "A",
+      "title": "brick_wall_003",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        832,
+        576
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 3,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 33782,
+      "request_sha256": "3c5fb44cae8dbfcac9b84f54a8e36be16abb3a4ff86d4ad1c8b993112dbff0c8",
+      "input_sha256": {
+        "base": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+        "hard": "78385731655c09722c350c6e509880eebe59cc29af1e4d547538c4ad7b42a787",
+        "soft": "ac266e0a51d0eb644567d6369db35e7f2b6254a70d5c5f2fe5627adc7ff4e17c"
+      },
+      "repair_sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            29,
+            -96,
+            797,
+            672
+          ],
+          "side": 768,
+          "valid_xyxy": [
+            29,
+            0,
+            797,
+            576
+          ],
+          "pad_ltrb": [
+            0,
+            96,
+            0,
+            96
+          ]
+        },
+        "api_elapsed_s": 447.4052112000063,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 28239,
+          "radius_px": 24,
+          "gain": [
+            1.0195286765599327,
+            1.0293339947421494,
+            1.056515361590034
+          ],
+          "mean_delta_lab": [
+            -3.683934538808252,
+            -0.9288085626261555,
+            -2.747269401359823
+          ],
+          "local_envelope_pixels": 1226
+        },
+        "geometry": {
+          "applied": true,
+          "anchors": 108,
+          "ncc_anchors": 108,
+          "displacement_p95_px": 14.864133834838867,
+          "jacobian_p01": 0.5169049501419067,
+          "gradient_before": 31.96683120727539,
+          "gradient_after_proposed": 27.008323669433594
+        },
+        "sharpness": {
+          "sigma_px": 0.55,
+          "aligned_edge_samples": 3160,
+          "ratio_base": 2.1153762340545654,
+          "ratio_raw": 2.4193334579467773,
+          "flank_bands": {
+            "fine_median_gain": 1.0,
+            "middle_median_gain": 0.9306601285934448
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 32965,
+        "boundary_before": 4.050932929904185,
+        "boundary_after": 3.961674230963187,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "mae": 27.24862352732224,
+          "ssim": 0.22725285376220988,
+          "elapsed_s": 0.02155609999317676
+        },
+        "poisson": {
+          "mae": 31.850117419533085,
+          "ssim": 0.21536771229561313,
+          "elapsed_s": 0.036885500012431294
+        },
+        "optimal_seam": {
+          "mae": 28.257721074339393,
+          "ssim": 0.22001419632264294,
+          "elapsed_s": 0.34505689999787137
+        },
+        "gpt26": {
+          "mae": 23.30257730941527,
+          "ssim": 0.2362851728165997,
+          "elapsed_s": 447.4052112000063
+        }
+      },
+      "visual_review": {
+        "baseline": "Feather shows doubled mortar and smeared brick face; Poisson paints shifted, soft mortar bevels. Optimal retains a hard step in horizontal courses. Reference courses are nearly straight.",
+        "changed_protected_pixels": 0,
+        "mean_delta_Lab_vs_truth_in_hard_mask": [
+          -0.4860000014305115,
+          0.01899999938905239,
+          -0.03099999949336052
+        ],
+        "delivered_file_sha256": "50b12d8bfd72898a01fb55b6661d0686773ca3b283900214c14014de5c03a6e2",
+        "gpt_visual_result": "No blue/green block or visible mask inversion. Mortar courses now visibly join the two displaced flanks, rather than ending at a vertical cut. They still zigzag where the outer ends are protected; the straight reference geometry is not recovered."
+      }
+    },
+    {
+      "case_id": "brick_wall_005",
+      "group": "A",
+      "title": "brick_wall_005",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        832,
+        576
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 5,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 34528,
+      "request_sha256": "c81a9c4d691edc8caa964be97592c48c01f53cd8b3648bb1204645f495ca7129",
+      "input_sha256": {
+        "base": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+        "hard": "91c321db6cd4dc8112604141d130e3e4aa499e14da6b25f057b0a313f0d82c0c",
+        "soft": "c62404783cb4604ce2124fb09f52f0902d4a82919d59c3254c8064a9e1b7ff8e"
+      },
+      "repair_sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            33,
+            -96,
+            801,
+            672
+          ],
+          "side": 768,
+          "valid_xyxy": [
+            33,
+            0,
+            801,
+            576
+          ],
+          "pad_ltrb": [
+            0,
+            96,
+            0,
+            96
+          ]
+        },
+        "api_elapsed_s": 54.104991400032304,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 28665,
+          "radius_px": 24,
+          "gain": [
+            1.0450575314881916,
+            0.8999028563971988,
+            0.9359966823532281
+          ],
+          "mean_delta_lab": [
+            4.84676992541808,
+            -3.4210148482469904,
+            -4.363731903017619
+          ],
+          "local_envelope_pixels": 1614
+        },
+        "geometry": {
+          "applied": true,
+          "anchors": 128,
+          "ncc_anchors": 128,
+          "displacement_p95_px": 15.280425071716309,
+          "jacobian_p01": 0.37989747524261475,
+          "gradient_before": 30.017040252685547,
+          "gradient_after_proposed": 27.382061004638672
+        },
+        "sharpness": {
+          "sigma_px": 0.8,
+          "aligned_edge_samples": 3366,
+          "ratio_base": 1.9760745763778687,
+          "ratio_raw": 2.6303725242614746,
+          "flank_bands": {
+            "flank_span": 99.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 33665,
+        "boundary_before": 3.992526158445441,
+        "boundary_after": 3.9601395117090186,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "mae": 30.03615423231387,
+          "ssim": 0.27208802682431193,
+          "elapsed_s": 0.022654599975794554
+        },
+        "poisson": {
+          "mae": 30.63332174853259,
+          "ssim": 0.2674167897712543,
+          "elapsed_s": 0.03661380003904924
+        },
+        "optimal_seam": {
+          "mae": 31.701430722891565,
+          "ssim": 0.25607517407139646,
+          "elapsed_s": 0.07362679997459054
+        },
+        "gpt26": {
+          "mae": 26.428106657398825,
+          "ssim": 0.26985081156842045,
+          "elapsed_s": 54.104991400032304
+        }
+      },
+      "visual_review": {
+        "baseline": "Feather ghosts two displaced mortar lines. Poisson smears the beige boundary into the dark brick face. Optimal replaces ghosting with interrupted mortar segments; clean reference has a single mortar course.",
+        "changed_protected_pixels": 0,
+        "mean_delta_Lab_vs_truth_in_hard_mask": [
+          -0.1289999932050705,
+          0.4519999921321869,
+          0.3880000114440918
+        ],
+        "delivered_file_sha256": "245881811e471413e27e527d0c17f552a90e2c1dc494cb40e09f9032a67cfc07",
+        "gpt_visual_result": "No blue/green block or visible mask inversion. Most beige mortar courses now bridge between the rims, but meander across the narrow edited band. Brick faces inside are softer than the intact reference and differ in detail."
+      }
+    },
+    {
+      "case_id": "dark_wooden_planks",
+      "group": "A",
+      "title": "dark_wooden_planks",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        832,
+        576
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 12,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 33439,
+      "request_sha256": "238ec07a4feb58e7c2958e0f8e155dcd93873dbaf90e300eee53a6a0238ebcad",
+      "input_sha256": {
+        "base": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+        "hard": "2c6aecd8d8f4fe7c5e7656bd89bc58a1a6368715c9c3e7a85df7422505e639cd",
+        "soft": "75f090121001d5324487bb516910d82c1a6f6d3f683161e2435d9b5b399227bc"
+      },
+      "repair_sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            29,
+            -96,
+            797,
+            672
+          ],
+          "side": 768,
+          "valid_xyxy": [
+            29,
+            0,
+            797,
+            576
+          ],
+          "pad_ltrb": [
+            0,
+            96,
+            0,
+            96
+          ]
+        },
+        "api_elapsed_s": 96.97164770000381,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 28214,
+          "radius_px": 24,
+          "gain": [
+            0.9917660014094554,
+            0.9075335733713984,
+            0.9131901382963932
+          ],
+          "mean_delta_lab": [
+            -0.3370631566719986,
+            -0.22635371624016432,
+            -0.7229018616644218
+          ],
+          "local_envelope_pixels": 499
+        },
+        "geometry": {
+          "applied": true,
+          "anchors": 34,
+          "ncc_anchors": 22,
+          "profile_anchors": 23,
+          "displacement_p95_px": 18.727481842041016,
+          "jacobian_p01": 0.7562963962554932,
+          "gradient_before": 17.740325927734375,
+          "gradient_after_proposed": 16.994613647460938
+        },
+        "sharpness": {
+          "sigma_px": 0.0,
+          "aligned_edge_samples": 225,
+          "ratio_base": 2.649913787841797,
+          "ratio_raw": 2.7999086380004883,
+          "flank_bands": {
+            "fine_median_gain": 0.48678654432296753,
+            "middle_median_gain": 0.6982980370521545
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 31778,
+        "boundary_before": 1.7187179487179487,
+        "boundary_after": 1.7184615384615385,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "mae": 8.996760269944277,
+          "ssim": 0.6710725653949088,
+          "elapsed_s": 0.020590600033756346
+        },
+        "poisson": {
+          "mae": 11.480028310256486,
+          "ssim": 0.6531975476147125,
+          "elapsed_s": 0.03579529997659847
+        },
+        "optimal_seam": {
+          "mae": 9.590049542948853,
+          "ssim": 0.6630221749137896,
+          "elapsed_s": 0.07461950002470985
+        },
+        "gpt26": {
+          "mae": 8.634528544513891,
+          "ssim": 0.5945736075863118,
+          "elapsed_s": 96.97164770000381
+        }
+      },
+      "visual_review": {
+        "baseline": "The horizontal plank joints bend down and vanish in the central feathered band. Poisson spreads the dark/light edge through the band; even the hard selection leaves offset joint ends. Truth has an uninterrupted joint.",
+        "changed_protected_pixels": 0,
+        "mean_delta_Lab_vs_truth_in_hard_mask": [
+          -0.1340000033378601,
+          0.14800000190734863,
+          0.16599999368190765
+        ],
+        "delivered_file_sha256": "0cc89a3ff61adc526305a8da58743c7ec8f0370ef4260bcb97761dae96ff8f2b",
+        "gpt_visual_result": "No blue/green block or visible mask inversion. The major horizontal plank joints can now be followed across the band without the former abrupt height steps. They retain a V-shaped kink against the protected flanks, and some repaired wood detail is softer than the straight-joint reference."
+      }
+    },
+    {
+      "case_id": "fine_grained_wood",
+      "group": "A",
+      "title": "fine_grained_wood",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        832,
+        576
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 4,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 33465,
+      "request_sha256": "e6fa61c773e9fde220598ff2366c79405957a91a86243fac8e7ea790c331830d",
+      "input_sha256": {
+        "base": "022b6ac441a4f0612ad02e0daa7857b6a7c0c8218eff8577e7548df01677d48d",
+        "hard": "55775058e05a7968e147a19de6df28c9f044af6406b473ae62aae84ae9062da6",
+        "soft": "f6e4204cc30d7ed889c2e615a56037d0a0d6b7bad10148bd83dded503c0defce"
+      },
+      "repair_sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            30,
+            -96,
+            798,
+            672
+          ],
+          "side": 768,
+          "valid_xyxy": [
+            30,
+            0,
+            798,
+            576
+          ],
+          "pad_ltrb": [
+            0,
+            96,
+            0,
+            96
+          ]
+        },
+        "api_elapsed_s": 74.93203720002202,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 28201,
+          "radius_px": 24,
+          "gain": [
+            1.0974473362217587,
+            0.950055093792526,
+            0.9544037235502257
+          ],
+          "mean_delta_lab": [
+            1.3846766986321413,
+            -0.4529986746923873,
+            -0.9527415916102271
+          ],
+          "local_envelope_pixels": 104
+        },
+        "geometry": {
+          "applied": false,
+          "anchors": 38,
+          "ncc_anchors": 1,
+          "profile_anchors": 37,
+          "displacement_p95_px": 15.521778106689453,
+          "jacobian_p01": 0.7180275917053223,
+          "gradient_before": 10.074871063232422,
+          "gradient_after_proposed": 10.492094039916992
+        },
+        "sharpness": {
+          "sigma_px": 0.0,
+          "aligned_edge_samples": 68,
+          "ratio_base": 2.84651517868042,
+          "ratio_raw": 2.6903328895568848,
+          "flank_bands": {
+            "fine_median_gain": 0.5059025287628174,
+            "middle_median_gain": 0.8193849921226501
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 31337,
+        "boundary_before": 1.0541158536585367,
+        "boundary_after": 1.0546239837398375,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "mae": 6.90827232431894,
+          "ssim": 0.7679474992021361,
+          "elapsed_s": 0.022167399991303682
+        },
+        "poisson": {
+          "mae": 9.016614373225758,
+          "ssim": 0.7441701212260343,
+          "elapsed_s": 0.034653800015803427
+        },
+        "optimal_seam": {
+          "mae": 7.38548732506599,
+          "ssim": 0.756233932688328,
+          "elapsed_s": 0.07317520002834499
+        },
+        "gpt26": {
+          "mae": 6.801434334379202,
+          "ssim": 0.7064753068306937,
+          "elapsed_s": 74.93203720002202
+        }
+      },
+      "visual_review": {
+        "baseline": "Low contrast makes ghosting less obvious than in the bricks; all methods interrupt and soften thin horizontal fibers. Poisson spreads a brightened brown strip; the optimal join retains a break in grain direction.",
+        "changed_protected_pixels": 0,
+        "mean_delta_Lab_vs_truth_in_hard_mask": [
+          0.47200000286102295,
+          0.014999999664723873,
+          0.25
+        ],
+        "delivered_file_sha256": "b14033f87f192633c4cb7c135e9cb7db3d35c27e10e4edde5317694e369d685e",
+        "gpt_visual_result": "No blue/green block or visible mask inversion. The previous harsh strip of over-dense grain is subdued. The middle remains streaky and softer than the original fibers at several heights; the lost grain is not faithfully reconstructed."
+      }
+    },
+    {
+      "case_id": "rew-anap-intersection-88514d1e",
+      "group": "B",
+      "title": "路口 · 屋脊与红砖立面",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        2399,
+        1387
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 7,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 37508,
+      "request_sha256": "e5835386951ecb60c62dc6b16145c2debe9852984b5d18f8a81958044647efa4",
+      "input_sha256": {
+        "base": "5fca3c37d49f8860861e7f4c2f45106a15cecefdb57c71a6ad579113e17d01cf",
+        "hard": "40fc155fae677158c9e9c38eb070018b5c56d33b59ea05533f5d53b4f50d6435"
+      },
+      "repair_sha256": "44f1f5ec4dcf2ecf6ea90dc4a62cd8edc3c778bbbe84bad090d5b9f633085897",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            677,
+            66,
+            1189,
+            578
+          ],
+          "side": 512,
+          "valid_xyxy": [
+            677,
+            66,
+            1189,
+            578
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "api_elapsed_s": 83.40807299996959,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 19890,
+          "radius_px": 24,
+          "gain": [
+            1.18,
+            0.85,
+            0.85
+          ],
+          "mean_delta_lab": [
+            -5.7608346761681375,
+            -2.0253621480643536,
+            2.876480800653595
+          ],
+          "local_envelope_pixels": 9699
+        },
+        "geometry": {
+          "applied": false,
+          "anchors": 51,
+          "ncc_anchors": 51,
+          "displacement_p95_px": 16.63089942932129,
+          "jacobian_p01": 0.9589821696281433,
+          "gradient_before": 26.41290283203125,
+          "gradient_after_proposed": 25.18170928955078
+        },
+        "sharpness": {
+          "sigma_px": 0.8,
+          "aligned_edge_samples": 3653,
+          "ratio_base": 2.247195243835449,
+          "ratio_raw": 3.003631591796875,
+          "flank_bands": {
+            "flank_span": 250.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 37425,
+        "boundary_before": 5.865484109386548,
+        "boundary_after": 6.617516629711751,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 8.303030303030303,
+          "order1_whole_overlap_gradient_residual": 3.9317651762803614,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 11.462305986696231,
+          "order1_whole_overlap_gradient_residual": 0.6749217898695912,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 5.865484109386548,
+          "order1_whole_overlap_gradient_residual": 0.10979340222854933,
+          "elapsed_s": 0.3180491999955848
+        },
+        "gpt26": {
+          "boundary_jump_dn": 6.617516629711751,
+          "elapsed_s": 83.40807299996959
+        }
+      },
+      "visual_review": {
+        "source_zoom_xyxy": [
+          728,
+          160,
+          1178,
+          480
+        ],
+        "repair_sha256": "44f1f5ec4dcf2ecf6ea90dc4a62cd8edc3c778bbbe84bad090d5b9f633085897",
+        "changed_protected_pixels": 0,
+        "changed_editable_pixels": 37425,
+        "input_window": [
+          728,
+          160,
+          1178,
+          480
+        ],
+        "review_status": "failed_target",
+        "visible_color_patch": false,
+        "primary_line_connected": false,
+        "observation": "大块淡青天空补丁已消退，树枝旁仍有轻微冷色晕；高处重复栏杆仍在，屋脊折断未接顺。"
+      }
+    },
+    {
+      "case_id": "ges-ges-18-railstation-1-3afa9293",
+      "group": "B",
+      "title": "站台 · 金属台沿与地砖",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        3786,
+        4812
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 8,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 22362,
+      "request_sha256": "eb20aa9e6e7aee1b17d68a4cd3618138c4e736a7702c220ce0c74658f72144a3",
+      "input_sha256": {
+        "base": "2adefbfdd9c3bae6d8d7514422b739d6b730a75920c2f6faa494766ccfc22d41",
+        "hard": "3fff77f5aa1912f170621f29086311ccd3e1db3493b942fd0c46e789c256140d"
+      },
+      "repair_sha256": "fc63b83c402d154952bf1935395230d0c83286f30934cadffc962651d45584cc",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            1692,
+            2129,
+            2204,
+            2641
+          ],
+          "side": 512,
+          "valid_xyxy": [
+            1692,
+            2129,
+            2204,
+            2641
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "api_elapsed_s": 59.29804930003593,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 16654,
+          "radius_px": 24,
+          "gain": [
+            1.0064273728871962,
+            1.0405274337557326,
+            0.85
+          ],
+          "mean_delta_lab": [
+            0.08144495480627967,
+            -0.4033040110483968,
+            0.011713589828269477
+          ],
+          "local_envelope_pixels": 87
+        },
+        "geometry": {
+          "applied": true,
+          "anchors": 67,
+          "ncc_anchors": 67,
+          "displacement_p95_px": 5.382711410522461,
+          "jacobian_p01": 0.8724402189254761,
+          "gradient_before": 17.691173553466797,
+          "gradient_after_proposed": 15.779220581054688
+        },
+        "sharpness": {
+          "sigma_px": 0.55,
+          "aligned_edge_samples": 2889,
+          "ratio_base": 2.8079099655151367,
+          "ratio_raw": 3.3980345726013184,
+          "flank_bands": {
+            "flank_span": 173.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 21904,
+        "boundary_before": 7.005305039787799,
+        "boundary_after": 6.910698496905393,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 5.9341290893015035,
+          "order1_whole_overlap_gradient_residual": 5.1094392557105,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 10.10212201591512,
+          "order1_whole_overlap_gradient_residual": 0.786473001058195,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 7.005305039787799,
+          "order1_whole_overlap_gradient_residual": 0.044082451155616306,
+          "elapsed_s": 1.050947299983818
+        },
+        "gpt26": {
+          "boundary_jump_dn": 6.910698496905393,
+          "elapsed_s": 59.29804930003593
+        }
+      },
+      "visual_review": {
+        "source_zoom_xyxy": [
+          1741,
+          2244,
+          2129,
+          2524
+        ],
+        "repair_sha256": "fc63b83c402d154952bf1935395230d0c83286f30934cadffc962651d45584cc",
+        "changed_protected_pixels": 0,
+        "changed_editable_pixels": 21904,
+        "input_window": [
+          1741,
+          2244,
+          2129,
+          2524
+        ],
+        "review_status": "improved",
+        "visible_color_patch": false,
+        "primary_line_connected": true,
+        "observation": "金属台沿上下两道边线在掩膜左右两端均接上，原本约 8 px 台阶已不可见；没有明显色块。"
+      }
+    },
+    {
+      "case_id": "ges-apap-01-garden-b6f9916a",
+      "group": "B",
+      "title": "花园 · 路沿与黄线",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        6054,
+        3375
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 9,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 20749,
+      "request_sha256": "27eac474fbb3c1860da0daab777fe5bcd3e340a6d8e79fb3c417ee40ab8749c2",
+      "input_sha256": {
+        "base": "80f4392b5eae9e2c4919867883983c085e0ff776760b0fe322bce9f6bb392462",
+        "hard": "5cc4a43c5aa38bb69a722954c264b1e927bd770066f0fc2b20db8567722205ee"
+      },
+      "repair_sha256": "faac2e3a4a464cd03849e0863ff4a2c772ed49e4d1a1002c36fe5302aa0f4890",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            1262,
+            2425,
+            1774,
+            2937
+          ],
+          "side": 512,
+          "valid_xyxy": [
+            1262,
+            2425,
+            1774,
+            2937
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "api_elapsed_s": 72.73910690000048,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 15768,
+          "radius_px": 24,
+          "gain": [
+            1.1068021762895939,
+            1.18,
+            0.8945842190016421
+          ],
+          "mean_delta_lab": [
+            5.297522155359161,
+            0.32375796708523596,
+            0.6541373351090818
+          ],
+          "local_envelope_pixels": 6510
+        },
+        "geometry": {
+          "applied": false,
+          "anchors": 50,
+          "ncc_anchors": 50,
+          "displacement_p95_px": 3.407036066055298,
+          "jacobian_p01": 0.8970961570739746,
+          "gradient_before": 16.439403533935547,
+          "gradient_after_proposed": 16.042388916015625
+        },
+        "sharpness": {
+          "sigma_px": 0.8,
+          "aligned_edge_samples": 1763,
+          "ratio_base": 2.1622066497802734,
+          "ratio_raw": 2.668881416320801,
+          "flank_bands": {
+            "flank_span": 81.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 20346,
+        "boundary_before": 3.745245245245245,
+        "boundary_after": 3.9244244244244246,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 3.9074074074074074,
+          "order1_whole_overlap_gradient_residual": 3.488384132365005,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 4.595595595595595,
+          "order1_whole_overlap_gradient_residual": 0.49351301995367464,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 3.745245245245245,
+          "order1_whole_overlap_gradient_residual": 0.030670292368382958,
+          "elapsed_s": 0.6093481000280008
+        },
+        "gpt26": {
+          "boundary_jump_dn": 3.9244244244244246,
+          "elapsed_s": 72.73910690000048
+        }
+      },
+      "visual_review": {
+        "source_zoom_xyxy": [
+          1317,
+          2546,
+          1687,
+          2814
+        ],
+        "repair_sha256": "faac2e3a4a464cd03849e0863ff4a2c772ed49e4d1a1002c36fe5302aa0f4890",
+        "changed_protected_pixels": 0,
+        "changed_editable_pixels": 20346,
+        "input_window": [
+          1317,
+          2546,
+          1687,
+          2814
+        ],
+        "review_status": "partial",
+        "visible_color_patch": false,
+        "primary_line_connected": true,
+        "observation": "黄线已连续，无明显蓝绿色块；路沿暗面仍有局部明暗台阶。"
+      }
+    },
+    {
+      "case_id": "rew-rew-wall-de776f7d",
+      "group": "B",
+      "title": "石墙 · 地面斜砖缝",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        2564,
+        1662
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 14,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 22239,
+      "request_sha256": "40d4169edfaac40f60d52323bfe82f01c3803e9efb4c33ef4652b4cbd76298dd",
+      "input_sha256": {
+        "base": "edab3cbeaf70388d703b949fa74dc35c574ac019dbb2ca218f3445f3022259f5",
+        "hard": "6442202792c3827ca2ae753947bd00b801889032976392226e030783c88c2d9c"
+      },
+      "repair_sha256": "208c551f1ebc75abc137619cb3e0c255d490ff1ecc5e32fd4f5940ff209ce219",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            729,
+            896,
+            1241,
+            1408
+          ],
+          "side": 512,
+          "valid_xyxy": [
+            729,
+            896,
+            1241,
+            1408
+          ],
+          "pad_ltrb": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "api_elapsed_s": 78.483227299992,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 16464,
+          "radius_px": 24,
+          "gain": [
+            0.85,
+            0.9181314491451997,
+            1.0038150929494385
+          ],
+          "mean_delta_lab": [
+            -1.4910758178829582,
+            -0.3780359800170068,
+            -0.4560508913386787
+          ],
+          "local_envelope_pixels": 441
+        },
+        "geometry": {
+          "applied": false,
+          "anchors": 40,
+          "ncc_anchors": 24,
+          "profile_anchors": 37,
+          "displacement_p95_px": 0.6104980707168579
+        },
+        "sharpness": {
+          "sigma_px": 0.0,
+          "aligned_edge_samples": 2041,
+          "ratio_base": 4.250426292419434,
+          "ratio_raw": 4.519013404846191,
+          "flank_bands": {
+            "flank_span": 82.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 22125,
+        "boundary_before": 13.799727520435967,
+        "boundary_after": 13.628519527702089,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 11.647593097184378,
+          "order1_whole_overlap_gradient_residual": 4.535910739932092,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 8.421435059037238,
+          "order1_whole_overlap_gradient_residual": 0.3144076309388412,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 13.799727520435967,
+          "order1_whole_overlap_gradient_residual": 0.035421768763957265,
+          "elapsed_s": 0.3563373999786563
+        },
+        "gpt26": {
+          "boundary_jump_dn": 13.628519527702089,
+          "elapsed_s": 78.483227299992
+        }
+      },
+      "visual_review": {
+        "source_zoom_xyxy": [
+          800,
+          1016,
+          1162,
+          1286
+        ],
+        "repair_sha256": "208c551f1ebc75abc137619cb3e0c255d490ff1ecc5e32fd4f5940ff209ce219",
+        "changed_protected_pixels": 0,
+        "changed_editable_pixels": 22125,
+        "input_window": [
+          800,
+          1016,
+          1162,
+          1286
+        ],
+        "review_status": "partial",
+        "visible_color_patch": false,
+        "primary_line_connected": true,
+        "observation": "横向砖缝基本接顺，没有明显蓝／绿色块；补区内竖缝偏重，石材颗粒比右侧略锐。"
+      }
+    },
+    {
+      "case_id": "rew-apap-railtracks-76259972",
+      "group": "B",
+      "title": "铁轨 · 远处道岔",
+      "status": "no_model_result",
+      "canvas_wh": [
+        3414,
+        1868
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "metrics": {},
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 16.08693808312129,
+          "order1_whole_overlap_gradient_residual": 5.058455093619089,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 23.18447837150127,
+          "order1_whole_overlap_gradient_residual": 0.7112400330006703,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 19.723070398642918,
+          "order1_whole_overlap_gradient_residual": 0.047460143721669346,
+          "elapsed_s": 0.4468586000148207
+        }
+      },
+      "attempts": [
+        11,
+        15,
+        16,
+        17
+      ],
+      "visual_review": {
+        "source_zoom_xyxy": [
+          1557,
+          921,
+          1957,
+          1211
+        ],
+        "review_status": "no_return",
+        "visible_color_patch": null,
+        "primary_line_connected": null,
+        "changed_protected_pixels": null,
+        "observation": "没有可审查的生成结果，未作无色块、接顺或保护区断言。"
+      }
+    },
+    {
+      "case_id": "openpano-example-data-cmu0-ca577bf1",
+      "group": "B",
+      "title": "CMU · 楼顶树影与草地",
+      "model": "gpt-image-2.6-sunburst",
+      "canvas_wh": [
+        1785,
+        1087
+      ],
+      "api_wh": [
+        1024,
+        1024
+      ],
+      "attempt": 19,
+      "model_input_roles": [
+        "square_base_crop",
+        "binary_alpha_mask"
+      ],
+      "reference_sent": false,
+      "seam_hard_pixels": 88431,
+      "request_sha256": "97c5ff70b8c742d478752d99c9b2fffe97b6c23d873bf2c532a7e33b3c660912",
+      "input_sha256": {
+        "base": "186ddb0ed885d077974c783f9e3baaa36c1f1f3d7879f5fd1b2b7fa3d6c2170b",
+        "hard": "734d4a5224f0411273a28fe566726dee0a1552e5b1e86b8e918c090a39170e55"
+      },
+      "repair_sha256": "0bc99a37576c7e6b7a8abf16d0045fdf72ac35480f594ec83a592da132ea1ffb",
+      "metrics": {
+        "window": {
+          "xyxy": [
+            770,
+            -131,
+            1794,
+            893
+          ],
+          "side": 1024,
+          "valid_xyxy": [
+            770,
+            0,
+            1785,
+            893
+          ],
+          "pad_ltrb": [
+            0,
+            131,
+            9,
+            0
+          ]
+        },
+        "api_elapsed_s": 62.96662490000017,
+        "api_size": [
+          1024,
+          1024
+        ],
+        "anchor": {
+          "ring_pixels": 33169,
+          "radius_px": 24,
+          "gain": [
+            1.0298305180092622,
+            0.8674602207655219,
+            0.9073892719893747
+          ],
+          "mean_delta_lab": [
+            -3.1392644767021736,
+            1.4627075544936536,
+            -0.2137448558895354
+          ],
+          "local_envelope_pixels": 9299
+        },
+        "geometry": {
+          "applied": false,
+          "anchors": 67,
+          "ncc_anchors": 67,
+          "displacement_p95_px": 1.235065221786499
+        },
+        "sharpness": {
+          "sigma_px": 0.0,
+          "aligned_edge_samples": 1735,
+          "ratio_base": 3.1332204341888428,
+          "ratio_raw": 3.4636850357055664,
+          "flank_bands": {
+            "flank_span": 203.0,
+            "skipped": "mixed_tonal_classes"
+          }
+        },
+        "protected_changed_pixels": 0,
+        "editable_changed_pixels": 87563,
+        "boundary_before": 3.183063511830635,
+        "boundary_after": 3.2276878372768785,
+        "boundary_metric": "Mean absolute BGR step across 4-neighbor hard-mask edges, 0-255"
+      },
+      "methods": {
+        "feather": {
+          "boundary_jump_dn": 2.9443752594437527,
+          "order1_whole_overlap_gradient_residual": 4.1599670980075,
+          "elapsed_s": null
+        },
+        "old": {
+          "boundary_jump_dn": 3.1936488169364883,
+          "order1_whole_overlap_gradient_residual": 0.23066686273068157,
+          "elapsed_s": null
+        },
+        "optimal_seam": {
+          "boundary_jump_dn": 3.183063511830635,
+          "order1_whole_overlap_gradient_residual": 0.02753045119231429,
+          "elapsed_s": 0.3243466999847442
+        },
+        "gpt26": {
+          "boundary_jump_dn": 3.2276878372768785,
+          "elapsed_s": 62.96662490000017
+        }
+      }
+    }
+  ]
+}

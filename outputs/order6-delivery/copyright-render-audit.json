@@ -1,0 +1,124 @@
+{
+  "rendered_with": "Microsoft Word 16 PDF export; PDF text compared to original Python source per physical page after whitespace normalization",
+  "source_physical_pages": 60,
+  "source_lines_per_physical_page": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "verified_source_lines": 3000,
+  "last_source_line": [
+    "xiyuan_mvp/gui.py",
+    1315,
+    "    raise SystemExit(main())"
+  ],
+  "manual_physical_pages": 6,
+  "manual_distinct_screenshots": 6,
+  "screenshots": [
+    {
+      "name": "input",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "babb91503e7032f77f550b8d25e9bd2642c33dd19974be855caccc77958abfc9"
+    },
+    {
+      "name": "overview",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "4eff319b125abadd7ad317c4ab0c8bae7f046751e7c392222c150b5e4410e5f5"
+    },
+    {
+      "name": "mask",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "73302f4ff0f9fb5d7068f4d918dbfa30e852e7993b68cc00e9c581ee19d67c64"
+    },
+    {
+      "name": "sdxl_settings",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "fede7863ede3b2a3b50af380616ae7b8ddf3d6780b4955ed6c644804a3dd9ddf"
+    },
+    {
+      "name": "cloud_settings",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "83b96fca635c8da424d5974faf65c128ff1183316a88b50ea30e7f6561897584"
+    },
+    {
+      "name": "export",
+      "pixels": [
+        2175,
+        1500
+      ],
+      "sha256": "b8b2966ec425a2ab3c18f9a39d6cca001968a83657aca9c0b2814497afcc4cbf"
+    }
+  ]
+}

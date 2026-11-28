@@ -3,4 +3,10 @@
 *.png binary
 *.jpg binary
 *.jpeg binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+# Preserve the exact byte stream hashed by the frozen Kaggle ledgers.
+outputs/order3-full-eval-20261128/*.csv text eol=crlf
+outputs/order5b-sdxl-eval-20261128/master_sdxl_comparison.csv text eol=crlf
 docs/delivery/third-party/** -whitespace

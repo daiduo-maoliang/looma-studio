@@ -1,0 +1,6 @@
+{
+  "command": "python -m pytest -q",
+  "stdout": "baseline_pytest.log",
+  "passed": 204,
+  "revision": "5075553755c81e7837da251202a587fbe4698182"
+}
