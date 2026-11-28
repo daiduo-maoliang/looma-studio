@@ -65,7 +65,7 @@ def _preferred_source(a, b, ma, mb):
     return 0 if high > max(5.0, 2.5 * low) else int(direction)
 
 
-def _cut_cost(a, b, ma, mb, preference=0):
+def _cut_cost(a, b, ma, mb, preference=0, bridge_motion=False):
     """Cost of breaking ownership continuity at a pixel (working-grid units)."""
     lab_a, lab_b = (cv2.cvtColor(im, cv2.COLOR_BGR2LAB) for im in (a, b))
     difference = lab_a.astype(np.float32) - lab_b
@@ -82,6 +82,15 @@ def _cut_cost(a, b, ma, mb, preference=0):
     # Discourage slipping through the tiny gaps between two shifted contours.
     peak = cv2.dilate(mismatch, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
     cost = 2.0 + mismatch + .65 * peak + .35 * cv2.blur(mismatch, (9, 9))
+    if bridge_motion:
+        # The shared middle of a shifted solid object can match perfectly.
+        # A cut there selects *both* outer contours (a stretched pedestrian)
+        # even though it never crosses a pixel with high pointwise error.
+        # Close nearby disagreement lobes at the bounded seam resolution.
+        radius = min(24, max(7, round(.045 * max(ma.shape))))
+        brush = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*radius+1,)*2)
+        envelope = cv2.morphologyEx(peak, cv2.MORPH_CLOSE, brush)
+        cost += 1.5 * envelope * overlap
     # Weak centrality prior resolves ambiguous flat areas without forcing a
     # straight cut through an obstacle. No prior depends on a case id.
     da = cv2.distanceTransform(ma, cv2.DIST_L2, 3)
@@ -96,13 +105,13 @@ def _cut_cost(a, b, ma, mb, preference=0):
     return cost
 
 
-def _working_labels(a, b, ma, mb, preference=0):
+def _working_labels(a, b, ma, mb, preference=0, bridge_motion=False):
     overlap = ma & mb
     if not np.any(overlap) or not np.any(mb > ma):
         return ma
     if not np.any(ma > mb):
         return np.zeros_like(ma)
-    cost = _cut_cost(a, b, ma, mb, preference)
+    cost = _cut_cost(a, b, ma, mb, preference, bridge_motion)
     # COST_COLOR puts ||I1(p)-I2(p)|| + ||I1(q)-I2(q)|| on adjacent
     # graph nodes p,q. Encode *our* scalar cost in just one channel.
     field = np.zeros((*ma.shape, 3), np.float32)
@@ -115,7 +124,7 @@ def _working_labels(a, b, ma, mb, preference=0):
 
 def optimal_seam(
     warped_a: np.ndarray, warped_b: np.ndarray,
-    mask_a: np.ndarray, mask_b: np.ndarray, *, max_size: int = 512,
+    mask_a: np.ndarray, mask_b: np.ndarray, *, max_size: int = 512, bridge_motion: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (owns_a, owns_b, seam), three native-resolution boolean masks.
 
@@ -141,7 +150,7 @@ def optimal_seam(
     ma, mb = (255 * cv2.resize(v.view(np.uint8), size, interpolation=cv2.INTER_NEAREST_EXACT)
               for v in (valid_a, valid_b))
     preference = _preferred_source(warped_a, warped_b, valid_a, valid_b)
-    coarse = _working_labels(a, b, ma, mb, preference)
+    coarse = _working_labels(a, b, ma, mb, preference, bridge_motion)
 
     # Interpolate the level set rather than replicating blocks. Re-project
     # to exact full-resolution supports (including thin holes/islands which

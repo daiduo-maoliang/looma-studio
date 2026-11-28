@@ -57,6 +57,10 @@ def save_run(output: str | Path, result: StitchResult, config: dict, *, extra: d
         images["05_ownership_seam"] = result.seam_mask
     else:
         (output / "05_ownership_seam.png").unlink(missing_ok=True)
+    if result.seam_mask is not None and result.metrics.get("sequence_count", 2) > 2:
+        images["combined_seam_mask"] = result.seam_mask
+    else:
+        (output / "combined_seam_mask.png").unlink(missing_ok=True)
     if result.repair_region is not None:
         images["repair_region"] = result.repair_region
     if result.repair_base_image is not None:
@@ -132,5 +136,7 @@ def load_run(path: str | Path) -> tuple[StitchResult, dict]:
     poisson = get("06_poisson") if "06_poisson" in report["artifacts"] else None
     region = get("repair_region",True) if "repair_region" in report["artifacts"] else reg.overlap_mask
     sources = [get(name) for name in sorted(report["artifacts"]) if name.startswith("sequence_")]
-    line = get("05_ownership_seam", True) if "05_ownership_seam" in report["artifacts"] else None
+    # Old two-image and incremental archives predate the all-camera seam map.
+    line_key = next((k for k in ("combined_seam_mask", "05_ownership_seam") if k in report["artifacts"]), None)
+    line = get(line_key, True) if line_key else None
     return StitchResult(traditional, final, reg, mask, report["metrics"], poisson, region, sources, initial, line), report

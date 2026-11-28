@@ -16,7 +16,7 @@ from .image_io import ensure_bgr, read_image
 from .inpainting import DiffusersInpainter, extract_patch, restore_patch
 from .registration import register_images, check_registration_divergence, cross_check_registration
 from .refinement import prepare_structural_base
-from .seam_mask import generate_seam_mask, mask_from_binary, repair_mask_from_line
+from .seam_mask import generate_seam_mask, repair_mask_from_line
 from .types import MaskResult, StitchResult
 
 ProgressCallback = Callable[[str, int], None]
@@ -48,7 +48,8 @@ class StitchPipeline:
             raise CancelledError("已取消。")
         timings = {}
         requested = self.config["registration"].get("warp_mode", "homography")
-        if prepared is not None and requested != prepared.metrics.get("warp_mode_requested", "homography"):
+        if (prepared is not None and prepared.metrics.get("sequence_count", 2) <= 2
+                and requested != prepared.metrics.get("warp_mode_requested", "homography")):
             raise StitchError("配准变形模式已更改，请重新配准后再使用接缝蒙版。")
         if prepared is None:
             self._notify(progress, "读取图片", 5)
@@ -116,7 +117,7 @@ class StitchPipeline:
             custom = cv2.bitwise_and(custom, allowed)
             ys, xs = np.where(custom > 0)
             if not xs.size:
-                raise StitchError("手动 Mask 与两图重叠区域没有交集。")
+                raise StitchError("手动 Mask 与图片重叠区域没有交集。")
             radius = int(self.config["mask"]["feather_radius"])
             soft = cv2.GaussianBlur(custom, (radius * 2 + 1, radius * 2 + 1), 0)
             soft = cv2.bitwise_and(soft, allowed)
@@ -249,53 +250,36 @@ class StitchPipeline:
         return StitchResult(traditional, final, registration, mask_result, metrics, poisson, allowed,
                             prepared.source_images if prepared is not None else [], repair_base, seam_line)
 
-    def run_many(self, images, *, use_ai=False, progress=None, cancelled=None):
-        """Incremental stitching with the selected warp, preserving valid pixels."""
+    def run_many(self, images, *, use_ai=False, custom_mask=None, progress=None,
+                 cancelled=None, cloud_confirmed=False):
+        """Register a whole sequence once; all repairs use that same panorama coordinate space."""
         images = list(images)
-        if len(images) < 2:
-            raise StitchError("多图拼接至少需要两张图片。")
+        if not 2 <= len(images) <= 8:
+            raise StitchError("请选择 2 张配对图片，或 3–8 张具有连续重叠区域的全景照片。")
+        if len(images) == 2:
+            result = self.run(*images, use_ai=use_ai, custom_mask=custom_mask,
+                              progress=progress, cancelled=cancelled, cloud_confirmed=cloud_confirmed)
+            result.source_images = [result.registration.image_a, result.registration.image_b]
+            result.metrics.update(sequence_count=2, sequence_total_seconds=result.metrics["total_seconds"])
+            return result
+
+        from .multi_stitch import stitch_many
+
+        validate_config(self.config)
+        if use_ai and self.config["inpainting"].get("engine") == "cloud" and not cloud_confirmed:
+            raise StitchError("云端重绘需在桌面端单次确认；未发送图片。")
         started = time.perf_counter()
-        sources = [ensure_bgr(read_image(p) if isinstance(p,(str,Path)) else p) for p in images]
-        current = sources[0]
-        valid = None
-        accumulated_overlap = None
-        accumulated_binary = None
-        accumulated_line = None
-        stages = []
-        result = None
-        for index, image in enumerate(sources[1:], 1):
-            if cancelled and cancelled():
-                raise CancelledError("已取消多图拼接。")
-            def report(message, percent):
-                self._notify(progress, f"第 {index}/{len(images)-1} 个接缝 · {message}",
-                             int(((index-1)+percent/100)/(len(images)-1)*100))
-            result = self.run(current, image, use_ai=False, progress=report,
-                              cancelled=cancelled, valid_mask_a=valid)
-            reg = result.registration
-            h, w = result.final_image.shape[:2]
-            if result.seam_mask is not None:
-                accumulated_line = (result.seam_mask.copy() if accumulated_line is None else
-                    cv2.bitwise_or(result.seam_mask, cv2.warpPerspective(accumulated_line,
-                        reg.canvas_transform, (w, h), flags=cv2.INTER_NEAREST)))
-            if accumulated_overlap is not None:
-                old_region = cv2.warpPerspective(accumulated_overlap,reg.canvas_transform,(w,h),flags=cv2.INTER_NEAREST)
-                old_binary = cv2.warpPerspective(accumulated_binary,reg.canvas_transform,(w,h),flags=cv2.INTER_NEAREST)
-                accumulated_overlap = cv2.bitwise_or(old_region,reg.overlap_mask)
-                accumulated_binary = cv2.bitwise_or(old_binary,result.mask.binary_mask)
-            else:
-                accumulated_overlap = reg.overlap_mask.copy()
-                accumulated_binary = result.mask.binary_mask.copy()
-            stages.append(deepcopy(result.metrics))
-            valid = cv2.bitwise_or(reg.mask_a,reg.mask_b)
-            current = result.final_image
-        result.repair_region = accumulated_overlap
-        if np.any(accumulated_binary):
-            result.mask = mask_from_binary(accumulated_binary,accumulated_overlap,self.config["mask"]["feather_radius"],"multi_image_union")
-        result.seam_mask = accumulated_line
-        result.metrics.update(sequence_count=len(images), sequence_stages=stages,
-                              sequence_total_seconds=time.perf_counter()-started)
-        result.source_images = sources
-        if use_ai:
-            result = self.run(sources[0],sources[-1],prepared=result,use_ai=True,progress=progress,cancelled=cancelled)
-            result.metrics["sequence_total_seconds"] = time.perf_counter()-started
+        needs_repair = use_ai or custom_mask is not None
+        def stage_progress(start, stop):
+            if not progress:
+                return None
+            return lambda message, percent: progress(message, start + int((stop - start) * percent / 100))
+
+        result = stitch_many(images, self.config, progress=stage_progress(0, 70) if needs_repair else progress,
+                             cancelled=cancelled)
+        if needs_repair:
+            result = self.run(images[0], images[-1], prepared=result, use_ai=use_ai, custom_mask=custom_mask,
+                              cancelled=cancelled, progress=stage_progress(70, 100), cloud_confirmed=cloud_confirmed)
+        elapsed = time.perf_counter() - started
+        result.metrics.update(sequence_total_seconds=elapsed, total_seconds=elapsed)
         return result

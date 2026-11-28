@@ -127,3 +127,15 @@ blind_eval_results*.json
 !/outputs/order6-delivery/copyright-source-map.json
 !/outputs/order6-delivery/copyright-render-audit.json
 !/outputs/order6-delivery/acceptance.json
+
+# Order 7: publish reproducible benchmark evidence; keep native renders local.
+!/outputs/order7-multi-pano-20261128/
+/outputs/order7-multi-pano-20261128/*
+!/outputs/order7-multi-pano-20261128/eval_multi_pano.py
+!/outputs/order7-multi-pano-20261128/summary.csv
+!/outputs/order7-multi-pano-20261128/summary.json
+!/outputs/order7-multi-pano-20261128/figures/
+!/outputs/order7-multi-pano-20261128/multi_pano_5_overview.png
+!/outputs/order7-multi-pano-20261128/scenes/
+/outputs/order7-multi-pano-20261128/scenes/*/*
+!/outputs/order7-multi-pano-20261128/scenes/*/combined_seam_mask.png

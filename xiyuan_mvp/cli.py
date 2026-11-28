@@ -12,17 +12,19 @@ from .run_io import save_failure, save_run
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="曦源两图无缝拼接")
+    parser = argparse.ArgumentParser(description="曦源 · 双图拼接 / 3–8 张照片自动建图全景")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("image_a")
     parser.add_argument("image_b")
-    parser.add_argument("more_images", nargs="*", help="其他图片，按相邻重叠顺序输入")
+    parser.add_argument("more_images", nargs="*", help="其他重叠照片，3–8 张将自动配对排序")
     parser.add_argument("--output-dir", default="outputs/latest")
     parser.add_argument("--config")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--mask", help="同一配准画布下的灰度 Mask")
-    args = parser.parse_args(argv)
+    parser.add_argument("--projection", choices=("auto", "planar", "cylindrical"),
+                        help="多图投影：自动、中心帧平面或柱面")
+    args = parser.parse_intermixed_args(argv)
     config = {}
     output = Path(args.output_dir)
     if output.exists() and any(output.iterdir()):
@@ -30,18 +32,23 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = load_config(args.config)
+        if args.projection:
+            if not args.more_images:
+                raise ValueError("--projection 仅用于 3–8 张照片的多图全景。")
+            config.setdefault("multi_stitch", {})["projection"] = args.projection
         if args.seed is not None:
             config["inpainting"]["seed"] = args.seed
         mask = read_image(args.mask)[:, :, 0] if args.mask else None
         pipe = StitchPipeline(config)
         progress = lambda message, percent: print(f"[{percent:3d}%] {message}", flush=True)
+        extra = {"image_a": args.image_a, "image_b": args.image_b}
         if args.more_images:
-            result = pipe.run_many([args.image_a,args.image_b,*args.more_images],use_ai=args.ai and mask is None,progress=progress)
-            if mask is not None:
-                result = pipe.run(args.image_a,args.image_b,prepared=result,use_ai=args.ai,custom_mask=mask,progress=progress)
+            images = [args.image_a, args.image_b, *args.more_images]
+            result = pipe.run_many(images, use_ai=args.ai, custom_mask=mask, progress=progress)
+            extra["sequence_inputs"] = images
         else:
             result = pipe.run(args.image_a, args.image_b, use_ai=args.ai, custom_mask=mask,progress=progress)
-        save_run(output, result, config, extra={"image_a": args.image_a, "image_b": args.image_b})
+        save_run(output, result, config, extra=extra)
         print(f"结果已写入：{output.resolve()}")
         return 0
     except Exception as exc:

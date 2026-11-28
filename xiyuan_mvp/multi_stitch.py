@@ -1,0 +1,232 @@
+"""Multi-image geometry, global photometry and content-aware panorama stitching.
+
+Coordinates always refer to the final center-frame canvas (before the recorded
+last crop). No pair is fitted to an already blended/resampled panorama.
+"""
+from __future__ import annotations
+
+from time import perf_counter
+
+import cv2
+import numpy as np
+
+from .config import load_config
+from .errors import CancelledError, StitchError
+from .multi_geometry import build_geometry
+from .multi_input import read_sources
+from .multi_photometry import Patch, exposure_gains, feather_reference, gradient_residual, smooth_color_fields
+from .multiband import multiband_blend
+from .optimal_seam import optimal_seam
+from .seam_mask import repair_mask_from_line
+from .types import RegistrationResult, StitchResult
+
+
+def _safe_crop(support, mode="area"):
+    """All-valid rectangular export on a conservative occupancy grid.
+
+    Each cell takes the minimum of its full pixel block, not a nearest or
+    average sample. Refine outwards on original pixels; even a one-pixel void
+    cannot enter the export. In wide mode, only on a landscape canvas,
+    prefer the wider of near-ties: retain at least 90% of maximum area.
+    No letterboxing, padding, resizing, or forced panorama aspect ratio.
+    """
+    h, w = support.shape
+    if mode not in ("area","wide"):
+        raise ValueError("multi_stitch.crop must be 'area' or 'wide'")
+    prefer_wide = mode=="wide" and w>h
+    step = max(1, (max(h,w)+639)//640)
+    xs, ys = np.arange(0,w,step), np.arange(0,h,step)
+    grid = np.minimum.reduceat(np.minimum.reduceat(support,ys,axis=0),xs,axis=1)
+    xe = np.r_[xs,w]
+    heights = np.zeros(len(xs)+1,int)
+    best, box = 0, None
+    for j,row in enumerate(grid):
+        end = min(h,ys[j]+step)
+        heights[:-1] = np.where(row, heights[:-1]+end-ys[j],0)
+        stack = []
+        for k,height in enumerate(heights):
+            start = k
+            while stack and stack[-1][1] > height:
+                start, old = stack.pop()
+                width = xe[k]-xs[start]
+                score = width*old
+                if prefer_wide:
+                    bonus = min(1.,max(0.,(width/old-1.)/.65))
+                    score *= 1.+bonus/9.
+                if score > best:
+                    best, box = score, (xs[start], end-old, xe[k], end)
+            if height and (not stack or stack[-1][1] < height):
+                stack.append((start, height))
+    if not box:
+        raise StitchError("未找到有完整像素覆盖的全景区域。")
+    l,t,r,b = map(int,box)
+    while l and support[t:b,l-1].all():
+        l-=1
+    while r<w and support[t:b,r].all():
+        r+=1
+    while t and support[t-1,l:r].all():
+        t-=1
+    while b<h and support[b,l:r].all():
+        b+=1
+    return l,t,r,b
+
+
+def _coverage(patches, size):
+    w,h = size
+    count = np.zeros((h,w),np.uint8)
+    for p in patches:
+        count[p.y:p.bottom,p.x:p.right] += p.mask != 0
+    return count
+
+
+def _compose(patches, geometry, luts, levels, report, checkpoint):
+    """Keep source labels through every cut, including three-way junctions."""
+    w,h = geometry.size
+    composite = np.zeros((h,w,3),np.uint8)
+    labels = np.zeros((h,w),np.uint8)
+    occupied = np.zeros_like(labels)
+    stable = geometry.traversal
+    sorted_fields = smooth_color_fields([patches[i] for i in stable],geometry.size,[luts[i] for i in stable])
+    fields = dict(zip(stable, sorted_fields))
+    for nth,index in enumerate(geometry.traversal):
+        checkpoint()
+        p = patches[index]
+        fixed = cv2.LUT(p.image,luts[index])
+        field = fields[index]
+        if field.min()!=128 or field.max()!=128:
+            correction = cv2.resize(field,p.mask.shape[::-1],interpolation=cv2.INTER_LINEAR)
+            cv2.addWeighted(fixed,1.,correction,1.,-128.,dst=fixed)
+            del correction
+        base_roi = np.s_[p.y:p.bottom,p.x:p.right]
+        if not nth:
+            cv2.copyTo(fixed, p.mask, composite[base_roi])
+            labels[base_roi][p.mask!=0] = index+1
+            occupied[base_roi] = p.mask
+            continue
+        # A collar around the new footprint supplies old-only graph terminals.
+        # Without it a rectangular, fully valid incoming patch consumes the
+        # entire overlap and produces a straight cut at its physical boundary.
+        halo = max(8, (max(p.mask.shape)+95)//96)
+        l,t,r,b = max(0,p.x-halo),max(0,p.y-halo),min(w,p.right+halo),min(h,p.bottom+halo)
+        roi = np.s_[t:b,l:r]
+        here = np.s_[p.y-t:p.bottom-t,p.x-l:p.right-l]
+        prev, ma = composite[roi], occupied[roi]
+        new = np.zeros_like(prev)
+        mb = np.zeros(ma.shape,np.uint8)
+        new[here], mb[here] = fixed, p.mask
+        del fixed
+        owns_a, owns_b, _ = optimal_seam(prev,new,ma,mb,bridge_motion=True)
+        prev[:] = multiband_blend(prev,new,ma,mb,owns_a,levels)
+        labels[roi][owns_b] = index+1
+        cv2.bitwise_or(ma,mb,dst=ma)
+        report(f"避障切缝与多频段融合 {nth}/{len(patches)-1}", 46+int(36*nth/(len(patches)-1)))
+    return composite,labels
+
+
+def _label_edges(labels, overlap):
+    line = np.zeros_like(labels)
+    for a,b,p,q in ((labels[:,:-1],labels[:,1:],line[:,:-1],line[:,1:]),
+                     (labels[:-1,:],labels[1:,:],line[:-1,:],line[1:,:])):
+        edge = (a!=b)&(a>0)&(b>0)
+        p[edge] = 255
+        q[edge] = 255
+    return cv2.bitwise_and(line,overlap)
+
+
+def _cropped_patch(p, crop):
+    l,t,r,b = crop
+    img, mask = np.zeros((b-t,r-l,3),np.uint8), np.zeros((b-t,r-l),np.uint8)
+    x,y,right,bottom = max(l,p.x),max(t,p.y),min(r,p.right),min(b,p.bottom)
+    if x<right and y<bottom:
+        src = p.region(x,y,right,bottom)
+        dest = np.s_[y-t:bottom-t,x-l:right-l]
+        mask[dest] = p.mask[src]
+        cv2.copyTo(p.image[src],mask[dest],img[dest])
+    return img,mask
+
+
+def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False):
+    """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
+
+    Returns a workbench-compatible StitchResult. `traditional_image` is a
+    genuine N-source uncorrected feather reference on the *identical* grid.
+    `seam_mask` is the final ownership boundary; `repair_region` is the union
+    of all overlaps. The legacy registration preview represents one real MST
+    edge, not the total repair region or the panorama itself.
+    """
+    started = perf_counter()
+    cfg = config if config is not None else load_config()
+    options = cfg.get("multi_stitch", {})
+    def checkpoint():
+        if cancelled and cancelled():
+            raise CancelledError("已取消多图拼接。")
+    def report(msg, percent):
+        if progress:
+            progress(msg,percent)
+    checkpoint()
+    report("读取多图序列",2)
+    sources = read_sources(list(images),cancelled=cancelled)
+    report("匹配所有图对，求最大生成树与中心基准帧",7)
+    geometry = build_geometry(sources, projection=options.get("projection","auto"),
+                              registration_config=cfg["registration"], cancelled=cancelled,
+                              max_canvas_pixels=options.get("max_canvas_pixels",20_000_000),
+                              max_canvas_side=options.get("max_canvas_side",14000))
+    patches = []
+    for i,source in enumerate(sources):
+        checkpoint()
+        patches.append(Patch(*geometry.warp(i,source)))
+    reg_seconds = perf_counter()-started
+    count = _coverage(patches,geometry.size)
+    crop_mode = options.get("crop","wide")
+    crop = _safe_crop(count,crop_mode)
+    l,t,r,b = crop
+    view = np.s_[t:b,l:r]
+    region = (count[view]>=2).astype(np.uint8)*255
+    del count
+    report("求解全部重叠区的全局曝光增益",36)
+    # Canonical iteration order also makes floating-point accumulations
+    # reproducible when the same photos arrive in a different order.
+    stable_patches = [patches[k] for k in geometry.traversal]
+    gain_ordered, metrics, lut_ordered = exposure_gains(stable_patches,return_luts=True)
+    undo = np.argsort(geometry.traversal)
+    gains, luts = gain_ordered[undo], [lut_ordered[k] for k in undo]
+    checkpoint()
+    report("生成原始曝光的多图羽化对照",40)
+    baseline = feather_reference(stable_patches,crop,checkpoint)
+    levels = cfg.get("clear_fusion",{}).get("multiband_levels",5)
+    composite, labels = _compose(patches,geometry,luts,levels,report,checkpoint)
+    final = np.ascontiguousarray(composite[view])
+    line = _label_edges(labels[view],region)
+    del labels,composite
+    checkpoint()
+    report("生成联合接缝与可编辑区域",88)
+    mask = repair_mask_from_line(line,region,cfg["mask"],"multi_optimal_multiband")
+    if measure_quality:
+        metrics.update(gradient_residual(patches,crop,region,baseline,final))
+    i,j = geometry.traversal[:2]
+    ca,ma = _cropped_patch(patches[i],crop)
+    cb,mb = _cropped_patch(patches[j],crop)
+    # For cylindrical results H describes only the relative input cameras;
+    # the nonlinear final mapping is identified explicitly in the metadata.
+    native = geometry.native_homographies
+    h_ba = np.linalg.solve(native[i],native[j])
+    planar = geometry.transforms
+    canvas = np.array([[1.,0.,-l],[0.,1.,-t],[0.,0.,1.]]) @ planar[i] if planar is not None else np.eye(3)
+    elapsed = perf_counter()-started
+    metrics.update(sequence_count=len(sources),sequence_order=list(geometry.order),
+                   sequence_center=geometry.center,sequence_traversal=list(geometry.traversal),
+                   sequence_tree_edges=list(geometry.tree_edges),sequence_projection=geometry.projection,
+                   sequence_gains=gains.tolist(),sequence_crop=list(crop),sequence_crop_mode=crop_mode,
+                   sequence_scale=float(geometry.scale), sequence_focal_px=geometry.focal,
+                   sequence_vertical_model=geometry.vertical_model,
+                   sequence_canvas_size=list(geometry.size), sequence_total_seconds=elapsed,
+                   registration_seconds=reg_seconds, total_seconds=elapsed, ai_seconds=0.,
+                   warp_mode_requested=cfg["registration"].get("warp_mode","homography"),
+                   warp_mode_applied=geometry.projection, clear_fusion_method="optimal_multiband",
+                   clear_fusion_enabled=True,use_ai=False, seam_method=mask.method)
+    reg = RegistrationResult(sources[i],sources[j],ca,cb,ma,mb,cv2.bitwise_and(ma,mb),
+                             h_ba,canvas,geometry.match_image,metrics.copy())
+    checkpoint()
+    report("多图全景完成",100)
+    return StitchResult(baseline,final,reg,mask,metrics,repair_region=region,source_images=sources,
+                        repair_base_image=final,seam_mask=line)

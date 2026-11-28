@@ -15,6 +15,7 @@ import yaml
 from . import __version__
 from .config import load_config, validate_config
 from .image_io import read_image, write_image
+from .multi_input import sequence_preview, validate_sources
 from .pipeline import StitchPipeline
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
@@ -27,16 +28,16 @@ try:
         QGraphicsScene, QGraphicsView, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
         QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
         QScrollArea, QSpinBox, QSplitter, QTabWidget, QToolBar, QVBoxLayout, QWidget,
-        QListWidget, QListWidgetItem, QAbstractItemView, QFrame,
+        QListWidget, QListWidgetItem, QFrame,
     )
 except ImportError as exc:
     raise SystemExit('缺少 PySide6，请先安装 .[gui] 可选依赖。') from exc
 
 
 def _to_qimage(image_bgr):
-    rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
-    h, w = rgb.shape[:2]
-    return QImage(rgb.data, w, h, rgb.strides[0], QImage.Format_RGB888).copy()
+    bgr = np.ascontiguousarray(image_bgr)
+    h, w = bgr.shape[:2]
+    return QImage(bgr.data, w, h, bgr.strides[0], QImage.Format_BGR888).copy()
 
 
 def cloud_available():
@@ -50,6 +51,8 @@ def cloud_available():
 
 class ImageView(QGraphicsView):
     mask_changed = Signal()
+    # A one-byte mask can be rendered with a translucent red indexed palette.
+    _overlay_colors = [((i * 122 // 255) << 24) | 0xF54B00 for i in range(256)]
 
     def __init__(self, editable=False):
         super().__init__()
@@ -78,15 +81,17 @@ class ImageView(QGraphicsView):
     def mask(self):
         return None if self._mask is None else self._mask.copy()
 
-    def set_image(self, image, mask=None):
+    def set_image(self, image, mask=None, *, shared_pixmap=None):
         self.scene().clear()
-        self._image = None if image is None else image.copy()
+        # Native output is immutable here. Only the editable mask needs a private copy.
+        self._image = image
         self._mask = None if mask is None else mask.copy()
         self._history = []
         self._image_item = None
         self._mask_item = None
         if image is not None:
-            self._image_item = self.scene().addPixmap(QPixmap.fromImage(_to_qimage(image)))
+            pixmap = shared_pixmap if shared_pixmap is not None else QPixmap.fromImage(_to_qimage(image))
+            self._image_item = self.scene().addPixmap(pixmap)
             self.scene().setSceneRect(0, 0, image.shape[1], image.shape[0])
             if self._editable and self._mask is None:
                 self._mask = np.zeros(image.shape[:2], np.uint8)
@@ -100,14 +105,20 @@ class ImageView(QGraphicsView):
             self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
         self._auto_fit = True
 
+    def set_source_photo(self, image):
+        """Source tabs aren't editors: keep native export, but not another 80 MP Qt pixmap."""
+        h, w = image.shape[:2]
+        scale = min(1., 1920 / max(w, h))
+        preview = (cv2.resize(image, (max(1, round(w*scale)), max(1, round(h*scale))), interpolation=cv2.INTER_AREA)
+                   if scale < 1 else image)
+        self.set_image(preview)
+        self._image = image
+
     def _update_overlay(self):
         if self._mask_item is not None and self._mask is not None:
-            rgba = np.zeros((*self._mask.shape, 4), np.uint8)
-            rgba[..., 0] = 245
-            rgba[..., 1] = 75
-            rgba[..., 3] = (self._mask.astype(float) * 0.48).astype(np.uint8)
             h, w = self._mask.shape
-            qim = QImage(rgba.data, w, h, rgba.strides[0], QImage.Format_RGBA8888).copy()
+            qim = QImage(self._mask.data, w, h, self._mask.strides[0], QImage.Format_Indexed8)
+            qim.setColorTable(self._overlay_colors)
             self._mask_item.setPixmap(QPixmap.fromImage(qim))
 
     def set_brush(self, size, erase):
@@ -117,7 +128,9 @@ class ImageView(QGraphicsView):
     def _remember(self):
         if self._mask is not None:
             self._history.append(self._mask.copy())
-            self._history = self._history[-15:]
+            # Fifteen full masks on an 8–12 MP panorama would dwarf the undo budget.
+            capacity = min(15, max(1, (32 << 20) // self._mask.nbytes))
+            self._history = self._history[-capacity:]
 
     def clear_mask(self):
         if self._mask is not None:
@@ -211,10 +224,13 @@ class ComparisonView(ImageView):
         self.set_comparison(None)
         super().set_image(image, mask)
 
-    def set_comparison(self, baseline):
+    def set_comparison(self, baseline, *, shared_pixmap=None):
         if baseline is not None and (self._image is None or baseline.shape != self._image.shape):
             raise ValueError("对比图必须与当前画布尺寸一致。")
-        self._left = None if baseline is None else QPixmap.fromImage(_to_qimage(baseline))
+        if baseline is None:
+            self._left = None
+        else:
+            self._left = shared_pixmap if shared_pixmap is not None else QPixmap.fromImage(_to_qimage(baseline))
         self._dragging = False
         self.viewport().setCursor(Qt.SplitHCursor if self._left is not None else Qt.ArrowCursor)
         self.viewport().update()
@@ -299,9 +315,12 @@ class PipelineWorker(QThread):
 
     def run(self):
         try:
-            if self.sequence and len(self.sequence)>2 and not self.use_ai:
-                result = self.pipeline.run_many(self.sequence,cancelled=self.isInterruptionRequested,
-                                               progress=lambda message,value:self.progress.emit(message,value))
+            if self.sequence and len(self.sequence) > 2 and self.prepared is None:
+                result = self.pipeline.run_many(
+                    self.sequence, use_ai=self.use_ai, custom_mask=self.custom_mask,
+                    cancelled=self.isInterruptionRequested, progress=self.progress.emit,
+                    cloud_confirmed=self.cloud_confirmed,
+                )
             else:
                 result = self.pipeline.run(
                     self.image_a, self.image_b, use_ai=self.use_ai, custom_mask=self.custom_mask,
@@ -411,7 +430,7 @@ class MainWindow(QMainWindow):
         self.workflow_hint.setObjectName("workflowHint")
         layout.addWidget(self.workflow_hint)
 
-        self.path_label = QLabel("请导入两张具有重叠区域的图片")
+        self.path_label = QLabel("请导入图片 A / B，或一次导入 3–8 张具有连续重叠区域的全景照片")
         self.path_label.setObjectName("pathSummary")
         self.path_label.setWordWrap(True)
         layout.addWidget(self.path_label)
@@ -423,13 +442,18 @@ class MainWindow(QMainWindow):
         panel_heading = QLabel("工作台控制")
         panel_heading.setObjectName("panelHeading")
         controls.addWidget(panel_heading)
-        self.sequence_group = QGroupBox("多图顺序（拖动调整，相邻图片需重叠）")
+        self.sequence_group = QGroupBox("多图序列 · 自动配对，无需排序")
         sequence_layout=QVBoxLayout(self.sequence_group)
         self.sequence_list=QListWidget()
-        self.sequence_list.setDragDropMode(QAbstractItemView.InternalMove)
         self.sequence_list.setMaximumHeight(105)
-        self.sequence_list.model().rowsMoved.connect(self._sequence_reordered)
         sequence_layout.addWidget(self.sequence_list)
+        self.multi_projection = QComboBox()
+        for label, value in (("自动选择全景投影（推荐）", "auto"), ("中心帧平面投影", "planar"),
+                             ("柱面投影（宽视野）", "cylindrical")):
+            self.multi_projection.addItem(label, value)
+        self.multi_projection.setAccessibleName("多图全景投影")
+        self.multi_projection.currentIndexChanged.connect(self._warp_changed)
+        sequence_layout.addWidget(self.multi_projection)
         self.sequence_group.hide()
         controls.addWidget(self.sequence_group)
         fusion_heading = QLabel("01  ·  输入与融合")
@@ -470,7 +494,7 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.cancel_button)
         self.quick_export_button=QPushButton('导出当前结果')
         self.quick_export_button.setObjectName("secondaryAction")
-        self.quick_export_button.clicked.connect(self._save)
+        self.quick_export_button.clicked.connect(self._save_result)
         controls.addWidget(self.quick_export_button)
         settings_heading = QLabel("02  ·  修复方式与参数")
         settings_heading.setObjectName("sectionHeading")
@@ -785,6 +809,10 @@ class MainWindow(QMainWindow):
 
     def _load_controls(self):
         ai = self.config["inpainting"]
+        self.multi_projection.blockSignals(True)
+        projection = self.config.get("multi_stitch", {}).get("projection", "auto")
+        self.multi_projection.setCurrentIndex(max(0, self.multi_projection.findData(projection)))
+        self.multi_projection.blockSignals(False)
         self.warp_mode.blockSignals(True)
         self.warp_mode.setCurrentIndex(self.warp_mode.findData(self.config["registration"].get("warp_mode", "homography")))
         self.warp_mode.blockSignals(False)
@@ -921,7 +949,8 @@ class MainWindow(QMainWindow):
         if left is None:  # Some early archives have only a feather baseline.
             self.comparison_baseline.setCurrentIndex(0)
             return
-        target.set_comparison(left)
+        view = self.traditional_view if self.comparison_baseline.currentData() == "feather" else self.poisson_view
+        target.set_comparison(left, shared_pixmap=view._image_item.pixmap())
         self.tabs.setCurrentWidget(target)
         target.setFocus()
 
@@ -939,6 +968,8 @@ class MainWindow(QMainWindow):
         )
 
     def _sync_config(self):
+        if self.sequence_list.count() >= 3:
+            self.config.setdefault("multi_stitch", {})["projection"] = self.multi_projection.currentData()
         self.config["inpainting"].update(
             engine=self.repair_engine.currentData(),
             steps=self.steps.value(), seed=self.seed.value(), strength=self.strength.value(),
@@ -974,24 +1005,41 @@ class MainWindow(QMainWindow):
     def _choose_image(self, slot):
         path, _ = QFileDialog.getOpenFileName(self, "选择图片", "", "图片 (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
         if path:
-            self.sequence_list.clear()
-            self.sequence_group.hide()
             self.set_input(slot, path)
 
     def _choose_sequence(self):
-        paths,_=QFileDialog.getOpenFileNames(self,"选择按重叠顺序排列的图片","","图片 (*.png *.jpg *.jpeg *.tif *.tiff)")
-        if len(paths)<2:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, "选择 3–8 张全景照片（无需排序）", "", "图片 (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
+        if paths:
+            self.set_sequence(paths)
+
+    def set_sequence(self, paths):
+        """Install one unordered capture set without mutating the previous session on error."""
+        paths = [str(p) for p in paths]
+        if not 3 <= len(paths) <= 8:
+            self._on_error("多图全景需要 3–8 张照片；仅拼两张请使用「导入图片 A / B」。")
             return
-        self.set_input("a",paths[0])
-        self.set_input("b",paths[-1])
+        try:
+            validate_sources(paths)
+            first, last = sequence_preview(paths[0]), sequence_preview(paths[-1])
+        except Exception as exc:
+            self._on_error(str(exc))
+            return
+        self.image_a_path, self.image_b_path = paths[0], paths[-1]
+        self.source_a_view.set_image(first)
+        self.source_b_view.set_image(last)
         self.sequence_list.clear()
         for path in paths:
-            item=QListWidgetItem(Path(path).name)
-            item.setData(Qt.UserRole,path)
+            item = QListWidgetItem(Path(path).name)
+            item.setData(Qt.UserRole, path)
             item.setToolTip(path)
             self.sequence_list.addItem(item)
-        self.sequence_group.show()
-        self.path_label.setText(f"已导入 {len(paths)} 张图片；请确认左侧列表中的相邻顺序。")
+        self._sequence_reordered()
+        self.path_label.setText(f"已导入 {len(paths)} 张照片 · 无需排序 · 全局曝光补偿 / 避障切缝 / 多频段融合")
+        self.status_label.setText("点击「生成全景」自动配对，可在结果页滑动比较。")
+        if first is None or last is None:
+            self.status_label.setText(self.status_label.text() + " 大图预览将在后台读取后显示。")
+        self.tabs.setCurrentWidget(self.source_a_view)
 
     def _sequence_reordered(self,*args):
         self.result=None
@@ -1004,6 +1052,7 @@ class MainWindow(QMainWindow):
     def set_input(self, slot, path):
         try:
             image = read_image(path)
+            self.sequence_list.clear()
             if slot == "a":
                 self.image_a_path = str(path)
                 self.source_a_view.set_image(image)
@@ -1024,6 +1073,19 @@ class MainWindow(QMainWindow):
         return self.worker is not None and self.worker.isRunning()
 
     def _set_busy(self, busy):
+        multi = self.sequence_list.count() >= 3
+        self.sequence_group.setVisible(multi)
+        self.fusion_mode.setVisible(not multi)
+        self.warp_mode.setVisible(not multi)
+        self.run_button.setText("生成全景" if multi else "开始配准")
+        self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
+        self.cross_check.setEnabled(not multi)
+        self.refinement.setEnabled(not multi and self.fusion_mode.currentData() == "feather")
+        # RAFT-only workflows consume a pair of aligned source frames, not an N-frame ownership map.
+        for engine in ("neural_alignment", "hybrid"):
+            self.repair_engine.model().item(self.repair_engine.findData(engine)).setEnabled(not multi)
+        if multi and self.repair_engine.currentData() in ("neural_alignment", "hybrid"):
+            self.repair_engine.setCurrentIndex(self.repair_engine.findData("diffusion"))
         self.run_button.setEnabled(not busy)
         self.ai_button.setEnabled(not busy and self.result is not None)
         self.cancel_button.setEnabled(busy)
@@ -1100,19 +1162,45 @@ class MainWindow(QMainWindow):
 
     def _on_result(self, result):
         self.result = result
-        self.source_a_view.set_image(result.registration.image_a)
-        self.source_b_view.set_image(result.registration.image_b)
+        multi = result.metrics.get("sequence_count", 2) > 2
+        self.tabs.setTabEnabled(self.tabs.indexOf(self.poisson_view), result.poisson_image is not None)
+        self.comparison_baseline.model().item(1).setEnabled(result.poisson_image is not None)
+        self.tabs.setTabText(self.tabs.indexOf(self.traditional_view), "多图传统羽化" if multi else "羽化融合")
+        self.tabs.setTabText(self.tabs.indexOf(self.initial_view), "多图全景" if multi else "融合底图")
+        self.comparison_baseline.setItemText(0, "左 · 多图传统羽化" if multi else "左 · 传统羽化")
+        # The registration debug preview is a representative tree edge, not necessarily
+        # the first/last imported photos shown in A and B.
+        if multi and result.source_images:
+            self.source_a_view.set_source_photo(result.source_images[0])
+            self.source_b_view.set_source_photo(result.source_images[-1])
+        else:
+            self.source_a_view.set_image(result.registration.image_a)
+            self.source_b_view.set_image(result.registration.image_b)
         self.traditional_view.set_image(result.traditional_image)
         self.poisson_view.set_image(result.poisson_image)
         initial = result.repair_base_image if result.repair_base_image is not None else result.traditional_image
         self.initial_view.set_image(initial)
-        self.mask_view.set_image(initial, result.mask.binary_mask)
+        self.mask_view.set_image(initial, result.mask.binary_mask, shared_pixmap=self.initial_view._image_item.pixmap())
         self.final_view.set_image(result.final_image if result.metrics["use_ai"] else None)
         self.tabs.setCurrentWidget(self.final_view if result.metrics["use_ai"] else self.initial_view)
         self.comparison_toggle.setEnabled(True)
+        if multi and not result.metrics["use_ai"]:
+            self.comparison_baseline.blockSignals(True)
+            self.comparison_baseline.setCurrentIndex(0)
+            self.comparison_baseline.blockSignals(False)
+            self.comparison_toggle.blockSignals(True)
+            self.comparison_toggle.setChecked(True)
+            self.comparison_toggle.blockSignals(False)
         self._refresh_comparison()
         self.status_label.setText(f"完成 · {result.metrics['total_seconds']:.2f} 秒 · {result.final_image.shape[1]}×{result.final_image.shape[0]}")
-        if result.metrics.get("warp_mode_requested") == "apap":
+        if multi:
+            order = result.metrics.get("sequence_order", [])
+            if order and all(type(i) is int for i in order) and sorted(order) == list(range(self.sequence_list.count())):
+                center = result.metrics.get("sequence_center")
+                names = [self.sequence_list.item(i).text() + ("（基准）" if i == center else "") for i in order]
+                self.path_label.setText("全景从左至右：" + " → ".join(names))
+            self.status_label.setText(self.status_label.text() + " · 已融合全景 · 可在接缝页微调局部蒙版")
+        elif result.metrics.get("warp_mode_requested") == "apap":
             mode = ("APAP 局部配准" if result.metrics.get("warp_mode_applied") == "apap"
                     else "APAP 已回退：使用全局单应性")
             self.status_label.setText(self.status_label.text() + " · " + mode)
@@ -1177,7 +1265,8 @@ class MainWindow(QMainWindow):
                 mask = self.result.mask
             else:
                 mask = generate_seam_mask(self.result.registration, self.config["mask"])
-            self.mask_view.set_image(self.initial_view._image, mask.binary_mask)
+            self.mask_view.set_image(self.initial_view._image, mask.binary_mask,
+                                     shared_pixmap=self.initial_view._image_item.pixmap())
 
     def _set_brush_mode(self, erase):
         """Keep the editing mode visible while preserving the existing mask API."""
@@ -1187,14 +1276,20 @@ class MainWindow(QMainWindow):
         self.status_label.setText("接缝编辑 · 橡皮擦除模式" if erase else "接缝编辑 · 画笔添加模式")
 
     def _save(self):
-        view = self.tabs.currentWidget()
-        if view._image is None:
+        self._export_image(self.tabs.currentWidget()._image)
+
+    def _save_result(self):
+        if self.result is not None:
+            self._export_image(self.result.final_image)
+
+    def _export_image(self, image):
+        if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
         path, _ = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result.png", "PNG (*.png);;JPEG (*.jpg)")
         if path:
             try:
-                write_image(path, view._image)
+                write_image(path, image)
                 self.log.appendPlainText(f"已导出：{path}")
             except Exception as exc:
                 self._on_error(str(exc))
@@ -1217,10 +1312,14 @@ class MainWindow(QMainWindow):
                         item.setToolTip(source_path)
                         self.sequence_list.addItem(item)
                 self.sequence_group.setVisible(self.sequence_list.count() > 2)
+                if self.sequence_list.count() > 2:
+                    self.image_a_path = self.sequence_list.item(0).data(Qt.UserRole)
+                    self.image_b_path = self.sequence_list.item(self.sequence_list.count() - 1).data(Qt.UserRole)
                 self.last_output = Path(path).parent
                 self._load_controls()
                 self._on_result(result)
-                self.path_label.setText(f"已打开：{path}")
+                if not result.metrics.get("sequence_order"):
+                    self.path_label.setText(f"已打开：{path}")
                 self._set_busy(False)
             except Exception as exc:
                 self._on_error(str(exc))

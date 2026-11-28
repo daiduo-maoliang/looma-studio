@@ -38,6 +38,15 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 
 def validate_config(config: dict) -> None:
+    multi = config.get("multi_stitch", {})
+    if (not isinstance(multi, dict) or multi.get("projection", "auto") not in ("auto", "planar", "cylindrical")
+            or multi.get("crop", "wide") not in ("area", "wide")):
+        raise ValueError("无效的多图全景投影或裁剪模式。")
+    for key, default, limit in (("max_canvas_pixels", 20_000_000, 100_000_000),
+                                ("max_canvas_side", 14000, 24000)):
+        val = multi.get(key, default)
+        if type(val) is not int or not 1 <= val <= limit:
+            raise ValueError(f"multi_stitch.{key} 必须是 1 到 {limit} 之间的整数。")
     registration = config["registration"]
     if registration.get("warp_mode", "homography") not in ("homography", "apap"):
         raise ValueError("registration.warp_mode 必须是 homography 或 apap。")

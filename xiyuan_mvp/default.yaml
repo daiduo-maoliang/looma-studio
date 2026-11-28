@@ -21,6 +21,12 @@ registration:
   min_inlier_ratio: 0.25
   min_overlap_ratio: 0.10
   seed: 2026
+multi_stitch:
+  # 3–8 unordered frames. These bounds apply before allocating a canvas.
+  projection: auto             # auto | planar | cylindrical
+  crop: wide                   # wide: near-tie landscape preference; area: maximum supported rectangle
+  max_canvas_pixels: 20000000
+  max_canvas_side: 14000
 mask:
   method: min_cost
   seam_width: 64

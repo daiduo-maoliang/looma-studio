@@ -1,0 +1,800 @@
+{
+  "schema_version": 1,
+  "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+  "evaluator_sha256": "bbdd7fd6ffb425c1d3794b8ef0c9a28b8f033a428b0058cdc75daca3924e5ce9",
+  "environment": {
+    "python": "3.12.10",
+    "opencv": "5.0.0",
+    "numpy": "2.5.3",
+    "opencv_threads": 4,
+    "opencl": false
+  },
+  "protocol": {
+    "inputs": "Local original files, no resizing or synthetic exposure changes in the evaluator.",
+    "A": "Exactly the same estimated transforms and supported crop as B; ungained, distance-feathered sources.",
+    "crop": "Both outputs use one rectangle supported at every pixel. Auto prefers a near-tie wide rectangle only when it retains at least 90% of the maximum supported rectangle area.",
+    "B": "Global per-channel gains with a shared highlight shoulder, smooth-surface harmonization, optimal ownership seams, Laplacian multi-band fusion. No AI retouch.",
+    "exposure_dn": "Area-weighted overlap mean color offsets (absolute paired channel-mean differences) before/after the rounded gain LUT including its shared highlight shoulder, on the same untrimmed sampled support; excludes later spatial harmonization. DN in 8-bit space.",
+    "ghost_gradient": "Same textured overlap pixels for A/B. Mean minimum L2 distance from the output luminance Sobel/8 vector to any valid raw-source vector, normalized by local 3x3 luminance (floor 16 DN) and scaled to 128 DN. Not an object count or ground-truth motion.",
+    "shuffle": "Full independent rematch and re-render after fixed permutation: require same labelled undirected spanning tree, same spatial order and center, exact size and <=1.0 DN full-image MAE.",
+    "white_clip_fraction": "Fraction with all three channels >=254 in the common cropped panorama, sampled every third row/column.",
+    "timing": "Wall time from paths through both blends, common crop and metric sampling; excludes PNG/report I/O. Shuffle is timed separately without quality sampling.",
+    "detail": "Same annotated rectangle on A and B; chosen for high local Sobel disagreement near a true ownership seam. Benchmark metrics are independent of this illustrative ROI."
+  },
+  "scenes": [
+    {
+      "scene_id": "zijing",
+      "scene_no": 1,
+      "source": "openpano/example-data/zijing",
+      "input_count": 5,
+      "inputs": [
+        {
+          "name": "medium01.jpg",
+          "sha256": "389274532a8688b351c8bb56a28a01633aedf03572e14f8afaea8ce433a7dab4"
+        },
+        {
+          "name": "medium02.jpg",
+          "sha256": "676e7fae1456e195baa1ee1273b4cf174c90a62bd4b90203b28f1bbea3b23ab4"
+        },
+        {
+          "name": "medium03.jpg",
+          "sha256": "90ef5891686eab94d721750be4a52fd84d7169c4240faa802dd59be347fccf0b"
+        },
+        {
+          "name": "medium04.jpg",
+          "sha256": "b6964679f6f790052c32fcee1b8867efdeb1743a4d3405c5061e28fe2533565b"
+        },
+        {
+          "name": "medium05.jpg",
+          "sha256": "f38d10248987025f23d7c53bd6a6f2c692c5a91f2e7d1b6c6f55c969b9b0cc96"
+        }
+      ],
+      "width": 2955,
+      "height": 680,
+      "projection": "cylindrical",
+      "sequence_order": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sequence_center": 2,
+      "projection_vertical": "rectilinear",
+      "canvas_scale": 1.0,
+      "focal_px": 1134.1035809308007,
+      "uncropped_canvas_wh": [
+        2993,
+        831
+      ],
+      "crop_ltrb": [
+        15,
+        90,
+        2970,
+        770
+      ],
+      "highlight_knee": 232.21294669562602,
+      "highlight_peak": 272.049404405832,
+      "tree_edges_inliers": [
+        [
+          1,
+          2,
+          824
+        ],
+        [
+          2,
+          3,
+          790
+        ],
+        [
+          1,
+          0,
+          594
+        ],
+        [
+          4,
+          3,
+          430
+        ]
+      ],
+      "gains_bgr": [
+        [
+          0.8388438046202518,
+          0.8553083541712544,
+          0.8386501592885782
+        ],
+        [
+          1.0629839083878307,
+          1.0386036539161287,
+          1.0382091274799035
+        ],
+        [
+          1.0795611285945714,
+          1.0730008671115219,
+          1.0746078068127956
+        ],
+        [
+          1.0550637593543695,
+          1.0602059088175175,
+          1.0642193927640964
+        ],
+        [
+          0.9633320594226397,
+          0.972818485455846,
+          0.9842459465502225
+        ]
+      ],
+      "exposure_overlap_pairs": 7,
+      "gradient_sample_count": 58354,
+      "total_seconds": 3.6618,
+      "shuffle_seconds": 3.4318,
+      "shuffle_pass": true,
+      "shuffle_permutation": [
+        2,
+        4,
+        0,
+        3,
+        1
+      ],
+      "shuffle_order_original_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "shuffle_tree_original_indices": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "shuffle_center_original_index": 2,
+      "shuffle_image_mae_dn": 0.0,
+      "detail_xywh": [
+        1393,
+        192,
+        442,
+        203
+      ],
+      "final_png_sha256": "31c4ca3489af3db3815e2d1bb2121696fb9c33dcd074e46ec8d934786db64e84",
+      "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+      "white_clip_fraction_before": 0.0,
+      "white_clip_fraction_after": 0.0,
+      "combined_seam_mask": "scenes/zijing/combined_seam_mask.png",
+      "exposure_dn_before": 12.595398483306214,
+      "exposure_dn_after": 1.516799109030647,
+      "ghost_gradient_before": 7.300278186798096,
+      "ghost_gradient_after": 0.5346754789352417,
+      "exposure_reduction_dn": 11.078599374275568,
+      "ghost_gradient_reduction": 6.765602707862854
+    },
+    {
+      "scene_id": "garden",
+      "scene_no": 2,
+      "source": "ges/Dataset/APAP-01_garden",
+      "input_count": 5,
+      "inputs": [
+        {
+          "name": "DSC02930.JPG",
+          "sha256": "d78e5192bc61ac559d2a67589f53abe136dd47dad80402f32d97822086f9fdac"
+        },
+        {
+          "name": "DSC02931.JPG",
+          "sha256": "726cb36acd9324934c9da27b6804d7920099a9b5e4ea6acdf14017ff3c41ae45"
+        },
+        {
+          "name": "DSC02932.JPG",
+          "sha256": "ebba136e16d1115bcd33c19799b40c3e2e7b451964b8f050482147a3d438c0a2"
+        },
+        {
+          "name": "DSC02933.JPG",
+          "sha256": "0a4f8d847938a630747250e29dd85ac2fa00dd4e49a0cd5ab861e2a5dcd196cd"
+        },
+        {
+          "name": "DSC02934.JPG",
+          "sha256": "01419c93e267aa28fa56d0486a10532af8ba47b0a6254ada565b0242b99ebf51"
+        }
+      ],
+      "width": 4090,
+      "height": 1144,
+      "projection": "cylindrical",
+      "sequence_order": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sequence_center": 2,
+      "projection_vertical": "rectilinear",
+      "canvas_scale": 1.0,
+      "focal_px": 1937.2018311715926,
+      "uncropped_canvas_wh": [
+        4233,
+        1412
+      ],
+      "crop_ltrb": [
+        19,
+        189,
+        4109,
+        1333
+      ],
+      "highlight_knee": 223.49947189877196,
+      "highlight_peak": 283.6673708016374,
+      "tree_edges_inliers": [
+        [
+          1,
+          2,
+          1106
+        ],
+        [
+          2,
+          3,
+          889
+        ],
+        [
+          0,
+          1,
+          861
+        ],
+        [
+          4,
+          3,
+          299
+        ]
+      ],
+      "gains_bgr": [
+        [
+          1.134861417863891,
+          1.1555019772474653,
+          1.1739668495276225
+        ],
+        [
+          0.956946881900595,
+          0.9618930349214185,
+          0.9581189933067913
+        ],
+        [
+          1.0072772340953025,
+          1.0015553062645342,
+          1.0000804813133468
+        ],
+        [
+          1.0321078723638815,
+          1.0263012091311023,
+          1.0188588093707216
+        ],
+        [
+          0.8687135108257047,
+          0.8546894331127548,
+          0.848938973811003
+        ]
+      ],
+      "exposure_overlap_pairs": 9,
+      "gradient_sample_count": 69459,
+      "total_seconds": 4.7064,
+      "shuffle_seconds": 4.7435,
+      "shuffle_pass": true,
+      "shuffle_permutation": [
+        2,
+        4,
+        0,
+        3,
+        1
+      ],
+      "shuffle_order_original_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "shuffle_tree_original_indices": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "shuffle_center_original_index": 2,
+      "shuffle_image_mae_dn": 0.0,
+      "detail_xywh": [
+        2203,
+        6,
+        720,
+        331
+      ],
+      "final_png_sha256": "5bd3c6b720370b01d6a86761b0f1a39eadff19c356777c1535be12bf25e59f77",
+      "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+      "white_clip_fraction_before": 0.0,
+      "white_clip_fraction_after": 1.3434462851791005e-05,
+      "combined_seam_mask": "scenes/garden/combined_seam_mask.png",
+      "exposure_dn_before": 12.368213163212117,
+      "exposure_dn_after": 2.1423171707949953,
+      "ghost_gradient_before": 10.197203636169434,
+      "ghost_gradient_after": 0.60648512840271,
+      "exposure_reduction_dn": 10.225895992417122,
+      "ghost_gradient_reduction": 9.590718507766724
+    },
+    {
+      "scene_id": "building",
+      "scene_no": 3,
+      "source": "ges/Dataset/GES-04_Building-4",
+      "input_count": 5,
+      "inputs": [
+        {
+          "name": "0.jpg",
+          "sha256": "7db40e864b03de3a547d120b73472ec9ba5ace3df8764e03758db94b3487ce9f"
+        },
+        {
+          "name": "1.jpg",
+          "sha256": "c002127d386deb64f5a09e40a66912338fd6ae9e61b8f8936cd71ce9b858bf53"
+        },
+        {
+          "name": "2.jpg",
+          "sha256": "d5e80af9d389fc68c34ccff3490d1ded356930c83d223eef85f4dda01b339c76"
+        },
+        {
+          "name": "3.jpg",
+          "sha256": "b9a1fca902e96879fcafa1508caf36ef1d5f90e2137b153cf7c8dcd8852ce69b"
+        },
+        {
+          "name": "4.jpg",
+          "sha256": "f864068cdfebb6cb7f2fb647d7d29f34c63d1b27616a27b80952d80e7981c174"
+        }
+      ],
+      "width": 4141,
+      "height": 2012,
+      "projection": "cylindrical",
+      "sequence_order": [
+        0,
+        1,
+        2,
+        4,
+        3
+      ],
+      "sequence_center": 1,
+      "projection_vertical": "equidistant",
+      "canvas_scale": 0.7772132251456253,
+      "focal_px": 2814.8202866260076,
+      "uncropped_canvas_wh": [
+        5989,
+        3338
+      ],
+      "crop_ltrb": [
+        1410,
+        1230,
+        5551,
+        3242
+      ],
+      "highlight_knee": 173.60078496182632,
+      "highlight_peak": 350.1989533842316,
+      "tree_edges_inliers": [
+        [
+          1,
+          0,
+          859
+        ],
+        [
+          4,
+          3,
+          523
+        ],
+        [
+          1,
+          2,
+          405
+        ],
+        [
+          1,
+          4,
+          277
+        ]
+      ],
+      "gains_bgr": [
+        [
+          1.3700340777775424,
+          1.3530364134836823,
+          1.3733292289577708
+        ],
+        [
+          1.1137810081931088,
+          1.1137993472720449,
+          1.1204187246553807
+        ],
+        [
+          0.8752252046301097,
+          0.8858346361450946,
+          0.863260884234956
+        ],
+        [
+          0.8148312314939135,
+          0.8196788659317269,
+          0.8098111320911097
+        ],
+        [
+          0.8243374826091083,
+          0.8257984849232116,
+          0.8314773779500679
+        ]
+      ],
+      "exposure_overlap_pairs": 9,
+      "gradient_sample_count": 86421,
+      "total_seconds": 5.3118,
+      "shuffle_seconds": 4.9724,
+      "shuffle_pass": true,
+      "shuffle_permutation": [
+        2,
+        4,
+        0,
+        3,
+        1
+      ],
+      "shuffle_order_original_indices": [
+        0,
+        1,
+        2,
+        4,
+        3
+      ],
+      "shuffle_tree_original_indices": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "shuffle_center_original_index": 1,
+      "shuffle_image_mae_dn": 0.0,
+      "detail_xywh": [
+        943,
+        967,
+        720,
+        331
+      ],
+      "final_png_sha256": "802e613592b958226916829008a36d2d063baf64fb818b3298f69d497e67c767",
+      "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+      "white_clip_fraction_before": 0.0030194755091183197,
+      "white_clip_fraction_after": 0.000246047325260535,
+      "combined_seam_mask": "scenes/building/combined_seam_mask.png",
+      "exposure_dn_before": 21.189792247139827,
+      "exposure_dn_after": 3.9992489415741046,
+      "ghost_gradient_before": 7.812623023986816,
+      "ghost_gradient_after": 0.7364979386329651,
+      "exposure_reduction_dn": 17.190543305565722,
+      "ghost_gradient_reduction": 7.076125085353851
+    },
+    {
+      "scene_id": "wanda",
+      "scene_no": 4,
+      "source": "ges/Dataset/GES-22_WandaIndoor-1",
+      "input_count": 4,
+      "inputs": [
+        {
+          "name": "00.jpg",
+          "sha256": "c446498f2a65dd48019cd3ec12a29df73bbf587999579a24d2085f1f147beb6d"
+        },
+        {
+          "name": "01.jpg",
+          "sha256": "e2ab4b0d4b95548a587ffc847e5dfbc4453b9da59181b6cc9cc05364e4fbed8d"
+        },
+        {
+          "name": "02.jpg",
+          "sha256": "b01a9233eb03b7b6d93c792a923770bb5363dd9f694d93ee3199428d77cb0e1c"
+        },
+        {
+          "name": "03.jpg",
+          "sha256": "e705c93b3c97a1cec0899d297b179457825b9e6ae45165aa8a2e5286c0a10107"
+        }
+      ],
+      "width": 4392,
+      "height": 3645,
+      "projection": "cylindrical",
+      "sequence_order": [
+        3,
+        2,
+        1,
+        0
+      ],
+      "sequence_center": 1,
+      "projection_vertical": "rectilinear",
+      "canvas_scale": 1.0,
+      "focal_px": 2956.633351042648,
+      "uncropped_canvas_wh": [
+        4556,
+        4319
+      ],
+      "crop_ltrb": [
+        103,
+        335,
+        4495,
+        3980
+      ],
+      "highlight_knee": 239.74460436974186,
+      "highlight_peak": 262.00719417367753,
+      "tree_edges_inliers": [
+        [
+          3,
+          2,
+          1039
+        ],
+        [
+          1,
+          2,
+          752
+        ],
+        [
+          0,
+          1,
+          325
+        ]
+      ],
+      "gains_bgr": [
+        [
+          0.957716739718343,
+          0.9624949602207804,
+          0.9726391020993329
+        ],
+        [
+          1.003899850805757,
+          0.9997252011243215,
+          1.0013876540346531
+        ],
+        [
+          1.0274791928379512,
+          1.0238421258833117,
+          1.0161010998655198
+        ],
+        [
+          1.0108895990692783,
+          1.0139250168953635,
+          1.0098619480470352
+        ]
+      ],
+      "exposure_overlap_pairs": 6,
+      "gradient_sample_count": 38428,
+      "total_seconds": 5.6105,
+      "shuffle_seconds": 5.4532,
+      "shuffle_pass": true,
+      "shuffle_permutation": [
+        2,
+        0,
+        3,
+        1
+      ],
+      "shuffle_order_original_indices": [
+        3,
+        2,
+        1,
+        0
+      ],
+      "shuffle_tree_original_indices": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "shuffle_center_original_index": 1,
+      "shuffle_image_mae_dn": 0.0,
+      "detail_xywh": [
+        1489,
+        1366,
+        720,
+        331
+      ],
+      "final_png_sha256": "f47a992e22b8ab4ba23aef53ad7f5ce8780e75a9dfdce85b1138b87976cbd35c",
+      "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+      "white_clip_fraction_before": 0.00030526883896647103,
+      "white_clip_fraction_after": 8.432840855427377e-06,
+      "combined_seam_mask": "scenes/wanda/combined_seam_mask.png",
+      "exposure_dn_before": 2.472276711507842,
+      "exposure_dn_after": 0.6485375484981664,
+      "ghost_gradient_before": 7.306035995483398,
+      "ghost_gradient_after": 0.36077335476875305,
+      "exposure_reduction_dn": 1.8237391630096755,
+      "ghost_gradient_reduction": 6.945262640714645
+    },
+    {
+      "scene_id": "santamaria",
+      "scene_no": 5,
+      "source": "ges/Dataset/NISwGSP-02_SantaMaria-all",
+      "input_count": 5,
+      "inputs": [
+        {
+          "name": "01.jpg",
+          "sha256": "7b5c3a10e8ad3d0d90c7ca90874428bd673d44dc9336793b232b1ff8f76c7cf5"
+        },
+        {
+          "name": "02.jpg",
+          "sha256": "82e8fb09467f64b55aa8b52723acd5fa859ecde731920bd6dbf073684c8dc999"
+        },
+        {
+          "name": "03.jpg",
+          "sha256": "3b89699230515ab546bf6f36078bb5d225120728d75441ee8d94d9959d892171"
+        },
+        {
+          "name": "04.jpg",
+          "sha256": "2e14c1cb3a2be54656cac2dd31dd0489622754e065115c567bcfbbfbace494db"
+        },
+        {
+          "name": "05.jpg",
+          "sha256": "947ed950a9c4b84e5eed0d27345e68104bf19dac2c44053ed92e7b5b37b9e3ac"
+        }
+      ],
+      "width": 4441,
+      "height": 2495,
+      "projection": "cylindrical",
+      "sequence_order": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sequence_center": 2,
+      "projection_vertical": "equidistant",
+      "canvas_scale": 0.9126164967426128,
+      "focal_px": 2661.8355958310103,
+      "uncropped_canvas_wh": [
+        4918,
+        4066
+      ],
+      "crop_ltrb": [
+        399,
+        997,
+        4840,
+        3492
+      ],
+      "highlight_knee": 153.46000776368885,
+      "highlight_peak": 377.0533229817482,
+      "tree_edges_inliers": [
+        [
+          1,
+          2,
+          963
+        ],
+        [
+          1,
+          0,
+          904
+        ],
+        [
+          4,
+          3,
+          845
+        ],
+        [
+          3,
+          2,
+          794
+        ]
+      ],
+      "gains_bgr": [
+        [
+          0.9008027150840687,
+          0.8812849675181605,
+          0.8577788951325577
+        ],
+        [
+          1.4786404822813655,
+          1.4371072820222244,
+          1.4462732879534241
+        ],
+        [
+          1.1809528460451397,
+          1.1701468200211615,
+          1.1634746671923746
+        ],
+        [
+          0.6335740418446004,
+          0.6778730834754984,
+          0.6942945042929838
+        ],
+        [
+          0.8057404780523448,
+          0.8333778566218217,
+          0.8379982191640287
+        ]
+      ],
+      "exposure_overlap_pairs": 9,
+      "gradient_sample_count": 96103,
+      "total_seconds": 7.1188,
+      "shuffle_seconds": 6.8329,
+      "shuffle_pass": true,
+      "shuffle_permutation": [
+        2,
+        4,
+        0,
+        3,
+        1
+      ],
+      "shuffle_order_original_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "shuffle_tree_original_indices": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "shuffle_center_original_index": 2,
+      "shuffle_image_mae_dn": 0.0,
+      "detail_xywh": [
+        1279,
+        1285,
+        720,
+        331
+      ],
+      "final_png_sha256": "a906fd64dba212d631ed03cfc4c6efea2686e501480851d84b7013ec7853fda7",
+      "engine_sha256": "ef057b955efe3b52172afa88b190780a9db1f48f357e591953a9d6610817889a",
+      "white_clip_fraction_before": 0.009896185010128292,
+      "white_clip_fraction_after": 0.0,
+      "combined_seam_mask": "scenes/santamaria/combined_seam_mask.png",
+      "exposure_dn_before": 35.61938709964292,
+      "exposure_dn_after": 1.3213371175961757,
+      "ghost_gradient_before": 5.1398701667785645,
+      "ghost_gradient_after": 0.7112739682197571,
+      "exposure_reduction_dn": 34.29804998204675,
+      "ghost_gradient_reduction": 4.428596198558807
+    }
+  ]
+}
