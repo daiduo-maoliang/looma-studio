@@ -15,10 +15,10 @@ from scripts.verify_order34_cpcc_kit import AuditError, Word, check_code, check_
 def test_receipt_is_bound_to_delivered_bytes():
     receipt = json.loads((KIT / REPORT).read_text("utf-8"))
     assert receipt["software"] == TITLE and receipt["passed"] is True
-    assert receipt["source_inventory"]["effective_lines"] == 18_754
+    assert receipt["source_inventory"]["effective_lines"] == 18_766
     assert receipt["source_inventory"]["file_count"] == 93
     assert receipt["pdf"][SOURCE]["code_lines_per_page"] == [52] * 60
-    assert receipt["pdf"][SOURCE]["ordinal_ranges"] == [[1, 1560], [17195, 18754]]
+    assert receipt["pdf"][SOURCE]["ordinal_ranges"] == [[1, 1560], [17207, 18766]]
     assert 16 <= receipt["pdf"][MANUAL]["pages"] <= 20
     for name in (SOURCE, MANUAL):
         data = (KIT / name).read_bytes()
@@ -40,10 +40,10 @@ def test_binary_audit_recomputes_receipt():
 
 def test_guide_is_current_and_has_usable_field_lengths():
     guide = (KIT / GUIDE).read_text("utf-8")
-    assert guide == guide_text(18_754)
+    assert guide == guide_text(18_766)
     assert 250 <= len(FUNCTIONS) <= 400 and 200 <= len(TECHNIQUE) <= 350
     assert 0 < len(TECHNIQUE_SHORT) <= 100
-    for field in ("织幕全景图像拼接软件", "织幕全景", "V3.0", "2026-11-29", "18754"):
+    for field in ("织幕全景图像拼接软件", "织幕全景", "V3.0", "2026-11-29", "18766"):
         assert f"`{field}`" in guide
     assert "[请本人填写]" in guide and not scan(guide, brand=False)
     assert len(re.findall(r"^\d+\. \*\*", guide, re.M)) == 6
