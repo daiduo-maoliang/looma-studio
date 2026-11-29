@@ -21,6 +21,8 @@ def _check_workspaces(app, window):
     if modes != ["pair", "multi", "batch", "video"] or len(window.quad_view.views) != 4:
         raise RuntimeError("Studio is missing a required workspace or quad comparison view")
 
+    if not window.auto_pro.isVisible() or window.auto_pro.isChecked():
+        raise RuntimeError("Pair workspace does not expose the opt-in Smart Auto-Pro control")
     window.warp_mode.setCurrentIndex(window.warp_mode.findData("layered_parallax"))
     window.motion_aware.setChecked(True)
     window.hdr_color_harmony.setChecked(True)
@@ -43,7 +45,7 @@ def _check_workspaces(app, window):
     if not window.sequence_group.isVisible() or not window.hdr_color_harmony.isVisible():
         raise RuntimeError("Multi panorama workspace is not active")
     window._sync_config()
-    if (window.geometry_group.isVisible() or any(window.config["registration"][k]
+    if (window.geometry_group.isVisible() or window.auto_pro.isVisible() or any(window.config["registration"][k]
             for k in ("auto_lens_undistort", "extreme_matching"))):
         raise RuntimeError("Pair-only registration switches leaked into the multi workspace")
     window.color_preset.setCurrentIndex(window.color_preset.findData("natural"))
@@ -138,7 +140,8 @@ def run_self_check(app, window, output):
                     bundled.append(name)
     report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
                   qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
-                  workspaces=modes, quad_views=len(window.quad_view.views), virtual_modules=virtual,
+                  workspaces=modes, smart_auto_pro_pair_control=window.auto_pro.isVisible(),
+                  quad_views=len(window.quad_view.views), virtual_modules=virtual,
                   pair_registration={key: window.config["registration"][key]
                                      for key in ("auto_lens_undistort", "extreme_matching")},
                   finish_controls={key: window.config["postprocess"][key]

@@ -62,3 +62,8 @@ class StitchResult:
     @property
     def has_processed_output(self):
         return bool(self.metrics.get("use_ai") or self.metrics.get("outpainting") or self.metrics.get("dynamic_clone"))
+
+    @property
+    def has_auto_pro_geometry(self):
+        """True even after a post-edit: manual presets cannot replay this base."""
+        return "auto_pro" in self.metrics or "source_auto_pro" in self.metrics

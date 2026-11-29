@@ -123,6 +123,17 @@ def _sample(pa: np.ndarray, pb: np.ndarray, shape: tuple[int, ...]) -> np.ndarra
     return rng.permutation(np.asarray(selected, dtype=int))
 
 
+def _pair_split(points_a, points_b, shape_a, shape_b, valid_mask_a=None, valid_mask_b=None):
+    """One deterministic split shared by the optimizer and optional spatial audit."""
+    pa, pb = (np.asarray(p, dtype=float).reshape(-1, 2) for p in (points_a, points_b))
+    if len(pa) != len(pb):
+        raise ValueError("correspondence arrays must have the same length")
+    valid = _visible(pa, shape_a, valid_mask_a) & _visible(pb, shape_b, valid_mask_b)
+    pa, pb = pa[valid], pb[valid]
+    ids = _sample(pa, pb, shape_a)
+    return pa, pb, ids[::4], np.delete(ids, np.arange(0, len(ids), 4))
+
+
 def estimate_radial_distortion_pair(
     img_a: np.ndarray, img_b: np.ndarray, *, points_a: np.ndarray | None = None,
     points_b: np.ndarray | None = None, shared: bool = True,
@@ -141,15 +152,9 @@ def estimate_radial_distortion_pair(
         raise ValueError("supply both correspondence arrays or neither")
     if points_a is None:
         points_a, points_b = pair_observations(img_a, img_b, valid_mask_a, valid_mask_b)
-    pa, pb = (np.asarray(p, dtype=float).reshape(-1, 2) for p in (points_a, points_b))
-    if len(pa) != len(pb):
-        raise ValueError("correspondence arrays must have the same length")
-    valid = _visible(pa, img_a.shape, valid_mask_a) & _visible(pb, img_b.shape, valid_mask_b)
-    pa, pb = pa[valid], pb[valid]
-    ids = _sample(pa, pb, img_a.shape)
-    if len(ids) < (28 if shared else 48):
+    pa, pb, va, tr = _pair_split(points_a, points_b, img_a.shape, img_b.shape, valid_mask_a, valid_mask_b)
+    if len(va) + len(tr) < (28 if shared else 48):
         return RadialEstimate()
-    va, tr = ids[::4], np.delete(ids, np.arange(0, len(ids), 4))
     a, b = (pa-ca)/sa, (pb-cb)/sb
     # Loose consensus allows the curved periphery to contribute to calibration.
     h, _ = cv2.findHomography(b[tr], a[tr], cv2.USAC_MAGSAC, .018, maxIters=5000)

@@ -28,6 +28,12 @@ def _check_outpaint_consent(config, confirmed):
         raise StitchError("云端去黑边需单次确认（CLI: --allow-cloud）；未发送图片。")
 
 
+def _mark_pro_audit_as_source(metrics):
+    # The receipt measured the original pixels, not this edited result.
+    if "auto_pro" in metrics:
+        metrics["source_auto_pro"] = metrics.pop("auto_pro")
+
+
 def _apply_outpainting(result, config, *, progress=None, cancelled=None):
     """Final stage, after any seam repair. Never derive support from pixel color."""
     options = config.get("outpainting", {})
@@ -49,6 +55,7 @@ def _apply_outpainting(result, config, *, progress=None, cancelled=None):
         kwargs["sdxl_options"] = sdxl_options({**ai, "sdxl": {**ai.get("sdxl", {}), "preset": "baseline"}})
     result.final_image, audit = outpaint_borders(result.final_image, result.valid_mask, mode,
                                                 progress=progress, cancelled=cancelled, **kwargs)
+    _mark_pro_audit_as_source(result.metrics)
     result.metrics["outpainting"] = audit
 
 
@@ -99,9 +106,10 @@ class StitchPipeline:
                                            checkpoint_dir=options.get("checkpoint_dir"),
                                            progress=progress, cancelled=cancelled, **extra)
         elapsed = time.perf_counter() - start
-        return replace(prepared, final_image=image, clone_mask=np.uint8(clone_mask != 0) * 255,
-                       metrics={**prepared.metrics, "dynamic_clone": audit, "clone_seconds": elapsed,
-                                "total_seconds": prepared.metrics.get("total_seconds", 0.) + elapsed})
+        metrics = {**prepared.metrics, "dynamic_clone": audit, "clone_seconds": elapsed,
+                   "total_seconds": prepared.metrics.get("total_seconds", 0.) + elapsed}
+        _mark_pro_audit_as_source(metrics)
+        return replace(prepared, final_image=image, clone_mask=np.uint8(clone_mask != 0) * 255, metrics=metrics)
 
     def run(self, image_a: str | Path | np.ndarray, image_b: str | Path | np.ndarray, *,
             use_ai: bool = False, custom_mask: np.ndarray | None = None,
@@ -112,6 +120,8 @@ class StitchPipeline:
             comparison_homography_b_to_a: np.ndarray | None = None,
             cloud_confirmed: bool = False, clone_mask: np.ndarray | None = None) -> StitchResult:
         started = time.perf_counter()
+        if prepared is not None and prepared.has_auto_pro_geometry:
+            raise StitchError("不能用手动配置重算 Pro 底图上的接缝。请关闭 Pro 开关，重新执行手动配准。")
         validate_config(self.config)
         _check_outpaint_consent(self.config, cloud_confirmed)
         if (clone_mask is not None and self.config.get("dynamic_ghost", {}).get("engine") == "cloud_gpt26"

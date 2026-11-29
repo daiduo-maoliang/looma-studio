@@ -18,7 +18,7 @@ from .image_io import read_image, write_image
 from .multi_input import sequence_preview, validate_sources
 from .pipeline import StitchPipeline
 from .studio_actions import StudioActions, new_history
-from .studio_widgets import BatchPage, QuadCompare
+from .studio_widgets import BatchPage, QuadCompare, describe_auto_pro
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
@@ -366,6 +366,7 @@ class MainWindow(StudioActions, QMainWindow):
             app.setProperty("xiyuan_fonts_configured", True)
         super().__init__()
         self.setWindowTitle(f"曦源全景工作室 v{__version__} · Panorama Studio")
+        self.setAcceptDrops(True)
         self.resize(1380, 900)
         self.config = load_config()
         # Flagship presets apply to *new desktop sessions*, never to historical CLI runs/configs.
@@ -487,6 +488,13 @@ class MainWindow(StudioActions, QMainWindow):
         panel_heading = QLabel("场景检查器")
         panel_heading.setObjectName("panelHeading")
         controls.addWidget(panel_heading)
+        self.auto_pro = QPushButton("一键 Pro 智能模式\n（自动诊断并启用所需引擎）")
+        self.auto_pro.setObjectName("smartAutoPro")
+        self.auto_pro.setCheckable(True)
+        self.auto_pro.setAccessibleName("一键 Pro 智能模式（自动诊断并启用所需引擎）")
+        self.auto_pro.setToolTip("拖入两张重叠照片，点击即运行。仅本地诊断；再次点击可返回手动模式。")
+        self.auto_pro.clicked.connect(self._toggle_auto_pro)
+        controls.addWidget(self.auto_pro)
         self.sequence_group = QGroupBox("多图序列 · 自动配对，无需排序")
         sequence_layout=QVBoxLayout(self.sequence_group)
         self.sequence_list=QListWidget()
@@ -940,6 +948,8 @@ class MainWindow(StudioActions, QMainWindow):
         QPushButton:disabled { background: #eef1f3; color: #9aa8b1; border-color: #e0e6ea; }
         QPushButton#primaryAction { background: #0f7581; color: white; border-color: #0f7581; }
         QPushButton#primaryAction:hover { background: #0a6470; }
+        QPushButton#smartAutoPro { background: #185c70; color: white; border-color: #185c70; padding: 7px; font-weight: bold; }
+        QPushButton#smartAutoPro:checked { background: #16664f; }
         QPushButton#accentAction { background: #d8744a; color: white; border-color: #d8744a; }
         QPushButton#accentAction:hover { background: #bd5f38; }
         QPushButton#cancelAction { color: #a85443; }
@@ -1310,10 +1320,44 @@ class MainWindow(StudioActions, QMainWindow):
         self._set_busy(False)
         self.status_label.setText("图片顺序已变更，请重新配准。")
 
-    def set_input(self, slot, path):
+    def _dropped_pair(self, mime):
+        if self._is_busy() or self.work_mode.currentData() != "pair" or not mime.hasUrls():
+            return []
+        urls = mime.urls()
+        if len(urls) != 2 or not all(url.isLocalFile() for url in urls):
+            return []
+        paths = [Path(url.toLocalFile()) for url in urls]
+        extensions = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+        return paths if all(p.suffix.lower() in extensions and p.is_file() for p in paths) else []
+
+    def dragEnterEvent(self, event):
+        if self._dropped_pair(event.mimeData()):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        paths = self._dropped_pair(event.mimeData())
+        if not paths:
+            event.ignore()
+            return
         try:
-            image = read_image(path)
+            images = [read_image(p) for p in paths]
+        except (OSError, RuntimeError, ValueError):
+            self._on_error("未替换输入：请拖入两张可读取的本地照片。")
+            event.ignore()
+            return
+        # Decode both before replacing either half of the current document.
+        for slot, path, image in zip(("a", "b"), paths, images):
+            self.set_input(slot, path, image=image)
+        event.acceptProposedAction()
+
+    def set_input(self, slot, path, *, image=None):
+        try:
+            if image is None:
+                image = read_image(path)
             self._pick_mode("pair")
+            self.auto_pro.setChecked(False)  # new inputs require a fresh, explicit run
             self.sequence_list.clear()
             if slot == "a":
                 self.image_a_path = str(path)
@@ -1342,6 +1386,12 @@ class MainWindow(StudioActions, QMainWindow):
 
     def _set_busy(self, busy):
         multi = self._editor_mode == "multi"
+        pair = self.work_mode.currentData() == "pair"
+        pro = pair and self.auto_pro.isChecked()
+        pro_geometry = self.result is not None and self.result.has_auto_pro_geometry
+        manual_edit = not busy and self.result is not None and not pro_geometry
+        self.auto_pro.setVisible(pair)
+        self.auto_pro.setEnabled(not busy and pair and bool(self.image_a_path and self.image_b_path))
         self.work_mode.setEnabled(not busy)
         self.batch_page.controls_card.setEnabled(not busy)
         self.batch_page.cancel.setEnabled(busy and self.work_mode.currentData() == "batch")
@@ -1352,14 +1402,16 @@ class MainWindow(StudioActions, QMainWindow):
         self.redo_button.setEnabled(not busy and self.work_mode.currentData() != "batch" and self.history.can_redo)
         self.sequence_group.setVisible(multi)
         self.fusion_mode.setVisible(not multi)
-        self.hdr_color_harmony.setEnabled(not busy)
+        self.hdr_color_harmony.setEnabled(not busy and not pro)
         self.geometry_group.setVisible(not multi)
+        self.geometry_group.setEnabled(not busy and not pro)
         self.motion_aware.setEnabled(not busy)
         self.auto_lens_undistort.setEnabled(not busy and not multi)
         self.extreme_matching.setEnabled(not busy and not multi)
         self.clone_button.setEnabled(not busy and self.result is not None)
-        self.run_button.setText("生成全景" if multi else "开始配准")
-        self.run_button.setToolTip("自动配对并融合全部照片" if multi else "读取两张图片，自动配准并生成融合底图")
+        self.run_button.setText("生成全景" if multi else "运行 Pro 智能拼接" if pro else "开始配准")
+        self.run_button.setToolTip("自动配对并融合全部照片" if multi else
+                                   "重新诊断这两张照片并交付成片" if pro else "读取两张图片，自动配准并生成融合底图")
         self.cross_check.setEnabled(not multi)
         self.refinement.setEnabled(not multi and not self.hdr_color_harmony.isChecked() and self.fusion_mode.currentData() == "feather")
         # RAFT-only workflows consume a pair of aligned source frames, not an N-frame ownership map.
@@ -1368,23 +1420,25 @@ class MainWindow(StudioActions, QMainWindow):
         if multi and self.repair_engine.currentData() in ("neural_alignment", "hybrid"):
             self.repair_engine.setCurrentIndex(self.repair_engine.findData("diffusion"))
         self.run_button.setEnabled(not busy)
-        self.ai_button.setEnabled(not busy and self.result is not None)
+        self.ai_button.setEnabled(manual_edit)
+        self.ai_button.setToolTip("如需手动修缝，请关闭 Pro 开关并重新配准。" if pro_geometry else
+                                  "使用当前接缝区域和修复设置生成结果")
         self.cancel_button.setEnabled(busy)
         self.save_button.setEnabled(not busy and self.result is not None)
         self.quick_export_button.setEnabled(not busy and self.result is not None)
         self.upright_mode.setEnabled(not busy)
         self.color_preset.setEnabled(not busy)
         self.external_export_button.setEnabled(not busy)
-        self.job_button.setEnabled(not busy and self.result is not None)
+        self.job_button.setEnabled(manual_edit)
         self.settings_group.setEnabled(not busy)
-        self.fusion_mode.setEnabled(not busy and not (self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
+        self.fusion_mode.setEnabled(not busy and not (pro or self.auto_router.isChecked() or self.hdr_color_harmony.isChecked()))
         self.defect_preview.setEnabled(not busy)
         self.warp_mode.setEnabled(not busy)
         self.outpaint_mode.setEnabled(not busy)
         self.comparison_toggle.setEnabled(not busy and self.result is not None)
         self.comparison_baseline.setEnabled(not busy and self.result is not None and self.comparison_toggle.isChecked())
-        self.mask_group.setEnabled(not busy and self.result is not None)
-        self.mask_view.setEnabled(not busy)
+        self.mask_group.setEnabled(manual_edit)
+        self.mask_view.setEnabled(not busy and not pro_geometry)
         self.sequence_group.setEnabled(not busy)
         for action in self.file_actions:
             action.setEnabled(not busy)
@@ -1395,6 +1449,9 @@ class MainWindow(StudioActions, QMainWindow):
     def _start(self, use_ai):
         if self._is_busy():
             return
+        if not use_ai and self.auto_pro.isChecked() and self.work_mode.currentData() == "pair":
+            self._start_auto_pro()
+            return
         if self._editor_mode == "multi" and self.sequence_list.count() < 3 and not use_ai:
             self._on_error("请先导入 3–8 张全景照片。")
             return
@@ -1403,6 +1460,9 @@ class MainWindow(StudioActions, QMainWindow):
             return
         if use_ai and self.result is None:
             self._on_error("请先完成自动配准。")
+            return
+        if use_ai and self.result.has_auto_pro_geometry:
+            self._on_error("如需手动修缝，请关闭 Pro 开关并重新配准。")
             return
         try:
             self._sync_config()
@@ -1494,7 +1554,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.tabs.setTabEnabled(self.tabs.indexOf(self.poisson_view), result.poisson_image is not None)
         self.comparison_baseline.model().item(1).setEnabled(result.poisson_image is not None)
         self.tabs.setTabText(self.tabs.indexOf(self.traditional_view), "多图传统羽化" if multi else "羽化融合")
-        self.tabs.setTabText(self.tabs.indexOf(self.initial_view), "多图全景" if multi else "融合底图")
+        pro_report = result.metrics.get("auto_pro")
+        self.tabs.setTabText(self.tabs.indexOf(self.initial_view), "多图全景" if multi else
+                             "Pro 智能成片" if pro_report and not result.has_processed_output else "融合底图")
         self.comparison_baseline.setItemText(0, "左 · 多图传统羽化" if multi else "左 · 传统羽化")
         # The registration debug preview is a representative tree edge, not necessarily
         # the first/last imported photos shown in A and B.
@@ -1598,6 +1660,12 @@ class MainWindow(StudioActions, QMainWindow):
             if guard and not guard["accepted"]:
                 self.status_label.setText(self.status_label.text() + " · 二次质检已回退底图")
         self._show_defect_overlay()
+        if pro_report:
+            summary, detail = describe_auto_pro(pro_report)
+            self.status_label.setText(self.status_label.text() + " · " + summary)
+            self.log.appendPlainText(summary + "\n" + detail)
+        elif result.metrics.get("source_auto_pro"):
+            self.status_label.setText(self.status_label.text() + " · Pro 成片后期版本，原体检仅对应修改前的像素")
         if self.last_output and not self._restoring:
             self.log.appendPlainText(f"运行记录：{self.last_output.resolve()}")
         self._set_busy(self._is_busy())
@@ -1695,6 +1763,7 @@ class MainWindow(StudioActions, QMainWindow):
         if path:
             try:
                 result, report = load_run(path)
+                self.auto_pro.setChecked(False)
                 self._pick_mode("multi" if result.metrics.get("sequence_count", 2) > 2 else "pair")
                 self.history.clear()
                 self.config = load_config(overrides=report["config"])
@@ -1727,6 +1796,7 @@ class MainWindow(StudioActions, QMainWindow):
         if path:
             try:
                 self.config = load_config(path)
+                self.auto_pro.setChecked(False)
                 self.pipeline.config = self.config
                 self._load_controls()
                 if self.result is not None:
@@ -1746,6 +1816,9 @@ class MainWindow(StudioActions, QMainWindow):
 
     def _export_job(self):
         if self.result is None:
+            return
+        if self.result.has_auto_pro_geometry:
+            self._on_error("Pro 成片不能用手动配置导出修缝任务；请关闭 Pro 开关并重新配准。")
             return
         if (self.outpaint_mode.currentData() == "cloud_gpt26" or
                 (not self.auto_router.isChecked() and self.repair_engine.currentData() == "cloud")):
