@@ -206,7 +206,7 @@ def run_fusion(left: Path, right: Path, *, case_id: str = "custom", prompt: str 
         Image.open(truth).convert("RGB").save(reference)
     (folder / "prompt.txt").write_text(prompt, encoding="utf-8")
     artifact_root().mkdir(parents=True, exist_ok=True)
-    output = artifact_root() / ("xiyuan-gpt-fusion-" + run_id + ".png")
+    output = artifact_root() / ("looma-gpt-fusion-" + run_id + ".png")
     metadata = {
         "id": run_id, "case_id": case_id, "status": "running", "created_at": datetime.now(timezone.utc).isoformat(),
         "provider": provider.public(), "model_requested": model, "model_returned": None,

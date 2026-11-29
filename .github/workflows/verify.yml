@@ -13,6 +13,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: '1'
+      OPENCV_OPENCL_RUNTIME: disabled
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,11 +33,18 @@ jobs:
       - name: Install and run outside checkout
         run: |
           python -m venv .venv-check --system-site-packages
-          .venv-check/Scripts/python.exe -m pip install --no-deps (Get-ChildItem dist/*.whl).FullName
+          .venv-check/Scripts/python.exe -m pip install --no-deps --force-reinstall (Get-ChildItem dist/*.whl).FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $taskPython = (Resolve-Path '.venv-check/Scripts/python.exe').Path
+          $scripts = Split-Path $taskPython
           Push-Location $env:RUNNER_TEMP
-          & $taskPython -I -c "from xiyuan_mvp import __version__; from xiyuan_mvp.pipeline import StitchPipeline; import numpy as np; a=np.random.default_rng(2026).integers(0,256,(160,400,3),dtype=np.uint8); r=StitchPipeline().run(a[:,:280],a[:,120:]); assert r.metrics['inliers'] >= 8; print(__version__, r.final_image.shape)"
+          $expected = & $taskPython -I -c "import looma, xiyuan_mvp, sys; from pathlib import Path; assert all(Path(m.__file__).is_relative_to(sys.prefix) for m in (looma, xiyuan_mvp)); print('Looma Studio', looma.__version__)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($name in @('looma', 'looma-studio')) {
+            $version = & (Join-Path $scripts "$name.exe") --version
+            if ($LASTEXITCODE -ne 0 -or $version -ne $expected) { throw "Wheel launcher failed: $name" }
+          }
+          & $taskPython -I -c "from looma import StitchPipeline, __version__; from xiyuan_mvp.pipeline import StitchPipeline as Legacy; assert Legacy is StitchPipeline; import numpy as np; a=np.random.default_rng(2026).integers(0,256,(160,400,3),dtype=np.uint8); r=StitchPipeline().run(a[:,:280],a[:,120:]); assert r.metrics['inliers'] >= 8; print(__version__, r.final_image.shape)"
           $taskExit = $LASTEXITCODE
           Pop-Location
           exit $taskExit

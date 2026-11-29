@@ -164,7 +164,7 @@ def build_audit_card(bgr, audit, *, title="全景质量体检卡"):
     d = ImageDraw.Draw(card)
     d.rectangle((0, 0, width, 155), fill=INK)
     d.rectangle((0, 0, 13, 155), fill=GOLD)
-    _label(d, (46, 34), "XIYUAN   /   IMAGING LAB      •      QUALITY SERIES   025", 17,
+    _label(d, (46, 34), "LOOMA STUDIO / QUALITY AUDIT", 17,
            bold=True, color="#A6DBCC")
     # Fit long caller-supplied titles inside the header, away from the score badge.
     heading = str(title)
@@ -269,8 +269,8 @@ def build_audit_report_html(audit, card_png: bytes, *, title="全景质量证书
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'">
-<title>{safe_title}</title><style>{_CSS}</style></head><body><main>
-<header><div class="kicker">XIYUAN STUDIO　 /　 TECHNICAL CERTIFICATE　 № 025</div>
+<title>Looma Studio · 织幕 — {safe_title}</title><style>{_CSS}</style></head><body><main>
+<header><div class="kicker">LOOMA STUDIO / QUALITY AUDIT</div>
 <h1>{safe_title}</h1>单张全景 · 无参考体检　 /　 综合 {audit['overall_score']:.2f} 分 · 等级 {esc(audit['grade'])}</header>
 <figure><img alt="六维雷达图、局部热点和修复建议体检卡" src="data:image/png;base64,{inline}">
 <figcaption>热点是疑似缺陷框的示意，不是像素级标注或置信概率。各轴均为高分更好。</figcaption></figure>

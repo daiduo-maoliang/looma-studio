@@ -1,9 +1,9 @@
 # 给单张全景做质量体检（Order 25）
 
-在已安装曦源源码环境的项目根目录运行以下命令。单图体检只在本机读取像素，不需要模型、GPU、原始相机照片或参考图；请使用**新的或空的**输出目录。
+在已安装 Looma Studio 源码环境的项目根目录运行以下命令。单图体检只在本机读取像素，不需要模型、GPU、原始相机照片或参考图；请使用**新的或空的**输出目录。
 
 ```powershell
-python -m xiyuan_mvp audit outputs/order10-outpaint-20261128/results/garden_full_outpainted.png --output-dir outputs/audit-garden
+python -m looma audit outputs/order10-outpaint-20261128/results/garden_full_outpainted.png --output-dir outputs/audit-garden
 ```
 
 双击 `outputs/audit-garden/quality_certificate.html`。先看总分徽章，再展开低分维度，按报告中的原图坐标放大复核。暖色叠加表示局部响应；框和编号对应最强的几处候选区域，**不是像素级分割**。证书不加载外部资源，可按 Ctrl+P 打印。若在非 Windows 系统生成中文 PNG，请先安装 Noto Sans CJK 等中文字体。另有方便发送的 `quality_audit_card.png` 和保留原始观测的 `quality_audit.json`。分享前检查画面内容：证书和体检卡均含成片预览，不做匿名化。

@@ -2,11 +2,12 @@
 
 ## 3.0.0 · 2026-11-29
 
+- 品牌独立为 **Looma Studio · 织幕**。`looma` 和 `looma-studio` 共用既有 CLI；新工程使用 `.looma`，仍可读取历史 `.xiyuan`，旧 Python 包与命令保留。
 - 局部光流现在可选用于双图拼接或浏览器画笔底图；无可靠结构改善时保留原像素。工程可保存并重放该选项。
 - Smart Auto-Pro 可从 CLI、桌面或 Web Studio 双图页运行。浏览器版本仅在本地诊断和成片，不覆盖画笔工程。
 - 离线渐进补边（`--outpaint local_sdxl_v2`）保留原有效区。三张 T4 样例的空洞近黑率由 83.36%、78.84%、41.51% 降至 0.0001%、0.04%、2.42%；改善包括 CPU 纹理先验的贡献，深角建筑透视仍弱于云端对照。[原尺寸复核](outputs/order28-offline-sdxl-outpaint-v2-20261129/VISUAL_REVIEW.md)
 - Web Studio 将双图、多图 / 球面、视频与网格 / 体检分为四个工作区；静态展厅在 57 组经典对照之外，保留前代展位并加入 #27–30 四项实测。
-- Windows x64 免安装包：`XiyuanStudio-v3.0.0-win64.zip`。模型权重与 GPU 环境不随包分发。[封版验收与校验和](outputs/v30-final-release-20261129/)
+- Windows x64 免安装包：`LoomaStudio-v3.0.0-win64.zip`。模型权重与 GPU 环境不随包分发。[封版验收与校验和](outputs/order33-looma-rebrand-20261129/)
 
 ## 2.4.0 · 2026-11-28
 

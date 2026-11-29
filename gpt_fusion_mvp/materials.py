@@ -40,7 +40,7 @@ def build_library() -> dict:
     fontpath = Path("C:/Windows/Fonts/arial.ttf")
     font = ImageFont.truetype(str(fontpath), 44) if fontpath.is_file() else ImageFont.load_default(size=44)
     small = ImageFont.truetype(str(fontpath), 30) if fontpath.is_file() else ImageFont.load_default(size=30)
-    draw.text((65, 55), "XIYUAN / FUSION TEST / 2026", font=font, fill="#182d38")
+    draw.text((65, 55), "LOOMA STUDIO / FUSION TEST / 2026", font=font, fill="#182d38")
     for row in range(4):
         for col in range(6):
             x, y = 60 + col * 235, 160 + row * 180

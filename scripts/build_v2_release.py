@@ -3,6 +3,13 @@
     # Run from the project/worktree root with the prepared release venv:
     python scripts/build_v2_release.py
 
+The default smoke test extracts into a new directory outside the checkout
+(LOOMA_ACCEPTANCE_TEMP can select its parent). Hosts with a worktree-only
+write policy may pass --mapped-scratch; that mode uses an empty SUBST drive
+backed by worktree scratch, and the receipt explicitly distinguishes the two.
+The ZIP is published only after source/resource comparison, detached GUI/CLI
+and HTTP checks, and the decompressed credential/PII audit pass.
+
 No user photographs, model caches, provider profiles or repository snapshots
 are release inputs. Only the freezer's output may enter the distribution.
 """
@@ -10,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from contextlib import contextmanager
 import hashlib
 import http.client
 from importlib.metadata import distribution
@@ -35,11 +43,19 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = Path(sys.executable).resolve()
 VERSION = runpy.run_path(str(ROOT / "xiyuan_mvp/__init__.py"))["__version__"]
-NAME = "XiyuanStudio"
+NAME = "LoomaStudio"
+LEGACY_NAME = "XiyuanStudio"  # read-only audit of historical ZIPs
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / f"v{VERSION}-portable"
+EVIDENCE = ROOT / "outputs" / "order33-looma-rebrand-20261129"
+# Companion reports are produced by the respective gates, not asserted by
+# the freezer; keep these paths relative to the public receipt directory.
+EVIDENCE_INDEX = {
+    "pytest": "pytest.json", "wheel": "wheel-check.json", "gallery": "gallery-check.json",
+    "web_studio": "web_studio_v3_report.json", "repository_privacy": "privacy.json",
+    "checksum": "SHA256SUMS.txt",
+}
 BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
                  "web_demo/courtyard.jpg", "web_demo/kloofendal.jpg", "web_demo/masonry.jpg",
                  "web_demo/SOURCES.md")
@@ -119,14 +135,14 @@ SENSITIVE_SUFFIXES = {
 }
 
 
-def check_name(name, *, outer=False):
+def check_name(name, *, outer=False, bundle=NAME):
     parts = name.rstrip("/").split("/")
     p = PurePosixPath(name.lower())
     if (not name or "\\" in name or ":" in name or "\0" in name or
             any(not n or n in (".", "..") or n.endswith((".", " ")) or
                 Path(n).is_reserved() for n in parts)):
         raise ValueError("Unsafe archive member path")
-    if outer and not (name == f"{NAME}/{NAME}.exe" or name.startswith(f"{NAME}/_internal/")):
+    if outer and not (name == f"{bundle}/{bundle}.exe" or name.startswith(f"{bundle}/_internal/")):
         raise ValueError("Unexpected release layout")
     if (any(n in SENSITIVE_NAMES or n.startswith(".env.") or n.endswith(".env") or
             re.match(r"(?:client[_-]?secret|service[_-]?account|credentials)[._-]", n)
@@ -139,9 +155,10 @@ def check_name(name, *, outer=False):
 # callback contains a provider-like substring *inside* its function name.
 # Pin the upstream file, position and match, not a file/extension allowlist.
 REVIEWED_SYMBOLS = {
-    ("XiyuanStudio/_internal/scipy/optimize/_highspy/_core.cp312-win_amd64.pyd", 5845222):
-        ("e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1",
-         "d5ac2d294246fcce24156ebc0dcd9f67e9e538a55d4681d8fa092ae2ab7dae22"),
+    **{(f"{bundle}/_internal/scipy/optimize/_highspy/_core.cp312-win_amd64.pyd", 5845222):
+       ("e6beb8321a4905c9bd0ba0eec2dfa7e27d76a01ab7d0abeab81fcce9ae6732e1",
+        "d5ac2d294246fcce24156ebc0dcd9f67e9e538a55d4681d8fa092ae2ab7dae22")
+       for bundle in (NAME, LEGACY_NAME)},
     # Pillow 12.3.0 load_default() embeds the public Aileron Regular font as
     # base64. ImageFont.py SHA-256 e9601111f8817e8387fd792b3643e709a5a11febea43cb49de1732e776ba5f60
     # agrees with the installed wheel RECORD; pin both frozen code and bytes.
@@ -227,11 +244,11 @@ def check_provenance():
                 raise ValueError(f"Unapproved external input for {target}")
             rel = source.relative_to(ROOT).as_posix()
             if not (rel in qt_notices or rel == "scripts/desktop_entry.py" or rel in assets or
-                    (source.suffix == ".py" and source.parent in (ROOT / "xiyuan_mvp", ROOT / "gpt_fusion_mvp"))):
+                    (source.suffix == ".py" and source.parent in (ROOT / "looma", ROOT / "xiyuan_mvp", ROOT / "gpt_fusion_mvp"))):
                 raise ValueError(f"Unapproved repository input for {target}")
             app_sources.add(rel)
             check_bytes(rel, source.read_bytes())
-    required = {"scripts/desktop_entry.py", *assets}
+    required = {"scripts/desktop_entry.py", "looma/__init__.py", "looma/__main__.py", *assets}
     required.update(f"xiyuan_mvp/{m}.py" for m in ENGINE_MODULES)
     if not required <= app_sources:
         raise ValueError(f"Freezer provenance is incomplete: {sorted(required - app_sources)}")
@@ -242,7 +259,7 @@ def audit_zip(path, *, app_sources=()):
     """Fail closed; inspect ZIP members, embedded stdlib and the EXE bytecode."""
     totals = dict(zip_members=0, nested_zip_members=0, exe_members=0, pyz_modules=0, violations=0,
                   reviewed_public_symbols=[])
-    exe_name = f"{NAME}/{NAME}.exe"
+    bundle = NAME
     expected_code = {
         ("desktop_entry" if rel == "scripts/desktop_entry.py" else
          ".".join(Path(rel).with_suffix("").parts).removesuffix(".__init__")):
@@ -261,7 +278,7 @@ def audit_zip(path, *, app_sources=()):
         seen = set()
         for info in zf.infolist():
             name = info.filename
-            check_name(name, outer=level == 0)
+            check_name(name, outer=level == 0, bundle=bundle)
             mode = info.external_attr >> 16
             if name.lower() in seen or stat.S_ISLNK(mode) or info.flag_bits & 1:
                 raise ValueError("Duplicate, symbolic-link or encrypted member")
@@ -277,18 +294,23 @@ def audit_zip(path, *, app_sources=()):
                 with ZipFile(io.BytesIO(data)) as nested:
                     walk(nested, level + 1)
 
-    with ZipFile(path) as zf, tempfile.TemporaryDirectory(dir=Path(path).parent, prefix="xiyuan-audit-") as temp:
+    with ZipFile(path) as zf, tempfile.TemporaryDirectory(dir=Path(path).parent, prefix="looma-audit-") as temp:
+        # The standalone auditor can also diagnose stale assets in older layouts.
+        # Release candidates *always* pass provenance and require the Looma layout.
+        if not app_sources and zf.namelist() and all(n.startswith(LEGACY_NAME + "/") for n in zf.namelist()):
+            bundle = LEGACY_NAME
+        exe_name = f"{bundle}/{bundle}.exe"
         walk(zf)
         if exe_name not in zf.namelist():
             raise ValueError("Missing desktop executable")
         totals["verified_assets"] = {}
         for asset in BUNDLE_ASSETS:
-            member = f"{NAME}/_internal/xiyuan_mvp/{asset}"
+            member = f"{bundle}/_internal/xiyuan_mvp/{asset}"
             if member not in zf.namelist() or zf.read(member) != (ROOT / "xiyuan_mvp" / asset).read_bytes():
                 raise ValueError(f"Missing or stale bundle asset: {asset}")
             totals["verified_assets"][asset] = hashlib.sha256(zf.read(member)).hexdigest()
         for rel in public_resources():
-            member = f"{NAME}/_internal/{rel}"
+            member = f"{bundle}/_internal/{rel}"
             if member not in zf.namelist() or zf.read(member) != (ROOT / rel).read_bytes():
                 raise ValueError(f"Missing or stale release resource: {rel}")
         totals["verified_resource_count"] = len(public_resources())
@@ -369,7 +391,7 @@ def verify_web(exe, cwd, env):
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError(f"Standalone Web Studio exited at startup: {process.returncode}")
-                ready = re.search(rb"Xiyuan Web Studio: http://127\.0\.0\.1:(\d+)/", log.read_bytes())
+                ready = re.search(rb"Looma Studio: http://127\.0\.0\.1:(\d+)/", log.read_bytes())
                 if ready:
                     break
                 time.sleep(.1)
@@ -381,7 +403,7 @@ def verify_web(exe, cwd, env):
                 response = conn.getresponse()
                 health = json.loads(response.read())
                 modules = health.get("modules", {})
-                if (response.status != 200 or health.get("version") != VERSION
+                if (response.status != 200 or health.get("version") != VERSION or health.get("brand") != "Looma Studio"
                         or health.get("status") != "ok" or not HEALTH_REQUIRED <= modules.keys()
                         or not all(v is True for v in modules.values())):
                     raise RuntimeError(f"Standalone Web Studio is degraded: {health}")
@@ -453,14 +475,46 @@ def verify_mosaic_and_grade(run, cwd, panorama_png):
             "grade": {**grade, "png_sha256": sha256(cwd / "grade/finished.png")}}
 
 
-def verify_independent(archive, evidence=EVIDENCE):
+@contextmanager
+def acceptance_root(mapped_scratch):
+    if not mapped_scratch:
+        with tempfile.TemporaryDirectory(prefix="looma-accept-", dir=os.environ.get("LOOMA_ACCEPTANCE_TEMP")
+                                         or os.environ.get("XIYUAN_ACCEPTANCE_TEMP")) as scratch:
+            root = Path(scratch).resolve()
+            if root.is_relative_to(ROOT) or ROOT.is_relative_to(root):
+                raise RuntimeError("Verification must be outside the checkout")
+            yield root
+        return
+
+    # Restricted build hosts: keep every byte in the authorized workspace but
+    # expose only the fresh extraction, not a checkout ancestor, on this drive.
+    # This is a distinct DOS namespace, not a separate physical volume or VM.
+    subst = Path(os.environ["SystemRoot"]) / "System32/subst.exe"
+    with tempfile.TemporaryDirectory(dir=WORK, prefix="looma-detached-") as scratch:
+        for letter in "ZYXWVUTSRQPONMLKJIHGFED":
+            drive = f"{letter}:"
+            mapped = Path(drive + "/")
+            if mapped.exists():
+                continue
+            proc = subprocess.run([str(subst), drive, scratch], capture_output=True)
+            if proc.returncode == 0:
+                break
+        else:
+            raise RuntimeError("No free drive letter for detached verification")
+        try:
+            if not mapped.samefile(scratch) or any(mapped.iterdir()):
+                raise RuntimeError("Detached drive is not our empty scratch directory")
+            yield mapped
+        finally:
+            if not mapped.samefile(scratch):
+                raise RuntimeError("Detached drive mapping changed unexpectedly")
+            subprocess.run([str(subst), drive, "/D"], check=True)
+
+
+def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
     """Run only extracted files, with a new home, a clean CWD and OS-only PATH."""
     system = Path(os.environ["SystemRoot"])
-    with tempfile.TemporaryDirectory(prefix="xiyuan-studio-accept-",
-                                     dir=os.environ.get("XIYUAN_ACCEPTANCE_TEMP")) as scratch:
-        root = Path(scratch).resolve()
-        if root.is_relative_to(ROOT) or ROOT.is_relative_to(root):
-            raise RuntimeError("Verification must be outside the checkout")
+    with acceptance_root(mapped_scratch) as root:
         child_cwd = root / "workspace"
         child_cwd.mkdir()
         profile = root / "empty-profile"
@@ -486,12 +540,13 @@ def verify_independent(archive, evidence=EVIDENCE):
             return dict(command=f"{NAME}.exe {' '.join(flags)}", exit_code=proc.returncode,
                         seconds=round(time.perf_counter() - start, 3), stdout=decode_stdout(proc.stdout).strip())
         version = run("--version")
-        if version["stdout"] != VERSION:
+        if version["stdout"] != f"Looma Studio {VERSION}":
             raise RuntimeError("Wrong or missing version output")
         check = run("--self-check")
         result = json.loads((child_cwd / "studio-self-check.json").read_text(encoding="utf-8"))
         if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
-                or result["qt_platform"] != "offscreen" or not result["network_guard"]):
+                or result["qt_platform"] != "offscreen" or not result["network_guard"]
+                or result["window_title"] != f"Looma Studio v{VERSION} — 织幕全景工作室"):
             raise RuntimeError("Incomplete standalone self-check")
         if (result["workspaces"] != ["pair", "multi", "batch", "video"] or result["quad_views"] != 4
                 or not result["smart_auto_pro_pair_control"] or not result["smart_auto_pro_toggle_verified"]):
@@ -522,35 +577,47 @@ def verify_independent(archive, evidence=EVIDENCE):
         evidence.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(png, evidence / png.name)
         check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
-        return dict(extracted_in_new_temp_dir=True, outside_source_tree=True,
-                    separate_volume=root.drive.casefold() != ROOT.drive.casefold(), venv_activated=False,
+        return dict(extracted_in_new_temp_dir=True, outside_source_tree=not mapped_scratch,
+                    launch_namespace="private SUBST root (worktree-backed)" if mapped_scratch else "external temp",
+                    outside_checkout_in_launch_namespace=not root.is_relative_to(ROOT),
+                    separate_volume=not mapped_scratch and root.drive.casefold() != ROOT.drive.casefold(), venv_activated=False,
                     path="System32;Windows", isolated_user_profile=True, pythonpath_inherited=False,
                     version=version, self_check=check,
                     cli=cli, web=web, audit=audit, **rendered, exe_sha256=sha256(exe), exe_bytes=exe.stat().st_size)
 
 
-def main(evidence=EVIDENCE):
+def main(evidence=EVIDENCE, *, mapped_scratch=False):
+    if __package__:
+        from .audit_v23_release import audit_portable_zip
+    else:
+        from audit_v23_release import audit_portable_zip
     freeze()
     provenance = check_provenance()
     archive = DELIVERY / ZIP_NAME
     # Work on a candidate; do not leave a failed audit masquerading as the release.
     with tempfile.TemporaryDirectory(dir=WORK, prefix="candidate-") as temp:
         candidate = Path(temp) / ZIP_NAME
+        print("Packing explicit freezer collection and verifying provenance…", flush=True)
         listing = pack(candidate)
         audit = audit_zip(candidate, app_sources=provenance["application_sources"])
-        acceptance = verify_independent(candidate, evidence)
+        print("Exercising the desktop, CLI and loopback service from the extracted ZIP…", flush=True)
+        acceptance = verify_independent(candidate, evidence, mapped_scratch=mapped_scratch)
+        print("Scanning the decompressed release, including native and frozen dependencies…", flush=True)
+        privacy = audit_portable_zip(candidate)
+        if privacy["violation_count"]:
+            raise ValueError(f"Portable privacy audit failed: {privacy['violations']}")
         digest = sha256(candidate)
         candidate.replace(archive)
-    (DELIVERY / "members.txt").write_text("".join(listing), encoding="utf-8")
-    (DELIVERY / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    (DELIVERY / "members.txt").write_text("".join(listing), encoding="utf-8", newline="\n")
+    (DELIVERY / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n", encoding="ascii", newline="\n")
     shutil.copyfile(DELIVERY / "SHA256SUMS.txt", evidence / "SHA256SUMS.txt")
     report = dict(status="passed", version=VERSION, verified_utc=datetime.now(timezone.utc).isoformat(),
                   zip=archive.relative_to(ROOT).as_posix(), zip_bytes=archive.stat().st_size, sha256=digest,
-                  audit={**audit, **provenance}, independent=acceptance)
-    # Keep the existing no-argument builder's receipt path for older automation.
-    receipt = "portable_verification.json" if evidence == EVIDENCE else "package_verification.json"
-    (evidence / receipt).write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                  audit={**audit, **provenance}, independent=acceptance, privacy=privacy)
+    if evidence.resolve() == EVIDENCE:
+        report["companion_evidence"] = EVIDENCE_INDEX
+    (evidence / "release_verification.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"Verified {archive.name}: {archive.stat().st_size:,} bytes; SHA-256 {digest}")
 
 
@@ -583,12 +650,13 @@ def freeze():
     version_file.write_text(
         f"VSVersionInfo(ffi=FixedFileInfo(filevers={version_tuple},prodvers={version_tuple},"
         "mask=63,flags=0,OS=262148,fileType=1,subtype=0,date=(0,0)),"
-        "kids=[StringFileInfo([StringTable('040904b0',[StringStruct('ProductName','Xiyuan Studio'),"
-        f"StringStruct('FileDescription','Xiyuan Panorama Studio'),StringStruct('FileVersion','{VERSION}'),"
-        f"StringStruct('ProductVersion','{VERSION}'),StringStruct('OriginalFilename','XiyuanStudio.exe')])]),"
+        "kids=[StringFileInfo([StringTable('040904b0',[StringStruct('ProductName','Looma Studio'),"
+        f"StringStruct('FileDescription','织幕全景图像拼接软件 V3.0'),StringStruct('FileVersion','{VERSION}'),"
+        f"StringStruct('ProductVersion','{VERSION}'),StringStruct('OriginalFilename','{NAME}.exe')])]),"
         "VarFileInfo([VarStruct('Translation',[1033,1200])])])", encoding="utf-8")
-    args = [str(PYTHON), "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--noupx",
+    args = [str(PYTHON), "-m", "PyInstaller", "--clean", "--noconfirm", "--onedir", "--windowed", "--noupx",
             "--name", NAME, "--paths", str(ROOT), "--contents-directory", "_internal",
+            "--hidden-import", "looma.__main__",
             "--version-file", str(version_file), "--workpath", str(WORK / "build"),
             "--specpath", str(WORK), "--distpath", str(DELIVERY)]
     for notice, target in runtime_notices():
@@ -607,5 +675,8 @@ def freeze():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence-dir", type=Path, default=EVIDENCE,
-                        help="Destination for smoke-test evidence, checksum and package_verification.json")
-    main(parser.parse_args().evidence_dir)
+                        help="Destination for smoke-test evidence, checksum and release_verification.json")
+    parser.add_argument("--mapped-scratch", action="store_true",
+                        help="Use a detached drive namespace with worktree-local backing storage")
+    args = parser.parse_args()
+    main(args.evidence_dir, mapped_scratch=args.mapped_scratch)

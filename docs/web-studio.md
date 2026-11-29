@@ -1,14 +1,14 @@
-# Web Studio v3.0：四标签页本地影像工作室
+# Looma Studio · 织幕全景工作台
 
-在现有项目环境运行 `python -m xiyuan_mvp serve --port 8765`，打开 <http://127.0.0.1:8765/>。页面、HTTP 框架和工程封装都不需要额外安装依赖，不需要云服务、API 密钥或 CDN。图像计算仍使用项目已有的 OpenCV、NumPy、Pillow 等库。按 Ctrl+C 关闭，`--port 0` 可自动分配端口。
+在现有项目环境运行 `python -m looma serve --port 8765`，打开 <http://127.0.0.1:8765/>。页面、HTTP 框架和工程封装都不需要额外安装依赖，不需要云服务、API 密钥或 CDN。图像计算仍使用项目已有的 OpenCV、NumPy、Pillow 等库。按 Ctrl+C 关闭，`--port 0` 可自动分配端口。
 
-**没有 Python 的 Windows 用户：** 将 `XiyuanStudio-v3.0.0-win64.zip` 完整解压（不能只取出 EXE），在解压后的 `XiyuanStudio` 目录运行 `.\XiyuanStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。`/api/health` 中的 `version` 为 `3.0.0`，`studio_version` 为 `3.0`。模块探针验证代码可加载，不表示已安装离线 SDXL 的模型权重或 GPU 环境。从源码构建并校验该 ZIP 可运行 `python -m scripts.build_v2_release`。
+**没有 Python 的 Windows 用户：** 将 `LoomaStudio-v3.0.0-win64.zip` 完整解压（不能只取出 EXE），在解压后的 `LoomaStudio` 目录运行 `.\LoomaStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。`/api/health` 中的 `brand` 为 `Looma Studio`，`version` 为 `3.0.0`，`studio_version` 为 `3.0`。模块探针验证代码可加载，不表示已安装离线 SDXL 的模型权重或 GPU 环境。从源码构建并校验该 ZIP 可运行 `python -m scripts.build_v2_release`。
 
 ## 从示例开始
 
 | 标签 | 输入与操作 | 可以带走什么 |
 |---|---|---|
-| 双图精修 | 两张重叠照片；选择 APAP、局部光流及 HDR 选项后拼接，以三色画笔指定归属或改道，再扶正和调色 | 无叠加层的 PNG、局部 Photo Sphere JPEG、可继续编辑的 `.xiyuan` |
+| 双图精修 | 两张重叠照片；选择 APAP、局部光流及 HDR 选项后拼接，以三色画笔指定归属或改道，再扶正和调色 | 无叠加层的 PNG、局部 Photo Sphere JPEG、可继续编辑的 `.looma`（旧 `.xiyuan` 仍可打开） |
 | 多图 / 360° | 3–12 张照片。普通模式接受连续重叠视图；球面模式需绕同一光心拍摄，回到起始方向并保持首尾重叠。内置示例会重新从输入照片求解 | 全景 PNG；球面模式另有小行星与独立 `viewer.html`，可直接拖动环视 |
 | 视频扫拍 | 拖入一个可解码的 MP4，或试用内存生成的扫拍片段。查看总帧数、模糊剔除、入选关键帧和时间 | 扫拍全景 PNG |
 | 网格 / 体检 | 上传 4–9 块有纹理和重叠的乱序平面图，检查邻接边与闭环；也可直接上传一张成片或从其他标签页一键送检 | 二维拼图 PNG、六维分数、雷达与热点图、包含证据的离线 HTML 证书 |
@@ -32,11 +32,11 @@
 | 方法 / 路径 | 请求 | 响应 |
 |---|---|---|
 | GET / | 无 | 单文件 HTML |
-| GET /api/health | 无 | version、modules、active_sessions |
+| GET /api/health | 无 | brand、version、modules、active_sessions |
 | POST /api/stitch | left_b64、right_b64，可选 parameters（max_feature_size 为 128–1600 的整数，apap、hdr、local_flow_align 为可选布尔值） | 新会话与渲染结果 |
 | POST /api/auto-pro | images_b64 数组（恰好两张）；不接受其他参数或云端授权 | 独立 session_id、stitched_b64、download_url 与 auto_pro 决策报告 |
 | POST /api/seam-brush | session_id、masks | 同会话新结果；每次**整组替换**蒙版 |
-| POST /api/project/save | session_id | project_b64（解码为 ZIP 格式 .xiyuan） |
+| POST /api/project/save | session_id | project_b64（解码为 ZIP 格式 .looma 工程） |
 | POST /api/project/load | project_b64 | 新会话、原自动版、重新渲染结果及三层蒙版 |
 | POST /api/postprocess | session_id，可选 upright_mode、color_preset、intensity、export_gpano | stitched_b64、metrics；请求 GPano 时另有 gpano_b64 |
 | POST /api/multi-stitch | images_b64 数组或 use_demo:true；mode 为 panorama（默认）或 spherical_360 | session_id、stitched_b64、download_url、metrics、viewer_url；球面另有 planet_b64 |
@@ -72,7 +72,7 @@ s = post("stitch", {"left_b64": b64("a.png"), "right_b64": b64("b.png")})
 s = post("seam-brush", {"session_id": s["session_id"], "masks": {"keep_left": b64("brush.png")}})
 Path("panorama.png").write_bytes(base64.b64decode(s["stitched_b64"]))
 z = post("project/save", {"session_id": s["session_id"]})
-Path("panorama.xiyuan").write_bytes(base64.b64decode(z["project_b64"]))
+Path("looma-project.looma").write_bytes(base64.b64decode(z["project_b64"]))
 restored = post("project/load", z)
 ```
 
@@ -88,6 +88,6 @@ restored = post("project/load", z)
 
 ## 复核
 
-`QT_QPA_PLATFORM=offscreen` 下运行 `python -m pytest -q`，以及 `python scripts/smoke_order30_web_v3.py`。后者使用临时 Qt Chromium 配置、真实回环 HTTP 与原生鼠标操作，输出[逐请求记录](../outputs/order30-web-studio-v3-20261129/web_studio_v3_report.json)及[四页截图拼板](../outputs/order30-web-studio-v3-20261129/web_studio_v3_4tabs_showcase.png)。
+`QT_QPA_PLATFORM=offscreen` 下运行 `python -m pytest -q`，以及 `python -m scripts.smoke_order30_web_v3`。后者使用临时 Qt Chromium 配置、真实回环 HTTP 与原生鼠标操作，输出[逐请求记录与四张原始截图](../outputs/order33-looma-rebrand-20261129/)。使用 `python -m scripts.build_readme_plates` 从原始截图生成[主页四页拼板](assets/showcase-web-studio-v3.png)和封面。
 
 在工作树根目录设置 `PYTHONPATH` 后运行 `python scripts/run_order18_web_studio.py`。首次仅为实验 A 下载清单中固定哈希的研究照片，缓存后用 `--offline` 重跑；日常 Studio 不联网。实验 B 用可再分发的 CC0 受控图对和独立解释器核实工程重载。实验 C 通过真实回环 HTTP 记录延迟、状态码及并发结果。另可用 `python scripts/smoke_order18_browser.py` 做实际 Chromium 画笔、导出和工程恢复冒烟（仅此开发验证需要 QtWebEngine）。

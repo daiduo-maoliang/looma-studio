@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=1600,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'">
+<title>Looma Studio — Panorama Suite · v3.0</title>
+<style>
+/* Typeset at the final pixel size: screenshots are contained, never cropped.
+   All photographs are the actual archived experiments, not illustrations. */
+*{box-sizing:border-box}body{margin:0;width:1600px;height:520px;display:grid;grid-template-columns:642px 958px;
+  background:#14231f;color:#f4f0df;font-family:"Segoe UI",sans-serif}
+.mono{font-family:Consolas,monospace;text-transform:uppercase}
+.intro{padding:34px 41px 29px 46px;display:flex;flex-direction:column;position:relative}
+.mast,.catalog,.rule,.tabs,.section,.legend,.credits{display:flex;align-items:center}
+.mast{justify-content:space-between;padding-bottom:20px;border-bottom:1px solid #57665a}
+.signature{display:flex;align-items:center;gap:13px;font-size:17px;letter-spacing:.12em;color:#dcf09e}
+.edition{font:13px Consolas,monospace;letter-spacing:.09em;color:#afb8a8}
+.catalog{margin:38px 0 2px;font-size:15px;letter-spacing:.11em;gap:12px;color:#bfcbba}
+.catalog:before{content:"";background:#dcec9e;width:20px;height:1px}
+h1{margin:0 0 24px -5px;font:normal 84px/1.16 Georgia,serif;letter-spacing:-.059em;white-space:nowrap}
+h1 i{font-weight:normal;margin-left:.06em;color:#ede8d1}
+.deck{margin:0;font-weight:400;font-size:31px;letter-spacing:-.03em}
+.suite{margin:7px 0 0;font:22px/1.4 Georgia,serif;color:#b8c3b3}
+.credits{margin-top:auto;border-top:1px solid #57665a;padding-top:17px;gap:25px;align-items:stretch}
+.credit{flex:1}.credit+.credit{padding-left:22px;border-left:1px solid #566158}
+.credit b{display:block;font:normal 29px/1.1 Georgia,serif;color:#f2eedc}
+.credit small{display:block;margin-top:6px;font-size:12px;letter-spacing:.07em;color:#b9c5b5;white-space:nowrap}
+.right{display:grid;grid-template-rows:323px 197px;min-width:0;border-left:1px solid #566158;background:#202e28}
+.field{margin:0;position:relative;overflow:hidden;background:#19241e}
+.field>img{display:block;position:absolute;top:-128px;left:-39px;width:1100px}
+.legend{position:absolute;top:18px;left:18px;gap:13px;background:#16261f;color:#f1eddb;
+  font-size:13px;letter-spacing:.05em;padding:6px 11px}.legend span{color:#dcef9f}
+.polar{position:absolute;bottom:10px;right:12px;background:#192921;padding:5px 5px 6px;border:1px solid #a2b09b}
+.polar img{display:block;width:95px;height:95px;object-fit:contain;background:#080d0a}
+.polar figcaption{text-align:center;font-size:10px;letter-spacing:.03em;padding-top:5px;color:#dfedb0}
+.section{font-size:12px;letter-spacing:.11em;color:#d5e4c8;justify-content:space-between;padding:10px 16px 6px}
+.section span:last-child{color:#aebbaa}
+.tabs{margin:0 15px;gap:9px;align-items:start}
+.tabs figure{margin:0;flex:1;min-width:0}
+.tabs img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:contain;border:1px solid #6a786b}
+.tabs figcaption{line-height:21px;font-size:13px;letter-spacing:.04em;white-space:nowrap;color:#e9e9d9}
+.tabs b{color:#cfe890;font-weight:normal}
+</style>
+<section class="intro">
+  <div class="mast">
+    <div class="signature mono"><svg width="31" height="26" viewBox="0 0 31 26" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 11 14 4l15 8-13 7zM2 15l14 8 12-7M7 11l7-4 9 5-7 4z"/></svg>LOOMA / STUDIO</div>
+    <span class="edition">FIELD EDITION &nbsp; 03</span>
+  </div>
+  <p class="catalog mono">PANORAMIC IMAGING &nbsp;/&nbsp; 织幕</p>
+  <h1>Looma <i>Studio</i></h1>
+  <p class="deck">Geometry-First + Surgical AI</p><p class="suite">Panorama Suite · v3.0</p>
+  <div class="credits"><div class="credit"><b>04</b><small class="mono">Workspaces</small></div>
+    <div class="credit"><b>360°</b><small class="mono">Sphere lab</small></div>
+    <div class="credit"><b>8K</b><small class="mono">Tiled workflow</small></div></div>
+</section>
+<section class="right">
+  <figure class="field"><img alt="Railworks field stitch" src="../../outputs/order1-seam-cut-20261127/cases/rew-apap-railtracks-76259972/08_optimal_multiband.png">
+    <div class="legend mono"><span>Fig. A</span> Railworks &nbsp;/&nbsp; Field stitch</div>
+    <div class="polar"><img src="../../outputs/order16-spherical-360-20261128/building12/planet.png" alt="Unfilled tiny planet projection"><figcaption class="mono">B / Tiny Planet</figcaption></div>
+  </figure>
+  <div><div class="section mono"><span>Product atlas &nbsp;/&nbsp; Web Studio</span><span>Four live workspaces</span></div>
+    <div class="tabs mono">
+      <figure><img src="../../outputs/order33-looma-rebrand-20261129/tab1_pair_brush.png" alt="Pair workspace"><figcaption><b>01</b> &nbsp;/&nbsp; Pair retouch</figcaption></figure>
+      <figure><img src="../../outputs/order33-looma-rebrand-20261129/tab2_multi_360.png" alt="Spherical workspace"><figcaption><b>02</b> &nbsp;/&nbsp; Spherical</figcaption></figure>
+      <figure><img src="../../outputs/order33-looma-rebrand-20261129/tab3_video_pano.png" alt="Video workspace"><figcaption><b>03</b> &nbsp;/&nbsp; Video sweep</figcaption></figure>
+      <figure><img src="../../outputs/order33-looma-rebrand-20261129/tab4_mosaic_audit.png" alt="Mosaic workspace"><figcaption><b>04</b> &nbsp;/&nbsp; Mosaic + audit</figcaption></figure>
+    </div></div>
+</section></html>

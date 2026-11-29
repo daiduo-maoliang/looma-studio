@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "command": "python -X utf8 -m pytest -q --basetemp=.work/order33-final/pytest --junitxml=.work/order33-final/results.xml --color=no",
+  "python": "3.12.10",
+  "pytest": "9.1.1",
+  "environment": {
+    "PYTHONPATH": "worktree root",
+    "QT_QPA_PLATFORM": "offscreen",
+    "OPENCV_OPENCL_RUNTIME": "disabled"
+  },
+  "finished_utc": "2026-11-29T09:03:11.213289+00:00",
+  "seconds": 119.657,
+  "tests": 904,
+  "passed": 904,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "inherited_tests": 891,
+  "order33_tests": 13,
+  "test_ids_sha256": "d14ff56c530e1b002b03059eaca3d5cb204fedfbd39227d726857b1bdc5f0469",
+  "log": "pytest.log"
+}

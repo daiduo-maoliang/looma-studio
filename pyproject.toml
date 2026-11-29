@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "xiyuan-stitch"
+name = "looma-studio"
 dynamic = ["version"]
-description = "Xiyuan Panorama Studio: geometry-first Smart Auto-Pro photo, video, 360-degree and planar mosaic stitching with offline SDXL Pro refinement, desktop and web editors, and six-dimensional panorama quality audits"
+description = "Looma Studio: geometry-first Smart Auto-Pro photo, video, 360-degree and planar mosaic stitching with offline SDXL Pro refinement, desktop and web editors, and six-dimensional panorama quality audits"
 requires-python = ">=3.10,<3.13"
 dependencies = [
   "numpy>=1.26,<3",
@@ -32,13 +32,19 @@ kaggle = ["kaggle>=2.2,<3"]
 dev = ["pytest>=8", "scikit-image>=0.24", "requests>=2.32"]
 experiment = ["scikit-image>=0.24", "lpips>=0.1.4", "scipy>=1.11", "matplotlib>=3.6"]
 
+[project.urls]
+Repository = "https://github.com/patimaheira283-hash/looma-studio"
+Showcase = "https://patimaheira283-hash.github.io/looma-studio/"
+
 [project.scripts]
+looma = "looma.__main__:main"
+looma-studio = "looma.__main__:main"
 xiyuan-stitch = "xiyuan_mvp.cli:main"
 xiyuan-stitch-gui = "xiyuan_mvp.gui:main"
 xiyuan-benchmark = "xiyuan_mvp.benchmark:main"
 
 [tool.setuptools.packages.find]
-include = ["xiyuan_mvp*", "gpt_fusion_mvp"]
+include = ["looma", "xiyuan_mvp*", "gpt_fusion_mvp"]
 
 [tool.setuptools.package-data]
 xiyuan_mvp = ["default.yaml", "spherical_viewer.html", "web_studio.html",

@@ -1,4 +1,7 @@
-"""Versioned, self-contained projects. No archive member is extracted to disk."""
+"""Read/write .looma and legacy .xiyuan projects using their shared v1 format.
+
+No archive member is extracted to disk.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -225,7 +228,7 @@ def save_xiyuan_project(path, project):
         write(path)
         return
     target = Path(path)
-    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".xiyuan-", delete=False) as temp:
+    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".looma-", delete=False) as temp:
         tmp = Path(temp.name)
     try:
         write(tmp)
@@ -321,4 +324,10 @@ def load_xiyuan_project(path):
             return _load(stream)
     except (IndexError, KeyError, TypeError, RecursionError, EOFError, OverflowError, zipfile.BadZipFile,
             NotImplementedError, zlib.error, np.linalg.LinAlgError) as exc:
-        raise ValueError("Malformed or incomplete Xiyuan project") from exc
+        raise ValueError("Malformed or incomplete panorama project") from exc
+
+# Both file extensions use exactly the same validated archive. Keep the original
+# Python names for existing integrations (including serialized class references).
+LoomaProject = XiyuanProject
+save_looma_project = save_xiyuan_project
+load_looma_project = load_xiyuan_project

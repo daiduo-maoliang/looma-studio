@@ -1,24 +1,26 @@
 <div align="center">
 
-<h1>曦源全景工作室</h1>
+<h1>Looma Studio · 织幕</h1>
 
-<img src="docs/assets/readme-hero-v3.png" width="100%" alt="Xiyuan Panorama Studio v3.0：实拍全景、四页本地工作台与小行星投影">
+<p>织幕全景图像拼接软件 V3.0<br><em>Geometry-First + Surgical AI</em></p>
+
+<img src="docs/assets/readme-hero-v3.png" width="100%" alt="Looma Studio v3.0：实拍全景、四页本地工作台与小行星投影">
 
 <p>
-<a href="https://patimaheira283-hash.github.io/xiyuan-stitch/"><img alt="在线交互展厅" src="https://img.shields.io/badge/Live-Showcase-176966?style=flat-square"></a>
-<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/tag/v3.0.0"><img alt="v3.0.0 正式版" src="https://img.shields.io/badge/Release-v3.0.0-293b49?style=flat-square"></a>
-<a href="outputs/v30-final-release-20261129/release_verification.json"><img alt="891 项离屏测试通过，查看本次验收记录" src="https://img.shields.io/badge/Tests-891_passed-176966?style=flat-square"></a>
+<a href="https://patimaheira283-hash.github.io/looma-studio/"><img alt="在线交互展厅" src="https://img.shields.io/badge/Live-Showcase-176966?style=flat-square"></a>
+<a href="https://github.com/patimaheira283-hash/looma-studio/releases/tag/v3.0.0"><img alt="v3.0.0 正式版" src="https://img.shields.io/badge/Release-v3.0.0-293b49?style=flat-square"></a>
+<a href="outputs/order33-looma-rebrand-20261129/pytest.json"><img alt="904 项离屏测试通过，查看回归记录" src="https://img.shields.io/badge/Tests-904_passed-176966?style=flat-square"></a>
 <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-293b49?style=flat-square"></a>
-<a href="outputs/v30-final-release-20261129/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
+<a href="outputs/order33-looma-rebrand-20261129/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
 <a href="outputs/order28-offline-sdxl-outpaint-v2-20261129/summary.json"><img alt="离线 GPU 实测：T4" src="https://img.shields.io/badge/Offline_GPU-T4-293b49?style=flat-square"></a>
 </p>
 
-<a href="https://patimaheira283-hash.github.io/xiyuan-stitch/"><b>在线交互展厅 ↗</b></a>　·　<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/download/v3.0.0/XiyuanStudio-v3.0.0-win64.zip"><b>下载 Windows 免安装包</b></a>　·　<a href="#quick-start"><b>5 分钟快速上手</b></a>　·　<a href="#evidence"><b>诚实实测与边界</b></a>
+<a href="https://patimaheira283-hash.github.io/looma-studio/"><b>在线交互展厅 ↗</b></a>　·　<a href="https://github.com/patimaheira283-hash/looma-studio/releases/download/v3.0.0/LoomaStudio-v3.0.0-win64.zip"><b>下载 Windows 免安装包</b></a>　·　<a href="#quick-start"><b>5 分钟快速上手</b></a>　·　<a href="#evidence"><b>诚实实测与边界</b></a>
 </div>
 
-**先把照片对齐，再决定哪里值得修。** 曦源把有重叠的照片或一次视频扫拍拼成全景。你可以沿着一条砖缝检查配准、用一笔改变接缝走向，也可以让 Smart Auto-Pro 交付成片，并解释哪些处理开启了、哪些没有。几何拼接不需要 GPU；生成式修复是可选项。
+**先把照片对齐，再决定哪里值得修。** 织幕把有重叠的照片或一次视频扫拍拼成全景。你可以沿着一条砖缝检查配准、用一笔改变接缝走向，也可以让 Smart Auto-Pro 交付成片，并解释哪些处理开启了、哪些没有。几何拼接不需要 GPU；生成式修复是可选项。
 
-**v3.0.0 正式版**同时提供 Windows 免安装包与可复现的源码。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
+**v3.0.0 正式版**同时提供 Windows 免安装包与可复现的[源码](https://github.com/patimaheira283-hash/looma-studio)。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
 
 ## 一眼看懂效果
 
@@ -26,7 +28,7 @@
 
 ![局部光流的五道原题回放：砖墙与木板是受控纹理，站台与校园来自独立拍摄](docs/assets/showcase-blind5-flow.png)
 
-**02　四种输入，同一间工作室。** 在浏览器中改道接缝、拖动球面、检查扫拍关键帧或查看平面拼图的邻接关系；下图是四次实际操作的截图，不是界面概念稿。[试用离线样片 →](docs/web-studio.md)
+**02　四种输入，同一间工作室。** 在浏览器中改道接缝、拖动球面、检查扫拍关键帧或查看平面拼图的邻接关系。下图来自四次实机操作：[查看 1600×1000 原始截图与请求记录](outputs/order33-looma-rebrand-20261129/) · [试用离线样片 →](docs/web-studio.md)
 
 ![Web Studio 四个标签页的实机截屏：双图、多图与球面、视频、网格与体检](docs/assets/showcase-web-studio-v3.png)
 
@@ -50,7 +52,7 @@
 
 | ① Windows 桌面 | ② Web Studio v3 | ③ Smart Auto-Pro CLI |
 |---|---|---|
-| [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/xiyuan-stitch/releases/download/v3.0.0/XiyuanStudio-v3.0.0-win64.zip)，[核对 SHA-256](outputs/v30-final-release-20261129/SHA256SUMS.txt)，完整解压后双击 `XiyuanStudio/XiyuanStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `XiyuanStudio/` 打开终端，运行 `.\XiyuanStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
+| [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/looma-studio/releases/download/v3.0.0/LoomaStudio-v3.0.0-win64.zip)，[核对 SHA-256](outputs/order33-looma-rebrand-20261129/SHA256SUMS.txt)，完整解压后双击 `LoomaStudio/LoomaStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `LoomaStudio/` 打开终端，运行 `.\LoomaStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
 
 **第一次运行 v3 源码**：在本仓库根目录打开 PowerShell（Python 3.12；首次安装依赖需联网）。激活环境后，以下 `python` 都指向同一解释器。
 
@@ -58,7 +60,7 @@
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[gui]"
-python -m xiyuan_mvp serve --port 8765
+python -m looma serve --port 8765
 ```
 
 打开 **<http://127.0.0.1:8765/>**。Tab 1 可以选择局部光流再用画笔，或单独运行离线 Auto-Pro；其余页依次处理宽幅 / 360°、视频、网格 / 体检。如需从源码启动同版桌面工作室，运行 `python -m xiyuan_mvp.gui`。按 Ctrl+C 停止服务。
@@ -66,9 +68,11 @@ python -m xiyuan_mvp serve --port 8765
 **或直接拼第一张图**（自带两张示例；再次运行请换一个空输出目录）：
 
 ```console
-python -m xiyuan_mvp data/demo_a.png data/demo_b.png --auto-pro --output-dir outputs/first-pair
-python -m xiyuan_mvp audit outputs/first-pair/panorama.png --output-dir outputs/first-audit
+python -m looma data/demo_a.png data/demo_b.png --auto-pro --output-dir outputs/first-pair
+python -m looma audit outputs/first-pair/panorama.png --output-dir outputs/first-audit
 ```
+
+已安装源码包也可以用 `looma` 或 `looma-studio` 代替 `python -m looma`。`python -m xiyuan_mvp` 和原 CLI 入口完全兼容。Web Studio 默认将工程保存为 `looma-project.looma`；历史 `.xiyuan` 工程可直接打开，无需改名或转换。
 
 换自己的素材？选 [`--spherical-360` 环拍](docs/spherical-360.md)、`--video sweep.mp4` 扫拍或 `--mosaic-2d tiles/` 平面拼图。**有视差、没重叠、对焦糊了不是同一种失败**；Auto-Pro 无可信配准时会报错，不会把两张照片并排当作全景。
 
@@ -119,7 +123,7 @@ flowchart TD
 <details>
 <summary><b>CLI 参数参考</b> · 按任务找开关、输出和互斥条件</summary>
 
-以下为源码 CLI；`python -m xiyuan_mvp --help` 及各子命令的 `--help` 给出取值范围与默认值。以新的输出目录运行，不要把一种模式的参数传给另一种。
+以下为源码 CLI；`python -m looma --help` 及各子命令的 `--help` 给出取值范围与默认值。以新的输出目录运行，不要把一种模式的参数传给另一种。
 
 | 模式 | 参数与约束 |
 |---|---|
@@ -140,11 +144,11 @@ flowchart TD
 
 | 目录 | 先看这里 |
 |---|---|
-| [xiyuan_mvp/](xiyuan_mvp/) · [configs/](configs/) | 拼接与交付入口，默认配置、SDXL 配方。 |
+| [looma/](looma/) · [xiyuan_mvp/](xiyuan_mvp/) · [configs/](configs/) | 拼接与交付入口，默认配置、SDXL 配方。 |
 | [data/](data/) · [examples/](examples/) | 入门图对、实验素材及来源；大型权重不随 Git 分发。 |
 | [scripts/](scripts/) · [tests/](tests/) | 工程与评测脚本、回归测试。[依赖清单](requirements/) |
 | [outputs/](outputs/) · [deliverables/](deliverables/) | 冻结数值、原题裁窗与可带走的离线展厅。 |
-| [docs/](docs/) | [操作手册](docs/delivery/使用说明.md)、[复现与验收](docs/delivery/复现与验收.md)、[第三方材料](docs/delivery/模型与第三方材料.md)、[变更记录](CHANGELOG.md)。 |
+| [docs/](docs/) | [操作手册](docs/web-studio.md)、[v3.0.0 复现与验收](docs/releases/v3.0.0.md)、[第三方材料](docs/delivery/模型与第三方材料.md)、[变更记录](CHANGELOG.md)。 |
 
 在根目录、用已装好开发 / GUI 与实验依赖的环境执行：
 
@@ -171,6 +175,8 @@ python -m xiyuan_mvp.studio_self_check
 <details>
 <summary><b>工单档案 #01–#30</b> · 逐项追到冻结产物</summary>
 
+归档实验图保留发表时的页眉和读数；本页展示的 Web Studio 界面则是织幕 v3.0.0 的重新实机录制。
+
 | # | 研究与交付 | # | 研究与交付 |
 |---|---|---|---|
 | 01 | [避障切缝](outputs/order1-seam-cut-20261127/) | 16 | [球面平差、离线环视](outputs/order16-spherical-360-20261128/) |
@@ -190,3 +196,7 @@ python -m xiyuan_mvp.studio_self_check
 | 15 | [HDR 曝光融合](outputs/order15-hdr-exposure-20261128/) | 30 | [Web Studio 四页实测](outputs/order30-web-studio-v3-20261129/) |
 
 </details>
+
+---
+
+*本项目同时作为复旦大学「曦源」本科生学术研究资助计划（FDUROP）课题成果参与结项。*

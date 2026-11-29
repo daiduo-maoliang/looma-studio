@@ -1,4 +1,4 @@
-"""Build Order 31 publication plates from archived pixels and measurements, offline.
+"""Build the Looma Studio publication plates from archived pixels and measurements, offline.
 
 Run at the repository root: python -m scripts.build_readme_plates
 Crops of comparison panels always share the same rectangle/scale. No image
@@ -11,8 +11,6 @@ import json
 from pathlib import Path
 from functools import lru_cache
 
-import cv2
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,41 +94,13 @@ TAB_LABELS = ("Pair retouch", "Spherical", "Video sweep", "Mosaic + audit")
 
 
 def hero():
-    im = Image.new("RGB",(1600,520),INK)
-    txt(im,48,36,"FUDAN    /    XIYUAN",20,MONO,LIME)
-    line(im,(48,77,667,77))
-    txt(im,46,104,"Xiyuan",96,BOLD,right=673)
-    txt(im,43,205,"Panorama Studio",71,ITALIC,right=675)
-    txt(im,49,303,"Geometry-First + Surgical AI",31,SANS)
-    txt(im,49,345,"Panorama Suite · v3.0",26,SANS,MUTED)
-    line(im,(48,399,667,399))
-    for x,w,big,small in [(48,109,"14","ENGINES"),(162,135,"840+","TESTS"),(311,158,"0 px","PROTECTED DRIFT"),(489,178,"< 8 GiB","OFFLINE GPU / T4")]:
-        txt(im,x,421,big,37,BOLD,right=x+w)
-        txt(im,x,472,small,16,MONO,MUTED,right=x+w)
-    # Crop the central, observed portion of the field stitch; omit black canvas.
-    field=rgb(1,"cases/rew-apap-railtracks-76259972/08_optimal_multiband.png").crop((120,300,3100,1620))
-    # Area integration for the >3x reduction in the lead photograph.
-    fh = round(field.width * 328 / 896)
-    top = (field.height - fh) // 2
-    observed = np.asarray(field)[top:top+fh]
-    im.paste(Image.fromarray(cv2.resize(observed, (896, 328), interpolation=cv2.INTER_AREA)), (704, 0))
-    rect(im,(704,0,1106,29),INK)
-    txt(im,721,8,"FIG. A   /   RAILWORKS  ·  FIELD STITCH",15,MONO,LIME)
-    # A framed polar inset, not a synthetic illustration: leave the unobserved pole black.
-    rect(im,(1464,185,1581,314),INK)
-    fit(im,rgb(16,"building12/planet.png"),(1469,190,108,103))
-    txt(im,1470,299,"POLAR STUDY",12,MONO,LIME)
-    rect(im,(704,328,1599,519),"#1B2B28")
-    for i, stem in enumerate(TABS):
-        x = 716+221*i
-        fit(im,rgb(30,stem+".png"),(x,345,209,126))
-        txt(im,x,484,f"0{i+1}   {TAB_LABELS[i].upper()}",16,MONO,LIME,right=x+209)
-    save(im,"readme-hero-v3")
+    from scripts.render_looma_cover import render_cover
+    render_cover()
 
 
 def plate(number, title, deck, height):
     im = Image.new("RGB",(1400,height),PAPER)
-    txt(im,40,24,"XIYUAN   /   PANORAMA STUDIES",18,MONO,INK)
+    txt(im,40,24,"LOOMA STUDIO   /   PANORAMA STUDIES",18,MONO,INK)
     txt(im,1131,24,f"FIELD NOTES   /   {number:02}",18,MONO,INK)
     line(im,(40,54,1360,54),"#9CA79D")
     txt(im,38,76,title,51,SERIF,INK)
@@ -143,11 +113,11 @@ def cap(im,x,y,s,end=1360):
 
 
 def studio():
-    im=plate(1,"One workbench, four ways in.","Local Web Studio   /   Four archived Chromium captures, shown at the same scale.",1054)
+    im=plate(1,"One workbench, four ways in.","Looma Studio   /   Four live Chromium captures, shown at the same scale.",1054)
     for i,stem in enumerate(TABS):
         x=40+(i%2)*670; y=200+(i//2)*426
         cap(im,x,y,f"0{i+1}   /   {TAB_LABELS[i].upper()}")
-        fit(im,rgb(30,stem+".png"),(x,y+30,648,377),contain=True)
+        fit(im,rgb(33,stem+".png"),(x,y+30,648,377),contain=True)
     save(im,"showcase-web-studio-v3")
 
 

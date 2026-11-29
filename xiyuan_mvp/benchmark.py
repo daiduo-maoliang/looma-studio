@@ -191,7 +191,7 @@ def run_benchmark(manifest_path: Path, output: Path, config: dict, *,
         error = html.escape(r.get("error") or r.get("ai_error") or "")
         photo = f'<a href="{label}/run.json">运行记录</a><br><img src="{label}/comparison.png" loading="lazy">' if r["status"] != "failed" else ""
         sections.append(f'<section><h2>{label}</h2><p>状态：{r["status"]} · AI：{r["ai_status"]}</p><p>{error}</p>{photo}</section>')
-    document = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>曦源实验结果</title><style>body{font:16px system-ui;background:#f4f5f7;color:#202a35;max-width:1500px;margin:30px auto;padding:20px}section{background:white;border-radius:12px;padding:20px;margin:18px 0}img{max-width:100%;height:auto}a{color:#176c79}</style><h1>曦源实验结果</h1>'
+    document = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Looma Studio · 织幕实验结果</title><style>body{font:16px system-ui;background:#f4f5f7;color:#202a35;max-width:1500px;margin:30px auto;padding:20px}section{background:white;border-radius:12px;padding:20px;margin:18px 0}img{max-width:100%;height:auto}a{color:#176c79}</style><h1>Looma Studio · 织幕实验结果</h1>'
     document += f'<p>{len(cases)} 组案例，{summary["independent_source_count"]} 个独立来源。AI 成功 {summary["ai_successes"]} 组。</p>'
     document += '<p>'+html.escape(str(manifest.get("description", "")))+'</p>'
     document += '<p>未运行的 AI 不记为成功；失败案例完整保留。指标见 metrics.csv，环境与参数见 summary.json。</p>'+''.join(sections)+'</html>'

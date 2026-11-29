@@ -17,7 +17,7 @@ from PIL import Image
 
 def build_spherical_viewer_html(
     equirect_bgr: np.ndarray,
-    title: str = "曦源 · 球面全景",
+    title: str = "Looma Studio · 织幕 — 球面全景",
     metadata: Mapping[str, Any] | None = None,
     *, flat_only: bool = False,
 ) -> str:
@@ -51,7 +51,7 @@ def build_spherical_viewer_html(
 
 
 def export_spherical_viewer_html(
-    equirect_bgr: np.ndarray, output_html: str | Path, title: str = "曦源 · 球面全景",
+    equirect_bgr: np.ndarray, output_html: str | Path, title: str = "Looma Studio · 织幕 — 球面全景",
     metadata: Mapping[str, Any] | None = None,
 ) -> Path:
     """Write the same offline viewer served by Web Studio to a standalone file."""

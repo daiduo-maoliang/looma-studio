@@ -358,14 +358,14 @@ class PipelineWorker(QThread):
 class MainWindow(StudioActions, QMainWindow):
     def __init__(self, output_root=None):
         app = QApplication.instance()
-        if app is not None and not app.property("xiyuan_fonts_configured"):
+        if app is not None and not app.property("looma_fonts_configured"):
             font_path = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/msyh.ttc"
             if font_path.is_file():
                 QFontDatabase.addApplicationFont(str(font_path))
             app.setFont(QFont("Microsoft YaHei", 9))
-            app.setProperty("xiyuan_fonts_configured", True)
+            app.setProperty("looma_fonts_configured", True)
         super().__init__()
-        self.setWindowTitle(f"曦源全景工作室 v{__version__} · Panorama Studio")
+        self.setWindowTitle(f"Looma Studio v{__version__} — 织幕全景工作室")
         self.setAcceptDrops(True)
         self.resize(1380, 900)
         self.config = load_config()
@@ -400,6 +400,11 @@ class MainWindow(StudioActions, QMainWindow):
         self._change_mode()
         self._commit(reset=True)
 
+    def _about(self):
+        QMessageBox.about(self, self.windowTitle(),
+                          f"<b>{self.windowTitle()}</b><p>织幕全景图像拼接软件 V3.0</p>"
+                          "<p>Geometry-First + Surgical AI</p>")
+
     def _build_ui(self):
         toolbar = QToolBar("文件")
         toolbar.setMovable(False)
@@ -419,6 +424,9 @@ class MainWindow(StudioActions, QMainWindow):
             action.triggered.connect(handler)
             toolbar.addAction(action)
             self.file_actions.append(action)
+        toolbar.addSeparator()
+        about = toolbar.addAction("关于织幕")
+        about.triggered.connect(self._about)
         root = QWidget()
         root.setObjectName("appRoot")
         layout = QVBoxLayout(root)
@@ -432,9 +440,9 @@ class MainWindow(StudioActions, QMainWindow):
         header_layout.setSpacing(14)
         header_copy = QVBoxLayout()
         header_copy.setSpacing(2)
-        eyebrow = QLabel("XIYUAN   /   PANORAMA STUDIO")
+        eyebrow = QLabel("LOOMA   /   STUDIO")
         eyebrow.setObjectName("eyebrow")
-        title = QLabel("曦源全景工作室")
+        title = QLabel("Looma Studio · 织幕")
         title.setObjectName("heroTitle")
         subtitle = QLabel("影像编排  /  接缝精修  /  原尺寸交付")
         subtitle.setObjectName("heroSubtitle")
@@ -1731,7 +1739,7 @@ class MainWindow(StudioActions, QMainWindow):
         if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
-        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "xiyuan_result",
+        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "looma-panorama",
                                                  "PNG (*.png);;JPEG (*.jpg);;" + _SPHERE_FILTER)
         if path:
             try:
@@ -1808,7 +1816,7 @@ class MainWindow(StudioActions, QMainWindow):
                 self._on_error(str(exc))
 
     def _export_config(self):
-        path, _ = QFileDialog.getSaveFileName(self, "导出配置", "xiyuan-config.yaml", "YAML (*.yaml)")
+        path, _ = QFileDialog.getSaveFileName(self, "导出配置", "looma-config.yaml", "YAML (*.yaml)")
         if path:
             try:
                 self._sync_config()
@@ -1826,7 +1834,7 @@ class MainWindow(StudioActions, QMainWindow):
                 (not self.auto_router.isChecked() and self.repair_engine.currentData() == "cloud")):
             self.status_label.setText("GPU 任务仅接受本地引擎，请切换至本地扩散后导出。")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "导出 GPU 任务", "xiyuan-job.zip", "ZIP (*.zip)")
+        path, _ = QFileDialog.getSaveFileName(self, "导出 GPU 任务", "looma-job.zip", "ZIP (*.zip)")
         if not path:
             return
         try:
@@ -1883,7 +1891,8 @@ class MainWindow(StudioActions, QMainWindow):
             event.accept()
 
 
-XiyuanStudio = MainWindow
+LoomaStudio = MainWindow
+XiyuanStudio = MainWindow  # legacy Python API
 
 
 def main():

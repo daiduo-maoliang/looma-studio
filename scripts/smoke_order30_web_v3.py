@@ -19,7 +19,7 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "outputs" / "order30-web-studio-v3-20261129"
+OUT = ROOT / "outputs" / "order33-looma-rebrand-20261129"
 PANELS = (
     ("tab1_pair_brush.png", "PAIR REFINEMENT", "01", "Seam brush   /   Color grading"),
     ("tab2_multi_360.png", "SPHERICAL STITCH", "02", "Loop closure   /   Live WebGL"),
@@ -44,7 +44,7 @@ def showcase(out):
     margin, gap, head, label, foot = 48, 36, 176, 84, 52
     canvas = Image.new("RGB", (width*2+gap+2*margin, head+(height+label)*2+gap+foot), "#111a1b")
     draw = ImageDraw.Draw(canvas)
-    draw.text((margin, 25), "XIYUAN  /  IMAGING SYSTEMS", fill="#99cfbb", font=font(24, True))
+    draw.text((margin, 25), "LOOMA STUDIO  /  IMAGING SYSTEMS", fill="#99cfbb", font=font(24, True))
     draw.text((margin, 64), "Web Studio   /   Four workspaces", fill="#f4f4eb", font=font(58, True))
     draw.text((canvas.width-margin, 95), "PRODUCT ATLAS      •      V3.0", anchor="rm",
               fill="#aebeba", font=font(28))
@@ -313,6 +313,8 @@ def run(out=OUT, *, integrated_pair=False):
             def shot(i):
                 js("window.scrollTo({top:0,behavior:'instant'})")
                 pause(300)
+                brand = js("document.querySelector('.brand-name').innerText.trim()")
+                assert brand == "Looma Studio", brand
                 assert not js("document.documentElement.scrollWidth>innerWidth+2")
                 name = PANELS[i][0]
                 assert view.grab().save(str(out / name))
@@ -487,16 +489,15 @@ def run(out=OUT, *, integrated_pair=False):
                 assert {"/api/" + p for p in expected} <= {r["path"] for r in events}, events
                 assert all(r["status"] == 200 for r in events), events
                 assert not external and not errors, (external, errors)
-                showcase(out)
                 report = dict(utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     browser="Qt WebEngine / Chromium " + qWebEngineChromiumVersion(),
                     platform="offscreen", viewport=[view.width(), view.height()],
                     server="stdlib ThreadingHTTPServer / loopback / ephemeral port",
                     console_error_count=len(errors), external_request_count=len(external),
                     api_responses=events, observations=evidence, screenshots=[p[0] for p in PANELS],
-                    showcase="web_studio_v3_4tabs_showcase.png")
+                    brand=js("document.querySelector('.brand-name').innerText.trim()"))
                 (out / "web_studio_v3_report.json").write_text(
-                    json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+                    json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8", newline="\n")
                 return report
             finally:
                 profile.setUrlRequestInterceptor(None)
@@ -517,7 +518,12 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--integrated-pair", action="store_true", help="exercise Order 31 pair delivery only")
-    pair_only = parser.parse_args().integrated_pair
-    folder = ROOT / "outputs/v30-homepage-merge-20261129" if pair_only else OUT
-    run(folder, integrated_pair=pair_only)
+    parser.add_argument("--full-size-atlas", action="store_true", help="also keep a full-resolution contact sheet")
+    args = parser.parse_args()
+    if args.integrated_pair and args.full_size_atlas:
+        parser.error("--full-size-atlas requires all four workspaces")
+    folder = OUT
+    run(folder, integrated_pair=args.integrated_pair)
+    if args.full_size_atlas:
+        showcase(folder)
     print(folder.relative_to(ROOT))

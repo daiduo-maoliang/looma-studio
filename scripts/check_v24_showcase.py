@@ -2,6 +2,12 @@
 import json
 import os
 from pathlib import Path
+import base64
+import hashlib
+import io
+import re
+
+from PIL import Image
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-accelerated-2d-canvas --disable-gpu-rasterization "
@@ -110,6 +116,33 @@ def decode_embedded_images(page):
     return sizes
 
 
+def check_masthead(page):
+    title = evaluate(page, "document.title")
+    header = evaluate(page, "document.querySelector('header').innerText")
+    assert title.startswith("Looma Studio · 织幕") and "Looma Studio · 织幕" in header
+    return title
+
+
+def companion_provenance():
+    """The two exhibition exports were reissued, but their observations weren't.
+
+    Pins originate from the previous release's *image content*, not HTML or
+    PNG metadata. The audit image excludes only the branded header band.
+    """
+    def embedded(name, fmt):
+        data = (SITE / name).read_bytes()
+        return base64.b64decode(re.search(rb"data:image/" + fmt + rb";base64,([A-Za-z0-9+/=]+)", data)[1],
+                                validate=True)
+    jpeg = hashlib.sha256(embedded("viewer_360.html", b"jpeg")).hexdigest()
+    assert jpeg == "ce7892e906889451c456bc9dacd235779fafb5e40f04daede3f7c249787322ac"
+    with Image.open(io.BytesIO(embedded("quality_certificate.html", b"png"))) as im:
+        body = im.convert("RGB").crop((0, 156, im.width, im.height)).tobytes()
+    raster = hashlib.sha256(body).hexdigest()
+    assert raster == "65f29036ee535ab2e6308aa6529311fb76a898094906f5bd451082a09994eb6a"
+    return {"viewer_jpeg_sha256": jpeg, "certificate_rgb_below_header_y156_sha256": raster,
+            "match_pre_rebrand_release": True}
+
+
 def main():
     app = QApplication([])
     profile = QWebEngineProfile()
@@ -126,6 +159,7 @@ def main():
     evaluate(page, EXERCISE)
     evidence = read_when(page, "window.done")
     assert "error" not in evidence, evidence
+    evidence["page_titles"] = {"interactive_showcase.html": check_masthead(page)}
     assert (evidence["slider_combinations"], evidence["charts"], evidence["flagship_plates"]) == (57, 5, 15), evidence
     assert evidence["min_natural_width"] > 0, evidence
     view.resize(375, 750)
@@ -136,6 +170,7 @@ def main():
     evidence["viewer_renderer"] = read_when(page, """document.querySelector('#hud')?.textContent.includes('FOV')
       && JSON.stringify(document.querySelector('#hud').textContent.split('  ·  ')[0])""")
     evidence["viewer_embedded_image_sizes"] = decode_embedded_images(page)
+    evidence["page_titles"]["viewer_360.html"] = check_masthead(page)
     evaluate(page, """document.querySelector('[data-mode="1"]').click()""")
     assert evaluate(page, """document.querySelector('[data-mode="1"]').getAttribute('aria-pressed')==='true'""")
     page.load(QUrl.fromLocalFile(str(SITE / "interactive_showcase.html")))
@@ -144,6 +179,7 @@ def main():
     read_when(page, """location.pathname.endsWith('/quality_certificate.html') && document.images.length>0 &&
       Array.from(document.images).every(im=>im.complete && im.naturalWidth>0) && 'true'""")
     evidence["certificate_embedded_image_sizes"] = decode_embedded_images(page)
+    evidence["page_titles"]["quality_certificate.html"] = check_masthead(page)
     assert not page.errors, page.errors
     assert not gate.blocked, gate.blocked
     size = sum(p.stat().st_size for p in SITE.rglob("*") if p.is_file())
@@ -153,9 +189,11 @@ def main():
                     certificate_decoded=True, site_bytes=size,
                     decoded_local_images=validate_page(SITE / "interactive_showcase.html", "assets"))
     assert evidence["browser_decoded_assets"] == evidence["decoded_local_images"], evidence
-    dest = ROOT / "outputs/v30-final-release-20261129/gallery-check.json"
+    evidence.update(broken_images=0, external_requests=len(gate.blocked),
+                    console_error_count=len(page.errors), companion_provenance=companion_provenance())
+    dest = ROOT / "outputs/order33-looma-rebrand-20261129/gallery-check.json"
     dest.parent.mkdir(exist_ok=True)
-    dest.write_text(json.dumps(evidence, indent=2) + "\n", "utf8")
+    dest.write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n", "utf8", newline="\n")
     print(dest.name, evidence)
     view.close()
 

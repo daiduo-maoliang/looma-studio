@@ -52,7 +52,9 @@ def main():
     parser.add_argument("--output")
     args=parser.parse_args()
     if args.version:
-        print(__version__, flush=True)
+        # Older automation parses the legacy executable's bare numeric version.
+        legacy = Path(sys.argv[0]).name.casefold() == "xiyuanstudio.exe"
+        print(__version__ if legacy else f"Looma Studio {__version__}", flush=True)
         return 0
     args.output = args.output or ("studio-self-check.json" if args.self_check else "desktop-self-test.json")
     if args.self_check:

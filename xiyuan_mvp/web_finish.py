@@ -65,6 +65,6 @@ def gpano_crop(image):
         raise ValueError("JPEG encoding failed")
     stream = BytesIO()
     inject_gpano_xmp_jpeg(raw.tobytes(), stream, full_width=virtual_w, full_height=virtual_w//2,
-                          left=left, top=top, extra_fields={"StitchingSoftware": "Xiyuan Web Studio",
+                          left=left, top=top, extra_fields={"StitchingSoftware": "Looma Studio",
                                                           "SourcePhotosCount": 2})
     return stream.getvalue()

@@ -1,4 +1,4 @@
-"""Offline, bounded local HTTP transport for Xiyuan's four workspaces."""
+"""Offline, bounded local HTTP transport for Looma Studio’s four workspaces."""
 from __future__ import annotations
 
 import binascii
@@ -23,8 +23,8 @@ from .interactive_seam import UserBrushConstraints, prepare_brush_cache, stitch_
 from .web_codec import decode_b64 as _decode, encode_b64 as _encode
 from .web_finish import finish_pair, gpano_crop, validated_finish
 from .project_io import (
-    MASK_NAMES, MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES, XiyuanProject, _json, decode_image,
-    load_xiyuan_project, png_bytes, save_xiyuan_project, validated_parameters,
+    MASK_NAMES, MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES, LoomaProject, _json, decode_image,
+    load_looma_project, png_bytes, save_looma_project, validated_parameters,
 )
 
 MAX_BODY_BYTES = 68 << 20
@@ -55,7 +55,7 @@ def _fields(payload, required, optional=()):
 
 @dataclass
 class _Session:
-    project: XiyuanProject
+    project: LoomaProject
     cache: object
     result: object
     before: str
@@ -75,7 +75,7 @@ class _Session:
         both = (cache.mask_a != 0) & (cache.mask_b != 0)
         blend[both] = cv2.addWeighted(cache.canvas_a, .5, cache.canvas_b, .5, 0)[both]
         if saved is None:
-            project = XiyuanProject(left, right, cache.registration, parameters=params, source_bytes=originals)
+            project = LoomaProject(left, right, cache.registration, parameters=params, source_bytes=originals)
             result = auto
         else:
             project = saved
@@ -260,7 +260,7 @@ class StudioServer(ThreadingHTTPServer):
 
 
 class StudioHandler(BaseHTTPRequestHandler):
-    server_version = "XiyuanStudio"
+    server_version = "LoomaStudio"
     sys_version = ""
     timeout = 20
 
@@ -322,14 +322,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                     self.server.prune()
                     count = len(self.server.sessions)
                 ready = all(self.server.modules.values())
-                self._reply(200 if ready else 503, dict(version=xiyuan_mvp.__version__, active_sessions=count,
+                self._reply(200 if ready else 503, dict(brand="Looma Studio", version=xiyuan_mvp.__version__, active_sessions=count,
                             studio_version="3.0", status="ok" if ready else "degraded", modules=self.server.modules))
             elif match := ARTIFACT_ROUTE.fullmatch(self.path):
                 kind, sid = match.groups()
                 data = self.server.artifact(sid, kind)
                 mime, name = {"viewer": ("text/html; charset=utf-8", "viewer.html"),
                               "audit-cert": ("text/html; charset=utf-8", "quality-certificate.html"),
-                              "download": ("image/png", "xiyuan-panorama.png")}[kind]
+                              "download": ("image/png", "looma-panorama.png")}[kind]
                 self._reply(200, data, mime, frame=kind == "viewer", filename=name)
             elif self.path == "/favicon.ico":
                 self._reply(204, b"", "image/x-icon")
@@ -379,14 +379,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             s = _Session.start(left, right, params, originals)
         elif self.path == "/api/project/load":
             _fields(payload, ("project_b64",))
-            p = load_xiyuan_project(io.BytesIO(_decode(payload["project_b64"], MAX_ARCHIVE_BYTES)))
+            p = load_looma_project(io.BytesIO(_decode(payload["project_b64"], MAX_ARCHIVE_BYTES)))
             s = _Session.start(p.left_bgr, p.right_bgr, p.parameters, p.source_bytes, saved=p)
         elif self.path == "/api/project/save":
             _fields(payload, ("session_id",))
             s = self.server.lookup(payload["session_id"])
             with s.lock:
                 buf = io.BytesIO()
-                save_xiyuan_project(buf, s.project)
+                save_looma_project(buf, s.project)
                 return dict(project_b64=_encode(buf.getvalue()))
         else:
             _fields(payload, ("session_id", "masks"))
@@ -467,7 +467,7 @@ def create_server(host="127.0.0.1", port=8765, *, max_body_bytes=MAX_BODY_BYTES)
 def serve(host="127.0.0.1", port=8765):
     with create_server(host, port) as server:
         addr, actual = server.server_address
-        print(f"Xiyuan Web Studio: http://{addr}:{actual}/", flush=True)
+        print(f"Looma Studio: http://{addr}:{actual}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

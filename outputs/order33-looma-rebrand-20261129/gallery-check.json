@@ -1,0 +1,42 @@
+{
+  "slider_combinations": 57,
+  "charts": 5,
+  "flagship_plates": 15,
+  "browser_decoded_assets": 54,
+  "min_natural_width": 362,
+  "page_titles": {
+    "interactive_showcase.html": "Looma Studio · 织幕 — 全景计算摄影观察室",
+    "viewer_360.html": "Looma Studio · 织幕 — Santa Maria / 360°",
+    "quality_certificate.html": "Looma Studio · 织幕 — Railtracks / 本地补边后"
+  },
+  "viewer_renderer": "WebGL",
+  "viewer_embedded_image_sizes": [
+    [
+      3072,
+      1536
+    ]
+  ],
+  "certificate_embedded_image_sizes": [
+    [
+      1440,
+      1008
+    ]
+  ],
+  "chromium": "140.0.7339.225",
+  "scheme": "file",
+  "console_errors": [],
+  "non_site_requests": [],
+  "mobile_viewport_px": 360,
+  "planet_mode": true,
+  "certificate_decoded": true,
+  "site_bytes": 20508395,
+  "decoded_local_images": 54,
+  "broken_images": 0,
+  "external_requests": 0,
+  "console_error_count": 0,
+  "companion_provenance": {
+    "viewer_jpeg_sha256": "ce7892e906889451c456bc9dacd235779fafb5e40f04daede3f7c249787322ac",
+    "certificate_rgb_below_header_y156_sha256": "65f29036ee535ab2e6308aa6529311fb76a898094906f5bd451082a09994eb6a",
+    "match_pre_rebrand_release": true
+  }
+}

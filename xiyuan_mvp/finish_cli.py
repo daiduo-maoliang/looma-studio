@@ -16,7 +16,7 @@ from .upright_geometry import auto_upright_perspective, warp_upright_mask
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(prog="xiyuan_mvp postprocess", description=__doc__)
+    parser = argparse.ArgumentParser(prog="looma postprocess", description=__doc__)
     parser.add_argument("image", help="已拼好的图片；建筑扶正仅适用于平面透视图")
     parser.add_argument("--output-dir", required=True, type=Path, help="新的空目录")
     parser.add_argument("--config")

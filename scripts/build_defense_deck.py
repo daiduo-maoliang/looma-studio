@@ -30,8 +30,8 @@ DEFAULT_OUTPUT = ROOT/'docs/结题交付大礼包/02-结题答辩材料'
 PPT = "复旦曦源结题答辩-v1.0.pptx"
 SHOW = ROOT/'deliverables/final-showcase/assets'
 KEY = ROOT/'deliverables/final-blind-eval/answer_key.json'
-WEB = "https://patimaheira283-hash.github.io/xiyuan-stitch/"
-GIT = "https://github.com/patimaheira283-hash/xiyuan-stitch"
+WEB = "https://patimaheira283-hash.github.io/looma-studio/"
+GIT = "https://github.com/patimaheira283-hash/looma-studio"
 INK, SUB, TEAL, WHITE, NIGHT, AQUA = '173543','425E68','087568','FFFFFF','10343E','8AE4CB'
 def j(p):return json.loads(p.read_text(encoding="utf-8-sig"))
 def csvrows(p):

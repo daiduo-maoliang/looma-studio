@@ -8,7 +8,7 @@ registration:
   extreme_matching: true
 ```
 
-也可直接运行 `python -m xiyuan_mvp.cli a.jpg b.jpg --auto-lens-undistort --extreme-matching --output-dir outputs/pair20`；输出目录需为空。
+也可直接运行 `python -m looma a.jpg b.jpg --auto-lens-undistort --extreme-matching --output-dir outputs/pair20`；输出目录需为空。
 
 ### 使用哪种标定？
 

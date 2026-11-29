@@ -8,7 +8,7 @@
 
 ```powershell
 $photos = @(Get-ChildItem ./ring -Filter '*.jpg' -File | Sort-Object Name | ForEach-Object FullName)
-python -m xiyuan_mvp.cli @photos --spherical-360 --output-dir outputs/my-ring `
+python -m looma @photos --spherical-360 --output-dir outputs/my-ring `
   --pano-width 2048 --export-viewer-html outputs/my-ring/view.html `
   --export-tiny-planet outputs/my-ring/planet.png
 ```

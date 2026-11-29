@@ -46,7 +46,7 @@
   },
   "viewer_360.html": {
     "source": "outputs/order16-spherical-360-20261128/viewer_demo.html",
-    "sha256": "dd822d1a5148ccd13b25a26b59df3edd9f22a51ca0b510353c1d96d7f38dbefa"
+    "sha256": "9ed320bc37cdb58229d4864c3e36b4c8090633bcd2d11ce4ce764a14c34dc640"
   },
   "assets/v24-order17.webp": {
     "source": "outputs/order17-perf-superres-20261128/perf_8k_scaling.png",
@@ -104,7 +104,7 @@
   },
   "quality_certificate.html": {
     "source": "outputs/order25-quality-audit-20261128/sample_quality_certificate.html",
-    "sha256": "1b045ffe30dadfbdb6d09f816d3ceea9d53577233dc35205383a87b10631063e"
+    "sha256": "f4777ca40478094d1f11da894bd1ebc5fa95a3a6146b72c431e7bfecd26de09c"
   },
   "assets/v30-order27.webp": {
     "source": "outputs/order27-local-flow-snap-20261129/blind_5_failures_fixed_overview.png",
@@ -134,12 +134,12 @@
     ]
   },
   "assets/v30-order30.webp": {
-    "source": "outputs/order30-web-studio-v3-20261129/web_studio_v3_4tabs_showcase.png",
-    "source_sha256": "73af720bd4d475cc73ad68981bae022ba34a633ae489be8bf38be89c790c913f",
-    "sha256": "d9415f63da435ad6dfd47a4b0d8c74675d8dfc96c4f6942c15fea17aa0f3c08a",
+    "source": "docs/assets/showcase-web-studio-v3.png",
+    "source_sha256": "8a3875d18d1f62404fefdee5485f36b9f801bbb0841fdbf621031df3a5c43e1a",
+    "sha256": "58349b0bf179455db1e19b7d91b148363830d583b56a70ad29d0e6d98b07e787",
     "display_wh": [
-      2300,
-      1679
+      1400,
+      1054
     ]
   }
 }

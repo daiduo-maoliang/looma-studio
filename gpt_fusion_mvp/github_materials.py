@@ -53,7 +53,7 @@ def download_file(url, dest, expected_blob=None):
             return
     for attempt in range(3):
         try:
-            response = requests.get(url, timeout=(15, 90), headers={"User-Agent": "Xiyuan-local-dataset-library"})
+            response = requests.get(url, timeout=(15, 90), headers={"User-Agent": "LoomaStudio-local-dataset-library"})
             response.raise_for_status()
             raw = response.content
             if expected_blob and blob_hash(raw) != expected_blob:
@@ -359,7 +359,7 @@ def contact_sheet(cases):
     draw = ImageDraw.Draw(canvas)
     font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 18)
     title_font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 26)
-    draw.text((25, 18), f"曦源 · GitHub 拼接测试库 / 推荐 {len(cases)} 对真实照片", fill="#20322f", font=title_font)
+    draw.text((25, 18), f"织幕 · GitHub 拼接测试库 / 推荐 {len(cases)} 对真实照片", fill="#20322f", font=title_font)
     for i, case in enumerate(cases):
         x, y = (i % 2) * cell_w, 70 + (i // 2) * cell_h
         draw.text((x + 15, y + 5), case["title"][:65], fill="#20322f", font=font)

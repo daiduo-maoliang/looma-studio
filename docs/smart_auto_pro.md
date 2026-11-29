@@ -3,7 +3,7 @@
 Auto-Pro 是独立的双图入口，不是把手动配置里的开关全部打开。桌面把两张有重叠的照片拖入双图工作区，再点 **一键 Pro 智能模式**。命令行使用新目录：
 
 ```console
-python -m xiyuan_mvp left.jpg right.jpg --auto-pro --output-dir out
+python -m looma left.jpg right.jpg --auto-pro --output-dir out
 ```
 
 成功得到 `out/panorama.png` 和 `out/auto_pro_report.json`。在 Python 中：

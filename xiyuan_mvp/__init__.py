@@ -1,4 +1,4 @@
-"""Core package for the Xiyuan image-stitching MVP."""
+"""Looma Studio stitching engine (legacy import path)."""
 
 __all__ = ["StitchPipeline"]
 __version__ = "3.0.0"

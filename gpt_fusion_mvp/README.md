@@ -18,10 +18,10 @@
 
 ## 本机项目配置（可选）
 
-本机网页和 `run` 优先使用 `%LOCALAPPDATA%\Xiyuan\fusion-provider.json`。此文件只保存公开配置，示例如下：
+为兼容既有配置，本机网页和 `run` 继续使用 `%LOCALAPPDATA%\Xiyuan\fusion-provider.json`。此文件只保存公开配置，示例如下：
 
 ```json
-{"id":"xiyuan-ailzd","name":"Xiyuan image","base_url":"https://x.ailzd.com","mainline_model":"gpt-5.5","image_model":"gpt-image-2.6-sunburst","route":"images"}
+{"id":"xiyuan-ailzd","name":"Looma Studio image","base_url":"https://x.ailzd.com","mainline_model":"gpt-5.5","image_model":"gpt-image-2.6-sunburst","route":"images"}
 ```
 
 密钥从 Windows 凭据管理器的通用凭据 `Xiyuan.Fusion/x.ailzd.com` 读取；地址绑定至该 HTTPS 站点。两张原图通过 `POST /v1/images/edits` 提交。默认请求 Sunburst；需要 Flare 可在网页选择，或指定 `--model gpt-image-2.6-flare`。此接口直接调用图像模型，不调用配置中的 `gpt-5.5` 文本模型。`doctor` 可检查当前选择，不发送生成请求。

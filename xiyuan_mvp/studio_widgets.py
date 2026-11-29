@@ -1,4 +1,4 @@
-"""Qt presentation and background tasks for the panorama studio."""
+"""Qt workspaces and background tasks for Looma Studio."""
 from __future__ import annotations
 
 from dataclasses import replace

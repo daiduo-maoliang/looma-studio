@@ -46,7 +46,7 @@ RULES = {
 COMPILED = {name: re.compile(pattern) for name, pattern in RULES.items()}
 SENSITIVE_FILES = {".netrc", "_netrc", ".git-credentials", ".env", ".pypirc", "id_rsa",
                    "id_ed25519", "kaggle.json", "access_token", "credentials.json", "fusion-provider.json"}
-TEXT_SUFFIX = set(".txt .log .json .jsonl .csv .tsv .yaml .yml .toml .ini .cfg .conf .xml .rels .svg .md .rst .js .mjs .css .py .html .in .xiyuan .ps1 .bat .sh .gitignore .gitattributes".split())
+TEXT_SUFFIX = set(".txt .log .json .jsonl .csv .tsv .yaml .yml .toml .ini .cfg .conf .xml .rels .svg .md .rst .js .mjs .css .py .html .in .looma .xiyuan .ps1 .bat .sh .gitignore .gitattributes".split())
 ARCHIVE_SUFFIX = {".zip", ".whl", ".docx", ".pptx", ".xlsx", ".npz"}
 
 # Reviewed, exact fixture fingerprints. A change in the value OR location
@@ -81,6 +81,12 @@ class Audit:
         if reviewed_dependency_groups is None:
             reviewed_dependency_groups = json.loads(Path(__file__).with_name(
                 "v23_privacy_dependency_review.json").read_text(encoding="utf-8"))
+            # Same wheel bytes at the rebranded location. All context, count and
+            # member fingerprints apply unchanged; never allowlist by suffix.
+            reviewed_dependency_groups += [
+                {**r, "member": r["member"].replace("XiyuanStudio", "LoomaStudio", 2)}
+                for r in reviewed_dependency_groups if r["member"].startswith("XiyuanStudio/")
+            ]
         self.groups = {(r["member"], r["rule"]): r for r in reviewed_dependency_groups}
         self.pinned_members = {r["member"] for r in self.groups.values() if r.get("member_sha256")}
         self.member_hashes = {}
@@ -249,7 +255,7 @@ class Audit:
                     self.binary(name, data[offset:])
                     return
             raise ValueError("missing PNG IEND")
-        if part.name.lower() == "xiyuanstudio.exe":
+        if part.name.lower() in {"loomastudio.exe", "xiyuanstudio.exe"}:
             self.executable(name, data)
         if suffix in TEXT_SUFFIX or data.startswith((b"\xff\xfe", b"\xfe\xff")) or (not data.startswith(b"MZ") and b"\0" not in data[:2048]
                                      and all(c >= 32 or c in (9, 10, 13) for c in data[:2048])):
@@ -320,6 +326,26 @@ def repository_files():
     return sorted(files)
 
 
+def audit_portable_zip(archive):
+    """Scan decompressed release members, including the EXE's Python archives."""
+    audit = Audit(build_roots=(ROOT, Path(sys.prefix).resolve()))
+    with archive.open("rb") as src:
+        checksum = hashlib.file_digest(src, "sha256").hexdigest()
+    with ZipFile(archive) as z:
+        for item in z.infolist():
+            if not item.is_dir():
+                audit.counts["outer_zip_members"] += 1
+                audit.content(item.filename, z.read(item))
+    if not audit.counts["pyz_modules"] or not audit.counts["pyc_members"]:
+        raise ValueError("missing frozen archives")
+    return {"sha256": checksum, **audit.result(), "local_build_paths": {
+        "checked": ["worktree root", "build interpreter prefix"],
+        "scope": "Decompressed member paths/bytes, native binaries, frozen code filenames and constants. "
+                 "Current absolute paths in native/forward-slash and JSON-escaped spellings; "
+                 "UTF-8, UTF-16LE/BE and GB18030. Not a scan for arbitrary vendor debug paths.",
+        "matching_members": len(audit.path_hits)}}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zip", type=Path)
@@ -338,37 +364,23 @@ def main(argv=None):
         audit.counts["repository_bytes"] += len(data)
         corpus.update(name.encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
         audit.content(name, data)
-    result = {"rules": sorted(RULES), "scope": (
-        "All tracked and nonignored worktree files plus every file under outputs (except this receipt). "
-        "Release ZIP members, nested archives, decoded inline media, PNG metadata, frozen Python literals "
-        "and native printable strings. Git object history and ignored build/test scratch outside outputs "
-        "are not release inputs. Signature-based; no OCR or steganography analysis."),
+    scope = "All tracked and nonignored worktree files plus every file under outputs (except this receipt). "
+    if args.zip:
+        scope += "Also includes the release ZIP and its frozen Python archives. "
+    result = {"rules": sorted(RULES), "scope": scope + (
+        "Checks nested archives, decoded inline media, PNG metadata and printable strings. "
+        "Git object history and ignored build/test scratch outside outputs are not release inputs. "
+        "Signature-based; no OCR or steganography analysis."),
               "repository": {**audit.result(), "corpus_sha256": corpus.hexdigest()}}
     violations = audit.finding_count
     if args.zip:
-        audit = Audit(build_roots=(ROOT, Path(sys.prefix).resolve()))
-        archive = args.zip.resolve()
-        with archive.open("rb") as src:
-            checksum = hashlib.file_digest(src, "sha256").hexdigest()
-        with ZipFile(archive) as z:
-            for item in z.infolist():
-                if not item.is_dir():
-                    audit.counts["outer_zip_members"] += 1
-                    audit.content(item.filename, z.read(item))
-        if not audit.counts["pyz_modules"] or not audit.counts["pyc_members"]:
-            raise ValueError("missing frozen archives")
-        result["portable_zip"] = {"sha256": checksum, **audit.result(), "local_build_paths": {
-            "checked": ["worktree root", "build interpreter prefix"],
-            "scope": "Decompressed member paths/bytes, native binaries, frozen code filenames and constants. "
-                     "Current absolute paths in native/forward-slash and JSON-escaped spellings; "
-                     "UTF-8, UTF-16LE/BE and GB18030. Not a scan for arbitrary vendor debug paths.",
-            "matching_members": len(audit.path_hits)}}
-        violations += audit.finding_count
+        result["portable_zip"] = audit_portable_zip(args.zip.resolve())
+        violations += result["portable_zip"]["violation_count"]
     result["status"] = "failed" if violations else "passed"
     body = json.dumps(result, indent=2, ensure_ascii=False)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(body + "\n", encoding="utf-8")
+        args.report.write_text(body + "\n", encoding="utf-8", newline="\n")
     print(body)
     return bool(violations)
 

@@ -25,7 +25,7 @@ def sha256(path: str | Path) -> str:
 
 def environment() -> dict:
     packages = {}
-    for name in ("xiyuan-stitch", "numpy", "opencv-python", "Pillow", "PyYAML", "PySide6",
+    for name in ("looma-studio", "numpy", "opencv-python", "Pillow", "PyYAML", "PySide6",
                  "torch", "torchvision", "diffusers", "transformers", "accelerate", "lpips"):
         try:
             packages[name] = version(name)

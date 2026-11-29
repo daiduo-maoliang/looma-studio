@@ -405,3 +405,17 @@ data/order23/*
 !/outputs/v30-final-release-20261129/privacy.json
 !/outputs/v30-final-release-20261129/pytest.log
 !/outputs/v30-final-release-20261129/SHA256SUMS.txt
+
+# Looma v3.0 — portable ZIP stays local, publish only measured release evidence.
+!/outputs/order33-looma-rebrand-20261129/
+/outputs/order33-looma-rebrand-20261129/*
+!/outputs/order33-looma-rebrand-20261129/release_verification.json
+!/outputs/order33-looma-rebrand-20261129/SHA256SUMS.txt
+!/outputs/order33-looma-rebrand-20261129/privacy.json
+!/outputs/order33-looma-rebrand-20261129/studio-self-check.png
+!/outputs/order33-looma-rebrand-20261129/tab[1-4]_*.png
+!/outputs/order33-looma-rebrand-20261129/web_studio_v3_report.json
+!/outputs/order33-looma-rebrand-20261129/gallery-check.json
+!/outputs/order33-looma-rebrand-20261129/pytest.json
+!/outputs/order33-looma-rebrand-20261129/pytest.log
+!/outputs/order33-looma-rebrand-20261129/wheel-check.json

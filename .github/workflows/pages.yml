@@ -1,4 +1,4 @@
-name: Deploy Xiyuan Interactive Showcase to GitHub Pages
+name: Deploy Looma Studio Interactive Showcase to GitHub Pages
 
 on:
   push:

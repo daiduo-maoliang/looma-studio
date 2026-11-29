@@ -118,7 +118,7 @@ def _spherical(args: argparse.Namespace, output: Path, config: dict) -> None:
     if sphere_jpeg is not None:
         from .pano_postprocess import export_photo_sphere
         export_photo_sphere(result.equirectangular, sphere_jpeg, SourcePhotosCount=len(names),
-                            StitchingSoftware=f"Xiyuan Panorama Studio {__version__}")
+                            StitchingSoftware=f"Looma Studio {__version__}")
     if planet is not None:
         write_image(planet, result.tiny_planet)
     if viewer is not None:
@@ -130,7 +130,7 @@ def _audit_main(argv: list[str]) -> int:
     import cv2
     from .pano_quality_audit import audit_panorama, export_audit_report_html, render_audit_card_png
 
-    parser = argparse.ArgumentParser(prog="xiyuan-stitch audit", description="离线全景质量体检（无需参考图）")
+    parser = argparse.ArgumentParser(prog="looma audit", description="离线全景质量体检（无需参考图）")
     parser.add_argument("image_path")
     parser.add_argument("--output-dir", default="outputs/audit")
     parser.add_argument("--valid-mask", help="当前成片的有效画幅，非零为有效")
@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         return finish(argv[1:])
     if argv[:1] == ["serve"]:
         from .web_server import serve
-        server = argparse.ArgumentParser(prog="xiyuan_mvp serve", description="启动本地拼缝画笔工作台")
+        server = argparse.ArgumentParser(prog="looma serve", description="启动本地拼缝画笔工作台")
         server.add_argument("--host", help="监听地址；默认仅本机可访问")
         server.add_argument("--port", type=int, help="监听端口（默认 8765，0 为自动分配）")
         server.add_argument("--config", help="从 YAML 的 web_studio 段读取默认地址和端口")
@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
             print("无法绑定地址或端口；请检查地址，或使用 --port 0。", file=sys.stderr)
             return 2
         return 0
-    parser = argparse.ArgumentParser(description="曦源 · 双图 / 多图宽幅 / 360° 球面 / 手机摇拍视频全景 / 无序二维拼图",
+    parser = argparse.ArgumentParser(prog="looma", description="Looma Studio · 织幕 · 双图 / 多图宽幅 / 360° 球面 / 手机摇拍视频全景 / 无序二维拼图",
                                      epilog="另见：serve --help（画笔工作台）、audit --help, postprocess --help（成片后期）")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("image_a", nargs="?")

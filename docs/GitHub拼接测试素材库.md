@@ -70,7 +70,7 @@ REW 的 36 对中有 24 对与先导入的来源像素完全相同，因此其�
 
 ## 文件位置
 
-素材根目录：`D:\aa曦源项目\data\gpt-fusion-library`
+素材根目录：`data/gpt-fusion-library`
 
 | 文件或目录 | 内容 |
 |---|---|

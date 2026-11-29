@@ -22,7 +22,7 @@ def estimate_camera_model(image_a: np.ndarray, image_b: np.ndarray,
             image_a, image_b, valid_mask_a=mask_a, valid_mask_b=mask_b)
     except ModuleNotFoundError as exc:
         if (exc.name or "").split(".")[0] == "scipy":
-            raise RegistrationError("镜头自动矫正需要 SciPy；请安装 xiyuan-stitch[lens]。") from exc
+            raise RegistrationError("镜头自动矫正需要 SciPy；请安装 looma-studio[lens]。") from exc
         raise
     return {**asdict(estimate), "keep_fov": True, "shape_a": list(image_a.shape[:2]),
             "shape_b": list(image_b.shape[:2])}

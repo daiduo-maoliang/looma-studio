@@ -189,7 +189,7 @@ def _write_reports(rows, output_dir):
     parts = ['''<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:">
-<title>曦源全景工作室 · 批量报告</title>
+<title>Looma Studio · 织幕 · 批量报告</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#102029;color:#e9f4f3;font:16px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
 main{max-width:1000px;margin:auto;padding:44px 24px}header{border-bottom:2px solid #5ae1c9;padding-bottom:20px}
@@ -198,7 +198,7 @@ article{margin:14px 0;padding:16px;background:#1b303a;border-radius:10px;display
 img{width:145px;height:72px;object-fit:contain;background:#102029;border-radius:5px}p{margin:6px 0;overflow-wrap:anywhere}
 .failed b{color:#ffacab}.skipped b,.cancelled b{color:#efc681}.muted{color:#b8c9cb;font-size:14px}
 @media(max-width:520px){article{display:block}img{width:100%;height:90px}}</style>
-<main><header><small>XIYUAN STUDIO &nbsp; / &nbsp; BATCH EXPORT</small><h1>文件夹批量全景报告</h1>''']
+<main><header><small>LOOMA STUDIO &nbsp; / &nbsp; BATCH EXPORT</small><h1>文件夹批量全景报告</h1>''']
     counts = {s: sum(r.status == s for r in rows) for s in _LABELS}
     parts.append(f'<p>共 {len(rows)} 个场景 · ' + " · ".join(f"{label} {counts[s]}" for s, label in _LABELS.items())
                  + '</p><a href="batch_summary.csv">下载 CSV 明细</a></header>')

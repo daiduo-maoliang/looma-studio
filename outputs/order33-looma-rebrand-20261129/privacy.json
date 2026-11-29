@@ -1,0 +1,46 @@
+{
+  "rules": [
+    "bare_11_digit_id",
+    "bearer",
+    "cn_mobile",
+    "labelled_phone",
+    "labelled_student_id",
+    "legacy_kaggle_key",
+    "private_key",
+    "provider_key",
+    "secret_assignment"
+  ],
+  "scope": "All tracked and nonignored worktree files plus every file under outputs (except this receipt). Checks nested archives, decoded inline media, PNG metadata and printable strings. Git object history and ignored build/test scratch outside outputs are not release inputs. Signature-based; no OCR or steganography analysis.",
+  "repository": {
+    "counts": {
+      "repository_files": 1328,
+      "repository_bytes": 476622007,
+      "text_members": 1073,
+      "png_metadata_scans": 380,
+      "binary_members": 123,
+      "inline_assets": 7,
+      "archive_members": 270
+    },
+    "reviewed_nonsecrets": {
+      "runtime provider property reference": 1,
+      "public Flickr image identifier": 2,
+      "offline provider fixture": 7
+    },
+    "violations_by_rule": {
+      "bare_11_digit_id": 0,
+      "bearer": 0,
+      "cn_mobile": 0,
+      "credential_filename": 0,
+      "labelled_phone": 0,
+      "labelled_student_id": 0,
+      "legacy_kaggle_key": 0,
+      "private_key": 0,
+      "provider_key": 0,
+      "secret_assignment": 0
+    },
+    "violation_count": 0,
+    "violations": [],
+    "corpus_sha256": "a88dec9c8f85c41814e4f56bd4208f9642bdfcebb27c3f6eaa4121d3f0ac3dca"
+  },
+  "status": "passed"
+}

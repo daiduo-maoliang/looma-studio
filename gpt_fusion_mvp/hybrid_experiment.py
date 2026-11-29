@@ -252,7 +252,7 @@ def run_one(folder, spec, c):
         return read(path)
     provider = load_provider(spec["provider"]["id"])
     run_id = f"hybrid-{spec['id']}-{c['folder']}"
-    artifact = artifact_root() / ("xiyuan-" + run_id + "-raw.png")
+    artifact = artifact_root() / ("looma-" + run_id + "-raw.png")
     artifact.parent.mkdir(exist_ok=True, parents=True)
     prompt = spec["prompt"] + f"\nThe exact output canvas is {c['canvas_size'][0]} x {c['canvas_size'][1]} pixels."
     (cell / "prompt.txt").write_text(prompt, encoding="utf-8")

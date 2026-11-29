@@ -29,7 +29,7 @@ GALLERY = [
     (17, "把 8K 拼缝切成块", "TILED PERFORMANCE", "3.24× · 峰值内存 −78.5%",
      "8K 切缝与融合加速，相比基线降低进程峰值 RSS。变形区按需增强，12 对验证样本的锚区改动 0 px。", "perf_8k_scaling.png"),
     (18, "用画笔决定拼缝", "BRUSH / WEB STUDIO", "约 24 ms · 100% 满足率",
-     "在标定后的画布重切，不重新配准。保留左图、右图或绕开障碍；.xiyuan 工程让桌面与 Web Studio 延续编辑。", "interactive_brush_steering_overview.png"),
+     "在标定后的画布重切，不重新配准。保留左图、右图或绕开障碍；.looma 工程让桌面与 Web Studio 延续编辑。", "interactive_brush_steering_overview.png"),
     (20, "让困难拍摄重新匹配", "LENS / EXTREME MATCH", "k1 MAE 0.0004 · 2/7 → 7/7",
      "四对受控非零畸变估计 k1，无需标定板。极暗、浓雾及大倾角等七组压力样例中，分级救援额外找回五组。", "extreme_matching_overview.png"),
     (22, "从无序图块到二维网格", "2D GRID MOSAIC", "PSNR +9.88 dB",
@@ -50,7 +50,7 @@ CURRENT = [
     (29, "看懂自动模式的取舍", "SMART AUTO-PRO", "10 / 10 场景通过配准",
      "四组独立曝光、六组受控照片对：阅读逐项启用矩阵。配准不等于路由全对，预设任务标签完全命中为 6 / 10。", "smart_auto_pro_overview.png"),
     (30, "走读四个工作空间", "WEB STUDIO", "4 个标签页 · 本机 Chromium",
-     "同一次离屏实机记录：双图画笔、多图球面、视频扫拍与网格体检。这里是界面图版，实际拼接请启动本地 Web Studio。", "web_studio_v3_4tabs_showcase.png"),
+     "同一次离屏实机记录：双图画笔、多图球面、视频扫拍与网格体检。这里是界面图版，实际拼接请启动本地 Web Studio。", "showcase-web-studio-v3.png"),
 ]
 PAGES = {
     16: ("viewer_demo.html", "viewer_360.html", "进入 360° 查看器"),
@@ -62,6 +62,37 @@ def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def refresh_companions():
+    """Reissue the two published examples from frozen observations, not a new audit."""
+    from scripts.order25_archive import bgr, local_fill_pair, rgb
+    from xiyuan_mvp.pano_viewer_export import export_spherical_viewer_html
+    from xiyuan_mvp.pano_quality_report import export_audit_report_html
+
+    sphere = ROOT / "outputs/order16-spherical-360-20261128"
+    records = json.loads((sphere / "spherical_360_report.json").read_text("utf8"))
+    metrics = next(r for r in records["rows"] if (r["scene"], r["method"]) == ("santamaria", "ba_circular"))
+    export_spherical_viewer_html(
+        bgr(rgb(sphere / "santamaria/ba_circular.png")), sphere / PAGES[16][0],
+        title="Looma Studio · 织幕 — Santa Maria / 360°",
+        metadata=dict(scene=metrics["scene"], cameras=metrics["frames"],
+                      longitude_coverage_deg=metrics["longitude_coverage_deg"],
+                      raster_coverage_fraction=metrics["coverage_fraction"],
+                      black_regions="Unobserved; no synthetic fill."))
+
+    quality = ROOT / "outputs/order25-quality-audit-20261128"
+    rows = json.loads((quality / "quality_audit_report.json").read_text("utf8"))["rows"]
+    row = next(r for r in rows if (r["cohort"], r["scene"], r["method"]) ==
+               ("order1_native_outpaint", "railtracks", "after"))
+    _, after, _, _ = local_fill_pair()
+    if hashlib.sha256(after.tobytes()).hexdigest() != row["audited_bgr_sha256"]:
+        raise ValueError("Cannot reissue certificate for different pixels")
+    target = quality / PAGES[25][0]
+    export_audit_report_html(after, row["audit"], target, title="Railtracks / 本地补边后")
+    # Exhibition masthead; leave the printable card's scene title and evidence intact.
+    target.write_text(target.read_text("utf8").replace("<h1>", "<h1>Looma Studio · 织幕 — ", 1),
+                      "utf8", newline="\n")
+
+
 def render(template, data):
     """Rebuild thumbnails without altering the original comparison atlases or evidence."""
     sources, archive, current = {}, [], []
@@ -69,7 +100,8 @@ def render(template, data):
         is_new = index > len(GALLERY)
         date = "20261129" if is_new else "20261128"
         (directory,) = (ROOT / "outputs").glob(f"order{order}-*-{date}")
-        src = directory / figure
+        # Keep the published gallery URL, but use the current edition's live captures.
+        src = (ROOT / "docs/assets" if order == 30 else directory) / figure
         edition = "v30" if is_new else "v24"
         rel = f"assets/{edition}-order{order}.webp"
         dst = OUT / rel
@@ -105,6 +137,12 @@ def render(template, data):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-companions", action="store_true",
+                        help="reissue the branded viewer and certificate from their original observations")
+    if parser.parse_args().refresh_companions:
+        refresh_companions()
     # The historical benchmark's raw working images are not all distributed.
     # A release checkout can rebuild the new wing using its sealed classic JSON.
     existing = (OUT / "interactive_showcase.html").read_text("utf-8")

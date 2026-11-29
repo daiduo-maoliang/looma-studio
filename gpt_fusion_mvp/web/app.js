@@ -10,7 +10,7 @@ function showShare(info){
   if(!info)return;
   state.share=info;$('share-notice').hidden=false;
   $('share-notice').textContent=`同学试用 · 共享生图剩余 ${info.remaining} / ${info.max_generations} 次 · 开放至 ${new Date(info.expires_at*1000).toLocaleString('zh-CN')}。每次只处理一个任务；你新提交的任务只在当前浏览器会话中显示。`;
-  $('connection').textContent='曦源 · 同学试用';
+  $('connection').textContent='Looma Studio · 同学试用';
 }
 function selectCase(c) {
   selectedCase=c; uploads=null;

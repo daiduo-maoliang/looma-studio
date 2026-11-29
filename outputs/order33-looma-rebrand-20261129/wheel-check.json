@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "artifact": "looma_studio-3.0.0-py3-none-any.whl",
+  "wheel_sha256": "68fe813bab819e5475f3dec328e611ba9fe2a83c7fe4db09bd877b3b2342db28",
+  "installation": "offline --no-index --no-deps --target; shared interpreter unchanged",
+  "isolation": "empty child working directory; wheel target replaces source PYTHONPATH; user site disabled",
+  "distribution": "3.0.0",
+  "all_imports_from_installed_wheel": true,
+  "app_modules_checked": 65,
+  "ready_workflow_modules": 22,
+  "stdout": {
+    "looma --version": "Looma Studio 3.0.0",
+    "looma-studio --version": "Looma Studio 3.0.0",
+    "xiyuan-stitch --version": "3.0.0",
+    "python -m looma --version": "Looma Studio 3.0.0",
+    "python -m xiyuan_mvp --version": "3.0.0"
+  },
+  "installed_serve_alias": true
+}
