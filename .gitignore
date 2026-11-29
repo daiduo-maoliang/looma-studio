@@ -368,3 +368,14 @@ data/order23/*
 !/outputs/order30-web-studio-v3-20261129/web_studio_v3_report.json
 !/outputs/order30-web-studio-v3-20261129/pytest_summary.json
 !/outputs/order30-web-studio-v3-20261129/frozen_web_check.json
+
+# Order 31: exact public verification receipts (never scratch profiles or uploads).
+!/outputs/v30-homepage-merge-20261129/
+/outputs/v30-homepage-merge-20261129/*
+!/outputs/v30-homepage-merge-20261129/verification.json
+!/outputs/v30-homepage-merge-20261129/preservation.json
+!/outputs/v30-homepage-merge-20261129/showcase-check.json
+!/outputs/v30-homepage-merge-20261129/web-pair-check.json
+!/outputs/v30-homepage-merge-20261129/studio-self-check.json
+!/outputs/v30-homepage-merge-20261129/studio-self-check.png
+!/outputs/v30-homepage-merge-20261129/privacy.json

@@ -35,7 +35,12 @@ main{padding-top:clamp(19px,2.6vh,32px)}.heading{display:flex;justify-content:sp
 <div class="footbar"><div class="row"><label><input type="checkbox" id="lines" checked>拼缝线</label><label><input type="checkbox" id="ink" checked>画笔叠加</label><label title="松笔后短暂等待，自动使用配准缓存重切"><input type="checkbox" id="auto-recut" checked>松笔重切</label></div><span class="mono" id="latency">RECUT &nbsp; — ms</span></div></article>
 <article class="panel"><div class="minimalhead"><span class="state-dot"></span><h3>画笔约束满足率</h3><span class="plate">BRUSH TELEMETRY</span></div><div class="metrics" style="--cols:3"><div><b class="readout" id="qLeft">—</b><small>保留左图</small></div><div><b class="readout" id="qRight">—</b><small>保留右图</small></div><div><b class="readout" id="qAvoid">—</b><small>拼缝绕行</small></div></div><div class="toolbar"><div class="buttons"><button id="gpano" title="将当前成片投影为带 GPano XMP 的局部球面 JPEG；不是完整的 360° 环拍。" class="small subtle" disabled><span data-icon="sphere" aria-hidden="true"></span>GPano JPEG</button></div><button id="pair-audit" class="small next" disabled><span data-icon="audit" aria-hidden="true"></span>送去六维体检</button></div></article>
 </div><aside class="inspector">
-<section class="section"><div class="section-title"><span class="seq">01</span><h3>输入与配准</h3><span class="tag">SOURCES</span></div><div class="pair"><button class="slot" id="slotA" title="左侧原图：JPG / PNG，最多 400 万像素"><b>A / LEFT</b><span>＋ 拖入左图</span></button><button class="slot" id="slotB" title="右侧原图：JPG / PNG，最多 400 万像素"><b>B / RIGHT</b><span>＋ 拖入右图</span></button></div><input hidden id="fileA" type="file" accept="image/png,image/jpeg"><input hidden id="fileB" type="file" accept="image/png,image/jpeg"><div class="switches"><label title="自适应局部投影配准"><input type="checkbox" id="apap">APAP 配准</label><label title="补偿源图之间的曝光差异"><input type="checkbox" id="hdr">HDR 曝光</label></div><button id="stitch" class="small wide gap" disabled><span data-icon="pair" aria-hidden="true"></span>配准并拼接</button></section>
+<section class="section"><div class="section-title"><span class="seq">01</span><h3>输入与配准</h3><span class="tag">SOURCES</span></div><div class="pair"><button class="slot" id="slotA" title="左侧原图：JPG / PNG，最多 400 万像素"><b>A / LEFT</b><span>＋ 拖入左图</span></button><button class="slot" id="slotB" title="右侧原图：JPG / PNG，最多 400 万像素"><b>B / RIGHT</b><span>＋ 拖入右图</span></button></div><input hidden id="fileA" type="file" accept="image/png,image/jpeg"><input hidden id="fileB" type="file" accept="image/png,image/jpeg"><div class="switches"><label title="自适应局部投影配准"><input type="checkbox" id="apap">APAP 配准</label><label title="补偿源图之间的曝光差异"><input type="checkbox" id="hdr">HDR 曝光</label><label title="只在重叠区有可靠改善时应用，锚图锁定"><input type="checkbox" id="local_flow_align">局部光流</label></div><button id="stitch" class="small wide gap" disabled><span data-icon="pair" aria-hidden="true"></span>配准并拼接</button>
+<button id="auto_pro" class="small wide gap" disabled>Smart Auto-Pro · 独立成片</button>
+<p class="note">离线自动诊断原始双图，不覆盖画笔工程或沿用手动设置。</p>
+<details id="auto-delivery" hidden><summary>智能成片与诊断</summary>
+<img id="auto-preview" style="max-width:100%" alt="Smart Auto-Pro 独立成片">
+<p id="auto-summary" class="note"></p><a id="auto-download" class="button small" download="auto-pro.png">下载成片 PNG</a></details></section>
 <section class="section"><div class="section-title"><span class="seq">02</span><h3>引导画笔</h3><span class="tag">MASK BRUSH</span></div><div class="tools"><button data-tool="keep_left" aria-pressed="true" style="--c:var(--green)">保留左图</button><button data-tool="keep_right" aria-pressed="false" style="--c:var(--blue)">保留右图</button><button data-tool="avoid_seam" aria-pressed="false" style="--c:var(--yellow)">拼缝绕行</button><button data-tool="erase" aria-pressed="false" style="--c:var(--dim)">橡皮擦</button></div><label class="field gap" for="size">笔刷直径 <output id="brushSize">32 px</output></label><input id="size" type="range" min="2" max="128" value="32"><button id="recut" class="small wide" disabled>应用画笔 · 实时重切</button><p id="warning" class="warning"></p></section>
 <section class="section"><div class="section-title"><span class="seq">03</span><h3>成片精修</h3><span class="tag">FINISH</span></div><div class="twocol"><label class="selectfield">建筑扶正<select id="upright"><option value="none">不校正</option><option value="level_only">水平校正</option><option value="auto_full">自动扶正</option></select></label><label class="selectfield">胶片预设<select id="preset"><option value="natural">自然原色</option><option value="cinematic_teal_orange">电影青橙</option><option value="classic_chrome">经典铬彩</option><option value="architectural_crisp">建筑清透</option><option value="monochrome_fine">细腻黑白</option></select></label></div><label class="field gap" for="intensity">调色强度 <output id="intensity-value">80%</output></label><input id="intensity" type="range" min="0" max="100" value="80"><button id="apply-post" class="small wide" disabled><span data-icon="grade" aria-hidden="true"></span>应用扶正与调色</button><div class="note" id="post-metrics">基于当前拼缝输出，不叠加上次调色。</div></section>
 </aside></div></section>
@@ -163,10 +168,10 @@ function toast(t,error=false,ms=0){
 }
 function controls(){
   const edit=!!state&&!busy,finished=$('mode').value==='finish';
-  $('stitch').disabled=busy||!files.every(Boolean);
+  $('auto_pro').disabled=$('stitch').disabled=busy||!files.every(Boolean);
   for(const id of ['save','export','mode','apply-post','gpano','pair-audit'])$(id).disabled=!edit;
   for(const id of ['recut','split','lines','ink','size'])$(id).disabled=!edit||finished;
-  for(const id of ['open','slotA','slotB','demo','multi-demo','video-demo','mosaic-demo','pano-mode','sphere-mode','apap','hdr','preset','upright','intensity'])$(id).disabled=busy;
+  for(const id of ['open','slotA','slotB','demo','multi-demo','video-demo','mosaic-demo','pano-mode','sphere-mode','apap','hdr','local_flow_align','preset','upright','intensity'])$(id).disabled=busy;
   for(const k of ['multi','video','mosaic']){$(k+'-run').disabled=busy||!picks[k].length;$(k+'-audit').disabled=busy||!results[k]}
   for(const k of ['multi','video','mosaic','audit'])$(k+'-drop').disabled=busy;
   document.querySelectorAll('[data-tool]').forEach(b=>b.disabled=!edit||finished);
@@ -214,12 +219,12 @@ function picker(slot,input,onSelect){
 }
 for(const [i,k] of ['A','B'].entries()){
   picker('slot'+k,'file'+k,list=>{
-    checkFiles('image',list,1,1);files[i]=list[0];$('slot'+k).lastElementChild.textContent=list[0].name;
+    checkFiles('image',list,1,1);files[i]=list[0];$('auto-delivery').hidden=true;$('slot'+k).lastElementChild.textContent=list[0].name;
     controls();msg('素材已选。配准设置将在下一次拼接时生效。');
   });
 }
 function format(x,places=1){return Number.isFinite(x)?x.toFixed(places):'—'}
-function stitchParams(){return {apap:$('apap').checked,hdr:$('hdr').checked}}
+function stitchParams(){return {apap:$('apap').checked,hdr:$('hdr').checked,local_flow_align:$('local_flow_align').checked}}
 
 function withGuides(points,w,h){
   const c=canvas(w,h),ctx=c.getContext('2d'),s=Math.max(2,Math.round(w/500));
@@ -242,7 +247,7 @@ async function applyResponse(d){
   keys.forEach(tint);dirty=false;cursor=null;pointer=null;
   screen.width=w;screen.height=h;$('stage').classList.add('live');
   $('dimensions').textContent=w+' × '+h;$('chip').textContent='REGISTERED  /  已配准';
-  $('apap').checked=!!d.parameters?.apap;$('hdr').checked=!!d.parameters?.hdr;
+  $('apap').checked=!!d.parameters?.apap;$('hdr').checked=!!d.parameters?.hdr;$('local_flow_align').checked=!!d.parameters?.local_flow_align;
   if($('mode').value==='finish')$('mode').value='result';
   $('finish-option').disabled=true;
   $('post-metrics').textContent='基于当前拼缝输出，不叠加上次调色。';
@@ -255,6 +260,15 @@ async function applyResponse(d){
   if(d.finished_b64)await showFinish(d.finished_b64,d.finish_metrics,true);
   draw();msg('已就绪 · 在重叠区绘制画笔，点击重切查看结果。');
 }
+$('auto_pro').onclick=()=>run('正在执行离线智能诊断…',async()=>{
+  const images_b64=await Promise.all(files.map(readFile));
+  const d=await post('auto-pro',{images_b64});
+  $('auto-preview').src='data:image/png;base64,'+d.stitched_b64;
+  $('auto-download').href=d.download_url;
+  $('auto-summary').textContent=d.auto_pro.decision_trace.map(x=>x.module+' · '+x.status).join(' / ');
+  $('auto-delivery').hidden=false;$('auto-delivery').open=true;
+  msg('智能成片已生成，当前画笔工程保持不变。');
+});
 $('stitch').onclick=()=>{if(mayReplace())run('正在配准与寻缝…',async()=>{
   const [a,b]=await Promise.all(files.map(readFile));await applyResponse(await post('stitch',{left_b64:a,right_b64:b,parameters:stitchParams()}));
 })};
@@ -262,7 +276,7 @@ $('demo').onclick=()=>mayReplace()&&run('正在拼接教学示例…',async()=>{
   const pair=[0,350].map((x,i)=>{const c=canvas(530,435),ctx=c.getContext('2d');ctx.drawImage(atlas,-x,0);
     const mx=427-x+(i?18:0),my=211;ctx.fillStyle=i?'#81a4cc':'#efe0c8';ctx.beginPath();ctx.arc(mx,my,10,0,7);ctx.fill();return c.toDataURL().split(',')[1]});
   await applyResponse(await post('stitch',{left_b64:pair[0],right_b64:pair[1],parameters:stitchParams()}));
-  files=pair.map((raw,i)=>new File([fromBase64(raw)],'地形示例 '+(i?'B':'A')+'.png',{type:'image/png'}));
+  $('auto-delivery').hidden=true;files=pair.map((raw,i)=>new File([fromBase64(raw)],'地形示例 '+(i?'B':'A')+'.png',{type:'image/png'}));
   $('slotA').lastElementChild.textContent='地形示例 A';$('slotB').lastElementChild.textContent='地形示例 B';
 });
 function tint(k){
@@ -350,7 +364,7 @@ $('intensity').oninput=()=>{$('intensity-value').textContent=$('intensity').valu
 $('export').onclick=()=>run('正在导出…',async()=>{if(dirty)await recut();download(state.png,'image/png','xiyuan-panorama.png');msg('已导出 PNG（不含画笔和拼缝参考线）。')});
 $('save').onclick=()=>run('正在保存工程…',async()=>{if(dirty)await recut();const d=await post('project/save',{session_id:state.id});download(d.project_b64,'application/octet-stream','panorama.xiyuan');msg('已保存工程，原图和画笔已内嵌。')});
 $('open').onclick=()=>{if(mayReplace())$('archive').click()};
-$('archive').onchange=()=>{const f=$('archive').files[0];if(!f)return;if(f.size>48*1048576){msg('工程超过 48 MiB 限制。',true);return}$('archive').value='';run('正在校验并恢复工程…',async()=>{await applyResponse(await post('project/load',{project_b64:await readFile(f)}));files=[null,null];$('slotA').lastElementChild.textContent='工程原图 A';$('slotB').lastElementChild.textContent='工程原图 B';msg('工程已恢复，可继续编辑。')})};
+$('archive').onchange=()=>{const f=$('archive').files[0];if(!f)return;if(f.size>48*1048576){msg('工程超过 48 MiB 限制。',true);return}$('archive').value='';run('正在校验并恢复工程…',async()=>{await applyResponse(await post('project/load',{project_b64:await readFile(f)}));files=[null,null];$('auto-delivery').hidden=true;$('slotA').lastElementChild.textContent='工程原图 A';$('slotB').lastElementChild.textContent='工程原图 B';msg('工程已恢复，可继续编辑。')})};
 
 
 // Multi-frame, temporal, and grid workspaces share selection and export rules.

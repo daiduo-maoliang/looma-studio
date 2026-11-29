@@ -1,0 +1,81 @@
+{
+  "merge_base": "5ccf067",
+  "merge_head": "93b0a6c",
+  "method": "Tracked paths and output Git blob comparison; working tree checked against merge HEAD for tracked outputs. Source test functions (not parameterized item count) identified by AST in their original modules/classes. Literal argparse flags and YAML leaf keys/defaults compared in their source files. These inventory checks do not replace runtime tests.",
+  "matching_packaged_and_repo_yaml": true,
+  "branches": {
+    "f5423d1": {
+      "original_tracked_paths": 1202,
+      "missing_tracked_paths": [],
+      "changed_or_added_paths_vs_base": 46,
+      "original_output_files": 391,
+      "branch_output_delta_files": 30,
+      "missing_or_modified_original_outputs": [],
+      "original_test_modules_including_helpers": 79,
+      "original_test_functions": 547,
+      "missing_test_functions": [],
+      "branch_test_delta_modules": 4,
+      "branch_test_delta_modules_modified_since_branch": [],
+      "literal_cli_option_names": 40,
+      "missing_cli_options": [],
+      "yaml_leaf_key_counts": {
+        "configs/default.yaml": 139,
+        "xiyuan_mvp/default.yaml": 139
+      },
+      "missing_or_changed_yaml_defaults": {
+        "configs/default.yaml": [],
+        "xiyuan_mvp/default.yaml": []
+      }
+    },
+    "684e063": {
+      "original_tracked_paths": 1201,
+      "missing_tracked_paths": [],
+      "changed_or_added_paths_vs_base": 50,
+      "original_output_files": 389,
+      "branch_output_delta_files": 28,
+      "missing_or_modified_original_outputs": [],
+      "original_test_modules_including_helpers": 78,
+      "original_test_functions": 560,
+      "missing_test_functions": [],
+      "branch_test_delta_modules": 3,
+      "branch_test_delta_modules_modified_since_branch": [],
+      "literal_cli_option_names": 41,
+      "missing_cli_options": [],
+      "yaml_leaf_key_counts": {
+        "configs/default.yaml": 138,
+        "xiyuan_mvp/default.yaml": 138
+      },
+      "missing_or_changed_yaml_defaults": {
+        "configs/default.yaml": [],
+        "xiyuan_mvp/default.yaml": []
+      }
+    },
+    "061b278": {
+      "original_tracked_paths": 1181,
+      "missing_tracked_paths": [],
+      "changed_or_added_paths_vs_base": 42,
+      "original_output_files": 369,
+      "branch_output_delta_files": 8,
+      "missing_or_modified_original_outputs": [],
+      "original_test_modules_including_helpers": 77,
+      "original_test_functions": 545,
+      "missing_test_functions": [],
+      "branch_test_delta_modules": 2,
+      "branch_test_delta_modules_modified_since_branch": [],
+      "literal_cli_option_names": 40,
+      "missing_cli_options": [],
+      "yaml_leaf_key_counts": {
+        "configs/default.yaml": 138,
+        "xiyuan_mvp/default.yaml": 138
+      },
+      "missing_or_changed_yaml_defaults": {
+        "configs/default.yaml": [],
+        "xiyuan_mvp/default.yaml": []
+      }
+    }
+  },
+  "source_branch_delta_union": {
+    "outputs/": 66,
+    "tests/": 9
+  }
+}

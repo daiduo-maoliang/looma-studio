@@ -2,13 +2,13 @@
 
 在现有项目环境运行 `python -m xiyuan_mvp serve --port 8765`，打开 <http://127.0.0.1:8765/>。页面、HTTP 框架和工程封装都不需要额外安装依赖，不需要云服务、API 密钥或 CDN。图像计算仍使用项目已有的 OpenCV、NumPy、Pillow 等库。按 Ctrl+C 关闭，`--port 0` 可自动分配端口。
 
-**发给没有 Python 的 Windows 同学：** 在准备好 PyInstaller 的项目环境运行 `python -m scripts.package_order30_web_studio`。它构建并校验 Windows x64 便携 ZIP，不覆盖旧版本发布物。将 ZIP 完整解压（不能只取出 EXE），在解压后的 `XiyuanStudio` 目录运行 `.\XiyuanStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。这里的 v3.0 是 **Web Studio** 版本，不改变桌面包版本或旧 API 的 `version` 值。
+**发给没有 Python 的 Windows 同学：** 在准备好 PyInstaller 的项目环境运行 `python -m scripts.build_v2_release`。它构建并校验 Windows x64 便携 ZIP，不覆盖旧版本发布物。将 ZIP 完整解压（不能只取出 EXE），在解压后的 `XiyuanStudio` 目录运行 `.\XiyuanStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。本候选源码的包版本和 `/api/health.version` 为 `3.0.0`，`studio_version` 为 `3.0`。已发布的 v2.4.0 Windows ZIP 不会自动更新到此候选源码。
 
 ## 从示例开始
 
 | 标签 | 输入与操作 | 可以带走什么 |
 |---|---|---|
-| 双图精修 | 两张重叠照片；选择 APAP 局部配准、HDR 曝光和谐化后拼接，以三色画笔指定归属或改道，再扶正和调色 | 无叠加层的 PNG、局部 Photo Sphere JPEG、可继续编辑的 `.xiyuan` |
+| 双图精修 | 两张重叠照片；选择 APAP、局部光流及 HDR 选项后拼接，以三色画笔指定归属或改道，再扶正和调色 | 无叠加层的 PNG、局部 Photo Sphere JPEG、可继续编辑的 `.xiyuan` |
 | 多图 / 360° | 3–12 张照片。普通模式接受连续重叠视图；球面模式需绕同一光心拍摄，回到起始方向并保持首尾重叠。内置示例会重新从输入照片求解 | 全景 PNG；球面模式另有小行星与独立 `viewer.html`，可直接拖动环视 |
 | 视频扫拍 | 拖入一个可解码的 MP4，或试用内存生成的扫拍片段。查看总帧数、模糊剔除、入选关键帧和时间 | 扫拍全景 PNG |
 | 网格 / 体检 | 上传 4–9 块有纹理和重叠的乱序平面图，检查邻接边与闭环；也可直接上传一张成片或从其他标签页一键送检 | 二维拼图 PNG、六维分数、雷达与热点图、包含证据的离线 HTML 证书 |
@@ -16,6 +16,8 @@
 各模式都在当前电脑上运算，不调用云端修图。服务端图像处理固定使用 CPU，无需显卡或 OpenCL 驱动。浏览器中的 WebGL 查看器独立于服务端，不支持 WebGL 时会切换到 Canvas 软件环视。普通多图的查看器仅平移、缩放，不把两端接成虚假球面。无参考体检只提示可疑区域，不能证明原始场景的真实性。演示照片及许可见[内置样片清单](../xiyuan_mvp/web_demo/SOURCES.md)。
 
 ### 双图引导、后期与工程
+
+若选「局部光流」，工作台先检查重叠区的局部对齐，再生成可画笔改道的底图；保存的工程记录这个选择。若只想得到一张成片，可直接用同一对输入点击 **Smart Auto-Pro · 独立成片**：它在本机独立诊断、生成并提供下载，不替换正在编辑的工程；不要把它的成片坐标当成画笔底图坐标。
 
 1. 把一对有纹理、有重叠的 PNG/JPEG 分别拖到 A/B 方框，执行拼接；没有素材时点击「试用示例」。APAP 有足够局部几何证据才替代全局单应；HDR 开关在计算画笔缓存前对两幅图的曝光与白平衡作和谐化。
 2. 看不清重影时，切到「重叠预览」检查配准后的两图平均叠加。红线是所有权实际交界；绿笔保留上传的 A，蓝笔保留 B，黄笔让拼缝绕行。橡皮擦清除经过位置的三层笔迹。大小滑块以原生画布像素为单位；可用鼠标、触笔或触摸。
@@ -31,7 +33,8 @@
 |---|---|---|
 | GET / | 无 | 单文件 HTML |
 | GET /api/health | 无 | version、modules、active_sessions |
-| POST /api/stitch | left_b64、right_b64，可选 parameters（max_feature_size 为 128–1600 的整数，apap、hdr 为布尔值） | 新会话与渲染结果 |
+| POST /api/stitch | left_b64、right_b64，可选 parameters（max_feature_size 为 128–1600 的整数，apap、hdr、local_flow_align 为可选布尔值） | 新会话与渲染结果 |
+| POST /api/auto-pro | images_b64 数组（恰好两张）；不接受其他参数或云端授权 | 独立 session_id、stitched_b64、download_url 与 auto_pro 决策报告 |
 | POST /api/seam-brush | session_id、masks | 同会话新结果；每次**整组替换**蒙版 |
 | POST /api/project/save | session_id | project_b64（解码为 ZIP 格式 .xiyuan） |
 | POST /api/project/load | project_b64 | 新会话、原自动版、重新渲染结果及三层蒙版 |

@@ -150,7 +150,43 @@ def observed_server():
             raise RuntimeError("HTTP server failed to close cleanly")
 
 
-def run(out=OUT):
+def _check_integrated_pair(click, until, js, download_bytes, called):
+    """Use the product's own download buttons; compare semantic ZIP payloads,
+    excluding creation time and ZIP entry timestamps."""
+    import base64
+    import io
+    import zipfile
+
+    def members():
+        with zipfile.ZipFile(io.BytesIO(download_bytes("#save"))) as archive:
+            files = {name: archive.read(name) for name in archive.namelist()}
+        meta = json.loads(files.pop("manifest.json"))
+        meta.pop("created_at")
+        assert meta["parameters"]["local_flow_align"] is True
+        assert meta["brushes"]["avoid_seam"]["pixels"] > 0
+        return meta, files
+
+    original = members()
+    js("void(window.preAutoPair=state)")
+    click("#auto_pro")
+    until(lambda: called("/api/auto-pro") and js("""!busy && $('auto-delivery').open &&
+          $('auto-preview').complete && $('auto-preview').naturalWidth > 0 &&
+          $('auto-summary').textContent.trim().length > 0"""), "Smart Auto-Pro did not deliver")
+    assert js("window.preAutoPair === state && !dirty")
+    png = download_bytes("#auto-download")
+    assert png == base64.b64decode(js("$('auto-preview').src.split(',')[1]"), validate=True)
+    with Image.open(io.BytesIO(png)) as decoded:
+        assert decoded.format == "PNG"
+        decoded.load()
+        size = list(decoded.size)
+    assert members() == original, "Smart finish modified editable project contents"
+    return dict(local_flow_parameter_saved=True, brush_rerouted=True,
+                avoid_brush_pixels=original[0]["brushes"]["avoid_seam"]["pixels"],
+                same_pair_session=True, project_contents_identical=True,
+                preview_matches_download=True, png_size=size, png_bytes=len(png))
+
+
+def run(out=OUT, *, integrated_pair=False):
     out.mkdir(parents=True, exist_ok=True)
     scratch = ROOT / ".work"
     scratch.mkdir(exist_ok=True)
@@ -318,6 +354,8 @@ def run(out=OUT):
                 until(lambda: called("/api/health") and js("!!document.querySelector('#tab-pair')"),
                       "Studio health/tab navigation unavailable")
                 click("#tab-pair")
+                if integrated_pair:
+                    click("#local_flow_align")
                 click("#demo")
                 until(lambda: js("typeof state !== 'undefined' && !!state?.id && !busy"), "Pair did not stitch")
                 click("[data-tool=avoid_seam]")
@@ -334,6 +372,15 @@ def run(out=OUT):
                     click("#recut")
                 until(lambda: called("/api/seam-brush") and js("!busy && !dirty && state.oldLine.toDataURL()!==state.newLine.toDataURL()"),
                       "Brush did not reroute the original boundary")
+                if integrated_pair:
+                    evidence = _check_integrated_pair(click, until, js, download_bytes, called)
+                    assert all(r["status"] == 200 for r in events), events
+                    assert not external and not errors, (external, errors)
+                    evidence.update(chromium=qWebEngineChromiumVersion(), platform="offscreen",
+                                    external_requests=len(external), console_errors=len(errors),
+                                    api_responses=events)
+                    (out / "web-pair-check.json").write_text(json.dumps(evidence, indent=2)+"\n", "utf-8")
+                    return evidence
                 click("#split")
                 split = int(js("document.getElementById('split').value"))
                 assert 0 < split < 100
@@ -467,5 +514,10 @@ def run(out=OUT):
 
 
 if __name__ == "__main__":
-    run()
-    print(OUT.relative_to(ROOT))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--integrated-pair", action="store_true", help="exercise Order 31 pair delivery only")
+    pair_only = parser.parse_args().integrated_pair
+    folder = ROOT / "outputs/v30-homepage-merge-20261129" if pair_only else OUT
+    run(folder, integrated_pair=pair_only)
+    print(folder.relative_to(ROOT))

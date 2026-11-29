@@ -184,7 +184,7 @@ def _route(reg, base, corridor, line, support, config, consent, record, checkpoi
 
 
 def diagnose_and_stitch_auto_pro(img_a, img_b, *, allow_cloud_ai=False,
-                                 progress=None, cancelled=None) -> AutoProResult:
+                                 progress=None, cancelled=None, canvas_limits=None) -> AutoProResult:
     """Stitch two BGR uint8 arrays or files; offline unless authorized *for this call*.
 
     Raises StitchError rather than returning an unregistered contact sheet.
@@ -207,7 +207,13 @@ def diagnose_and_stitch_auto_pro(img_a, img_b, *, allow_cloud_ai=False,
     cfg = load_config()
     plan = AutoProPlan()
     t = perf_counter()
-    reg = diagnose_geometry(a, b, cfg["registration"], plan.record)
+    geometry = cfg["registration"]
+    if canvas_limits is not None:
+        max_pixels, max_side = canvas_limits
+        if any(type(x) is not int or x <= 0 for x in canvas_limits):
+            raise ValueError("Expected positive integer canvas limits")
+        geometry = {**geometry, "max_canvas_pixels": max_pixels, "max_canvas_side": max_side}
+    reg = diagnose_geometry(a, b, geometry, plan.record)
     reg_seconds = perf_counter()-t
     checkpoint("测量重叠区光照、色温与局部运动", 43)
     t = perf_counter()

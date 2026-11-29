@@ -87,6 +87,19 @@ def _exposure_residual(images, edges):
     return float(np.median(np.concatenate(errors))) if errors else None
 
 
+def _auto_pro(payload):
+    # Independent delivery, not a replayable H/APAP brush project. Keep
+    # immutable artifacts separate so a diagnostic run never replaces edits.
+    from .smart_auto_pro import diagnose_and_stitch_auto_pro
+    from .interactive_seam import MAX_PIXELS, MAX_SIDE
+    if set(payload) != {"images_b64"}:
+        raise ValueError("Expected exactly two source photos")
+    left, right = _photos(payload["images_b64"], 2, 2)
+    delivery = diagnose_and_stitch_auto_pro(left, right, allow_cloud_ai=False,
+                                            canvas_limits=(MAX_PIXELS, MAX_SIDE))
+    return WorkflowResult(delivery.final_image, {"auto_pro": delivery.to_report()})
+
+
 def _multi(payload):
     demo = _validate_source(payload, "images_b64", options=("mode",))
     mode = payload.get("mode", "panorama")
@@ -270,7 +283,7 @@ def run_workflow(route, payload, *, source=None) -> WorkflowResult:
         if route == "/api/audit":
             result = _audit(payload, source)
         else:
-            handler = {"/api/multi-stitch": _multi, "/api/mosaic-2d": _mosaic, "/api/video-pano": _video}[route]
+            handler = {"/api/auto-pro": _auto_pro, "/api/multi-stitch": _multi, "/api/mosaic-2d": _mosaic, "/api/video-pano": _video}[route]
             result = handler(payload)
     except (StitchError, np.linalg.LinAlgError) as err:
         # Underlying codec/feature errors may contain local paths. Do not echo them.

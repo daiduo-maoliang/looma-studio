@@ -248,7 +248,7 @@ def open_pair(w, app, folder):
 def test_modes_and_actual_qthread_queue(desk, scenes, tmp_path, monkeypatch):
     w, app = desk
     inputs, _, multi = scenes
-    assert __version__ == "2.4.0" and f"v{__version__}" in [t.text() for t in w.findChildren(QLabel)]
+    assert __version__ == "3.0.0" and f"v{__version__}" in [t.text() for t in w.findChildren(QLabel)]
     assert [w.work_mode.itemData(i) for i in range(w.work_mode.count())] == ["pair", "multi", "batch", "video"]
     select(w.work_mode, "multi")
     assert w.sequence_list.isVisible()

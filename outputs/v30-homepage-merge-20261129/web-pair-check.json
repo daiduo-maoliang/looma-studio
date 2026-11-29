@@ -1,0 +1,61 @@
+{
+  "local_flow_parameter_saved": true,
+  "brush_rerouted": true,
+  "avoid_brush_pixels": 822,
+  "same_pair_session": true,
+  "project_contents_identical": true,
+  "preview_matches_download": true,
+  "png_size": [
+    880,
+    436
+  ],
+  "png_bytes": 571042,
+  "chromium": "140.0.7339.225",
+  "platform": "offscreen",
+  "external_requests": 0,
+  "console_errors": 0,
+  "api_responses": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "elapsed_ms": 0.43
+    },
+    {
+      "method": "POST",
+      "path": "/api/stitch",
+      "status": 200,
+      "elapsed_ms": 351.88
+    },
+    {
+      "method": "POST",
+      "path": "/api/seam-brush",
+      "status": 200,
+      "elapsed_ms": 61.63
+    },
+    {
+      "method": "POST",
+      "path": "/api/project/save",
+      "status": 200,
+      "elapsed_ms": 49.95
+    },
+    {
+      "method": "POST",
+      "path": "/api/auto-pro",
+      "status": 200,
+      "elapsed_ms": 1117.72
+    },
+    {
+      "method": "GET",
+      "path": "/api/download/<id>",
+      "status": 200,
+      "elapsed_ms": 0.45
+    },
+    {
+      "method": "POST",
+      "path": "/api/project/save",
+      "status": 200,
+      "elapsed_ms": 47.39
+    }
+  ]
+}

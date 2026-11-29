@@ -105,5 +105,32 @@
   "quality_certificate.html": {
     "source": "outputs/order25-quality-audit-20261128/sample_quality_certificate.html",
     "sha256": "1b045ffe30dadfbdb6d09f816d3ceea9d53577233dc35205383a87b10631063e"
+  },
+  "assets/v30-order27.webp": {
+    "source": "outputs/order27-local-flow-snap-20261129/blind_5_failures_fixed_overview.png",
+    "source_sha256": "10500690902ce0653c3086692daf9f13e3f0cb669460ed5b69083a9e2e198324",
+    "sha256": "32a921a5b1d934ffcb6760c5ec93fe47f12c390b5505c39ca70c43f06738482a",
+    "display_wh": [
+      1467,
+      2300
+    ]
+  },
+  "assets/v30-order29.webp": {
+    "source": "outputs/order29-smart-auto-pro-20261129/smart_auto_pro_overview.png",
+    "source_sha256": "1579ac86b3082c6b310809dfd34776fe8c0bdaa0e530505ff8d0792df8174595",
+    "sha256": "b64940b60d1e0a6be4b2f9d6da2f10517442bcaa0de0aa7ca644f429070aa495",
+    "display_wh": [
+      2300,
+      1761
+    ]
+  },
+  "assets/v30-order30.webp": {
+    "source": "outputs/order30-web-studio-v3-20261129/web_studio_v3_4tabs_showcase.png",
+    "source_sha256": "73af720bd4d475cc73ad68981bae022ba34a633ae489be8bf38be89c790c913f",
+    "sha256": "d9415f63da435ad6dfd47a4b0d8c74675d8dfc96c4f6942c15fea17aa0f3c08a",
+    "display_wh": [
+      2300,
+      1679
+    ]
   }
 }

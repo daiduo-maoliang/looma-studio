@@ -1,0 +1,34 @@
+{
+  "rules": [
+    "bare_11_digit_id",
+    "bearer",
+    "cn_mobile",
+    "labelled_phone",
+    "labelled_student_id",
+    "legacy_kaggle_key",
+    "private_key",
+    "provider_key",
+    "secret_assignment"
+  ],
+  "scope": "Tracked and nonignored worktree files plus outputs text/logs (except this receipt); ZIP members, nested archives, frozen Python literals and native printable strings. No OCR or Git history scan.",
+  "repository": {
+    "counts": {
+      "repository_files": 1280,
+      "repository_bytes": 455678300,
+      "text_members": 1036,
+      "png_metadata_scans": 370,
+      "binary_members": 122,
+      "inline_assets": 7,
+      "archive_members": 270
+    },
+    "reviewed_nonsecrets": {
+      "runtime provider property reference": 1,
+      "public Flickr image identifier": 2,
+      "offline provider fixture": 7
+    },
+    "violation_count": 0,
+    "violations": [],
+    "corpus_sha256": "a53bac5137055cb45e4a6fc2ef956260148adf00d5692849c3737c0f7ea53676"
+  },
+  "status": "passed"
+}

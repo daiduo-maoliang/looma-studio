@@ -214,7 +214,7 @@ def test_health_reports_live_package_version_and_all_six_engines(monkeypatch):
         worker.start()
         try:
             report = health(server.server_address)
-            assert report["status"] == "ok" and report["version"] == __version__ == "2.4.0"
+            assert report["status"] == "ok" and report["version"] == __version__ == "3.0.0"
             assert MODULES <= report["modules"].keys() and all(report["modules"].values())
             # Guard against both a hard-coded literal and a stale module-level snapshot.
             monkeypatch.setattr(xiyuan_mvp, "__version__", "acceptance-probe")

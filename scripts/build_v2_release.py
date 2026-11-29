@@ -38,7 +38,7 @@ NAME = "XiyuanStudio"
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / "v24-grand-release-20261128"
+EVIDENCE = ROOT / "outputs" / f"v{VERSION}-portable"
 BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
                  "web_demo/courtyard.jpg", "web_demo/kloofendal.jpg", "web_demo/masonry.jpg",
                  "web_demo/SOURCES.md")
@@ -51,6 +51,8 @@ ENGINE_MODULES = (
     "spherical_blend", "spherical_features", "spherical_pose", "spherical_render", "pano_viewer_export",
     "perf_engine", "hierarchical_seam", "seam_detail_enhancer", "web_server", "interactive_seam",
     "web_workflows", "web_demos", "web_finish", "web_codec",
+    "local_flow_align", "_flow_geometry", "hard_seam_snap", "smart_auto_pro",
+    "auto_pro_geometry", "_auto_pro_lens_guard", "auto_pro_appearance",
     "project_io", "lens_undistort", "lens_geometry", "lens_evidence", "extreme_matching",
     "_extreme_features", "registration_enhancements", "mosaic_2d", "mosaic_2d_compose",
     "mosaic_2d_geometry", "pano_postprocess", "smart_eraser", "upright_geometry",
@@ -61,6 +63,7 @@ ENGINE_MODULES = (
 HEALTH_REQUIRED = {
     "sdxl_inpainting", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
     "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
+    "local_flow_align", "smart_auto_pro",
     "interactive_seam", "web_studio", "lens_undistort", "extreme_matching",
     "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess", "pano_quality_audit",
 }

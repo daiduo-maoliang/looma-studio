@@ -1,0 +1,58 @@
+{
+  "status": "passed",
+  "version": "3.0.0",
+  "frozen": false,
+  "bundled_modules_checked": 0,
+  "qt_platform": "offscreen",
+  "window_title": "曦源全景工作室 v3.0.0 · Panorama Studio",
+  "network_guard": true,
+  "workspaces": [
+    "pair",
+    "multi",
+    "batch",
+    "video"
+  ],
+  "smart_auto_pro_pair_control": true,
+  "quad_views": 4,
+  "virtual_modules": [],
+  "pair_registration": {
+    "auto_lens_undistort": true,
+    "extreme_matching": true
+  },
+  "finish_controls": {
+    "upright_mode": "vertical_only",
+    "color_preset": "classic_chrome"
+  },
+  "input_pngs": 2,
+  "registration": "apap",
+  "inliers": 115,
+  "seam_pixels": 818,
+  "fusion": "optimal_multiband",
+  "bands": 5,
+  "outpainting": {
+    "mode": "fast_local",
+    "crop_xywh": [
+      0,
+      19,
+      727,
+      209
+    ],
+    "valid_pixels": 171689,
+    "width": 731,
+    "height": 251,
+    "traditional_crop_loss_pct": 11.50102802159719,
+    "outpainted_area_pct": 6.4268234858105195,
+    "remaining_black_pixels": 0,
+    "core_valid_changed_pixels": 0,
+    "valid_changed_pixels": 0,
+    "boundary_jump": 42.07766721945826,
+    "elapsed_seconds": 0.0181,
+    "tiles": []
+  },
+  "panorama_png": "studio-self-check.png",
+  "image_shape": [
+    251,
+    731,
+    3
+  ]
+}

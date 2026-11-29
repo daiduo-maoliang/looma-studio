@@ -226,7 +226,7 @@ def test_chain_c_closed_sphere_to_lossless_gpano(sphere):
     assert receipt["metrics"]["equator_coverage_deg"] == 360 and len(receipt["cameras"]) == 8
     assert read_image(out / "planet.png").std() > 20
     fields = read_gpano_xmp_jpeg(tagged)
-    assert fields["SourcePhotosCount"] == 8 and fields["StitchingSoftware"].endswith(" 2.4.0")
+    assert fields["SourcePhotosCount"] == 8 and fields["StitchingSoftware"].endswith(" 3.0.0")
     assert fields["ProjectionType"] == "equirectangular" and fields["UsePanoramaViewer"] is True
     h, w = read_image(plain).shape[:2]
     assert (fields["FullPanoWidthPixels"], fields["FullPanoHeightPixels"]) == (w, h) == (480, 240)
@@ -297,7 +297,7 @@ def test_cli_serve_reaches_live_nine_engine_health(monkeypatch):
                 response = con.getresponse()
                 info = json.loads(response.read())
                 assert response.status == 200 and info["status"] == "ok"
-                assert info["version"] == __version__ == "2.4.0"
+                assert info["version"] == __version__ == "3.0.0"
                 assert MODULES <= info["modules"].keys() and all(v is True for v in info["modules"].values())
             finally:
                 con.close()
@@ -317,7 +317,7 @@ def test_desktop_entry_points_open_all_workspaces_offscreen(module, extra, tmp_p
                           capture_output=True, timeout=90)
     assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
     data = _json(report)
-    assert data["status"] == "passed" and data["version"] == "2.4.0" and data["network_guard"]
+    assert data["status"] == "passed" and data["version"] == "3.0.0" and data["network_guard"]
     assert data["qt_platform"] == "offscreen" and data["workspaces"] == ["pair", "multi", "batch", "video"]
     assert data["quad_views"] == 4 and data["outpainting"]["valid_changed_pixels"] == 0
     assert list(read_image(tmp_path / data["panorama_png"]).shape) == data["image_shape"]

@@ -31,7 +31,7 @@ def _levels(im):
     return dict(median=float(q50), p95=float(q95), p95_minus_p05=float(q95-q05))
 
 
-def _safe_chart(a, b, h):
+def _safe_chart(a, b, h, *, max_pixels=40_000_000, max_side=16384):
     """Reject poles, reversed orientation and implausible allocations before warp."""
     bh, bw = b.shape[:2]
     z = np.array([[0, 0, 1], [bw, 0, 1], [0, bh, 1], [bw, bh, 1.]]) @ h[2]
@@ -39,15 +39,16 @@ def _safe_chart(a, b, h):
             or z.min() <= 0 <= z.max() or np.linalg.det(h) / z[0]**3 <= 0):
         raise RegistrationError("单应性在视场内翻折或存在极点。")
     _, (w, hgt) = _build_canvas(a, b, h)
-    if (w*hgt > min(40_000_000, 5 * (np.prod(a.shape[:2]) + np.prod(b.shape[:2])))
-            or max(w, hgt) > 16384):
+    if (w*hgt > min(40_000_000, max_pixels, 5 * (np.prod(a.shape[:2]) + np.prod(b.shape[:2])))
+            or max(w, hgt) > min(16384, max_side)):
         raise RegistrationError("估计画布超出智能模式安全上限。")
 
 
 def _estimate(a, b, cfg, extreme, masks=(None, None)):
     ev = estimate_registration(a, b, {**cfg, "method": "sift", "warp_mode": "layered_parallax",
                                       "extreme_matching": extreme, "auto_lens_undistort": False}, *masks)
-    _safe_chart(a, b, ev.homography_b_to_a)
+    _safe_chart(a, b, ev.homography_b_to_a, max_pixels=cfg.get("max_canvas_pixels", 40_000_000),
+                max_side=cfg.get("max_canvas_side", 16384))
     return ev
 
 

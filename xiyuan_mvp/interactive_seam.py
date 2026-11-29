@@ -147,7 +147,7 @@ def _boundary(cache, owns):
 
 
 def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_size=1200,
-                        apap=False, hdr=False):
+                        apap=False, hdr=False, local_flow_align=False):
     """Register once or replay saved transforms without repeating feature matching."""
     for image in (left_bgr, right_bgr):
         if (not isinstance(image, np.ndarray) or image.dtype != np.uint8
@@ -156,8 +156,8 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
         _size(*image.shape[1::-1])
     if type(max_feature_size) is not int or not 128 <= max_feature_size <= 1600:
         raise ValueError("max_feature_size must be an integer in [128,1600]")
-    if type(apap) is not bool or type(hdr) is not bool:
-        raise ValueError("Expected boolean APAP and exposure settings")
+    if any(type(flag) is not bool for flag in (apap, hdr, local_flow_align)):
+        raise ValueError("Expected boolean alignment and exposure settings")
     metrics = {"warp_mode_applied": "homography", "hdr_color_harmony": hdr}
     pairs = None
     if registration is None:
@@ -215,6 +215,12 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
     x, y, w, rows = cv2.boundingRect(ov)
     if w == 0:
         raise ValueError("registered inputs have no common support")
+    if local_flow_align:
+        from .local_flow_align import local_flow_align as align_overlap
+        flow = align_overlap(a, b, ov)
+        a, b = flow.image_a, flow.image_b
+        metrics["local_flow_audit"] = flow.diagnostics
+        del flow  # the brush cache needs corrected pixels, not displacement maps
     if hdr:
         # Harmonize the cached source exposures, *before* computing the seam
         # energy. Keep strokes still have exact ownership of corrected pixels.

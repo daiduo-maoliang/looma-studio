@@ -93,10 +93,10 @@ def decode_image(raw, *, mask=False, size=None):
 
 
 def validated_parameters(value):
-    if not isinstance(value, dict) or set(value) - {"max_feature_size", "apap", "hdr"}:
+    if not isinstance(value, dict) or set(value) - {"max_feature_size", "apap", "hdr", "local_flow_align"}:
         raise ValueError("Unsupported registration parameter")
-    if any(type(value[k]) is not bool for k in ("apap", "hdr") if k in value):
-        raise ValueError("APAP and HDR flags must be boolean")
+    if any(type(value[k]) is not bool for k in ("apap", "hdr", "local_flow_align") if k in value):
+        raise ValueError("Alignment and HDR flags must be boolean")
     n = value.get("max_feature_size", 1200)
     if type(n) is not int or not 128 <= n <= 1600:
         raise ValueError("max_feature_size must be in [128,1600]")

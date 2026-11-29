@@ -31,6 +31,6 @@ for d in result.decision_trace:
 
 **评测复跑。** 环境需包含项目依赖；在工作树根目录将 `PYTHONPATH` 设为当前目录，首次运行 `python scripts/run_order29_smart_auto_pro.py --fetch` 取回公开清单中缺失的上游实拍素材并校验，已有缓存后去掉 `--fetch` 即可离线复跑。基线使用项目默认双图配置，不用桌面预设。两臂从相同 BGR 数据独立开始，统一对最终栅格和覆盖掩膜评分；预先定义的场景标签、已知变形、未退化照片只供外部评测器。每组报告有源像素摘要、输入构造、启用项、分数、耗时及可用的独立对照指标。总体微平均 Precision/Recall 把 APAP 与双平面归为同一视差家族；真实混合场景的额外触发不一定是物理误判。
 
-生成后可用 `python scripts/run_order29_smart_auto_pro.py --verify` 在本机核验输入、实现摘要、JSON/CSV 与预览；另外运行 `python scripts/order29_control_probes.py` 可复跑独立采样网格上的连续视差、双平面与模糊探针。探针是可控构造，**不计入**十场景 P/R。[完整决策账单](../outputs/order29-smart-auto-pro-20261129/auto_pro_report.json) · [补充探针读数](../outputs/order29-smart-auto-pro-20261129/control_probes.json)
+Order 29 冻结报告绑定生成时的源码摘要，须在提交 `684e063` 及其素材缓存上复核。要测试后续版本，请为生成与核验两步指定同一个新目录（`--output-dir outputs/repro-auto-pro`），不要覆写冻结报告。生成后追加 `--verify` 可在本机核验输入、实现摘要、JSON/CSV 与预览；另外运行 `python scripts/order29_control_probes.py` 可复跑独立采样网格上的连续视差、双平面与模糊探针。探针是可控构造，**不计入**十场景 P/R。[完整决策账单](../outputs/order29-smart-auto-pro-20261129/auto_pro_report.json) · [补充探针读数](../outputs/order29-smart-auto-pro-20261129/control_probes.json)
 
 六维分数是无参考的诊断指标，不是真实三维误差或人工审美分数。例如，冷调对的两侧色偏明显收敛，体检总分却没有升高。补充探针中，两种静态视差都额外触发了运动避障：两帧在遮挡显露、运动与视差共存、重复纹理、重叠过窄或接近全黑时，不能保证区分所有原因。分块限制融合工作集，并不意味着整条管线是流式或可处理任意大小画布。

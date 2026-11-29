@@ -31,7 +31,7 @@ MAX_BODY_BYTES = 68 << 20
 SESSION_TTL_SECONDS = 1800
 MAX_SESSIONS = 4
 MAX_PATH_SAMPLES = 65536
-WORKFLOWS = {"/api/multi-stitch", "/api/mosaic-2d", "/api/video-pano", "/api/audit"}
+WORKFLOWS = {"/api/auto-pro", "/api/multi-stitch", "/api/mosaic-2d", "/api/video-pano", "/api/audit"}
 PAIR_ROUTES = {"/api/stitch", "/api/seam-brush", "/api/project/save", "/api/project/load",
                "/api/postprocess"}
 ARTIFACT_ROUTE = re.compile(r"/api/(viewer|audit-cert|download)/([0-9a-f]{32})")
@@ -145,7 +145,7 @@ class StudioServer(ThreadingHTTPServer):
         self.max_body_bytes = max_body_bytes
         # Probe once at startup; health polling never runs a render or loads models.
         self.modules = {}
-        for name in ("pipeline", "sdxl_inpainting", "pano_quality_audit", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
+        for name in ("pipeline", "local_flow_align", "smart_auto_pro", "sdxl_inpainting", "pano_quality_audit", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
                      "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
                      "interactive_seam", "project_io", "lens_undistort", "extreme_matching",
                      "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess"):

@@ -1,4 +1,4 @@
-"""Render the v2.4 gallery from checked-in, measured experiments (no inference or network)."""
+"""Render the exhibition from checked-in, measured experiments (no inference or network)."""
 from __future__ import annotations
 
 import hashlib
@@ -39,6 +39,16 @@ GALLERY = [
     (25, "六维无参考质量体检", "PANORAMA QUALITY AUDIT", "6 个维度 · 106 条实测记录",
      "分别检查结构、重影、光度、清晰度、垂直度与边界。雷达图与热点解释评分，离线证书可分享给没有原图的读者。", "quality_audit_showcase.png"),
 ]
+# Three new catalogue entries keep their release numbers; the original eleven
+# continue to use their stable asset URLs and folios.
+CURRENT = [
+    (27, "重看五道盲测难题", "LOCAL FLOW", "站台边缘台阶 9 → 0 px",
+     "三道受控纹理从双观测重拼，两道实拍在历史视窗重放。光流网格无翻折；这是几何复核，不是第二轮用户投票。", "blind_5_failures_fixed_overview.png"),
+    (29, "看懂自动模式的取舍", "SMART AUTO-PRO", "10 / 10 场景通过配准",
+     "四组独立曝光、六组受控照片对：阅读逐项启用矩阵。配准不等于路由全对，预设任务标签完全命中为 6 / 10。", "smart_auto_pro_overview.png"),
+    (30, "走读四个工作空间", "WEB STUDIO", "4 个标签页 · 本机 Chromium",
+     "同一次离屏实机记录：双图画笔、多图球面、视频扫拍与网格体检。这里是界面图版，实际拼接请启动本地 Web Studio。", "web_studio_v3_4tabs_showcase.png"),
+]
 PAGES = {
     16: ("viewer_demo.html", "viewer_360.html", "进入 360° 查看器"),
     25: ("sample_quality_certificate.html", "quality_certificate.html", "阅读离线质量证书"),
@@ -51,15 +61,19 @@ def digest(p):
 
 def render(template, data):
     """Rebuild thumbnails without altering the original comparison atlases or evidence."""
-    sources, cards = {}, []
-    for index, (order, title, tag, badge, note, figure) in enumerate(GALLERY, 1):
-        (directory,) = (ROOT / "outputs").glob(f"order{order}-*-20261128")
+    sources, archive, current = {}, [], []
+    for index, (order, title, tag, badge, note, figure) in enumerate([*GALLERY, *CURRENT], 1):
+        is_new = index > len(GALLERY)
+        date = "20261129" if is_new else "20261128"
+        (directory,) = (ROOT / "outputs").glob(f"order{order}-*-{date}")
         src = directory / figure
-        rel = f"assets/v24-order{order}.webp"
+        edition = "v30" if is_new else "v24"
+        rel = f"assets/{edition}-order{order}.webp"
         dst = OUT / rel
         with Image.open(src) as im:
             image = im.convert("RGB")
-        image.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
+        limit = 2300 if is_new else 1800
+        image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
         image.save(dst, quality=88, method=6)
         sources[rel] = {"source": src.relative_to(ROOT).as_posix(), "source_sha256": digest(src),
                         "sha256": digest(dst), "display_wh": list(image.size)}
@@ -70,7 +84,7 @@ def render(template, data):
             sources[target] = {"source": (directory / original).relative_to(ROOT).as_posix(),
                                "sha256": digest(OUT / target)}
             link = f'<a class="open-demo" href="{target}">{label} <span aria-hidden="true">↗</span></a>'
-        cards.append(f'''
+        (current if is_new else archive).append(f'''
 <article class="engine" data-order="{order}">
   <header><span class="engine-index">{index:02d}</span><span>ORDER {order} &nbsp;/&nbsp; {tag}</span></header>
   <button class="figure-button" data-full="{rel}" aria-label="放大实验图：{title}" type="button">
@@ -81,7 +95,8 @@ def render(template, data):
   <p>{note}</p>{link}</div>
 </article>''')
     (OUT / "flagship_sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
-    html = template.replace("__FLAGSHIP_CARDS__", "\n".join(cards)).replace("__EXHIBIT_DATA__", data)
+    html = (template.replace("__FLAGSHIP_CARDS__", "\n".join(archive))
+            .replace("__CURRENT_CARDS__", "\n".join(current)).replace("__EXHIBIT_DATA__", data))
     (OUT / "interactive_showcase.html").write_text(html, "utf-8", newline="\n")
 
 

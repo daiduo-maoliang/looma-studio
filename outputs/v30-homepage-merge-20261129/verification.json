@@ -1,0 +1,143 @@
+{
+  "status": "passed",
+  "candidate": "v3.0.0-rc1",
+  "package_version": "3.0.0",
+  "branch": "feat/v30-grand-homepage",
+  "merge_base": "5ccf067b8739dcc47ff5adbd4ea93319bfa63687",
+  "merges": [
+    {
+      "order": 27,
+      "source": "f5423d1f9886c09e9e6a14e0ac4abca4cd2b7a70",
+      "no_ff_merge": "2eba5b1f12e91f76df576a0f39802460e516676c"
+    },
+    {
+      "order": 29,
+      "source": "684e0631dab23c4279f693736f61460f53945340",
+      "no_ff_merge": "acb573510dd3ec56b8d73dfe2cebc6b6229e98fd"
+    },
+    {
+      "order": 30,
+      "source": "061b27850bc20b16d62fd2e824df1eaaeea76886",
+      "no_ff_merge": "93b0a6cffbef8ac17d2bda5bea4632b912789186"
+    }
+  ],
+  "preservation": "preservation.json",
+  "environment": {
+    "python": "3.12.10",
+    "os": "Windows",
+    "pytest": "9.1.1",
+    "pillow": "12.3.0",
+    "qt": "6.11.2",
+    "QT_QPA_PLATFORM": "offscreen",
+    "PYTHONPATH": "worktree root"
+  },
+  "pytest": {
+    "command": "python -m pytest -q --basetemp=.work/pytest-v30-final --junitxml=.work/pytest-v30-final.xml",
+    "tests": 872,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 872,
+    "elapsed_seconds": 113.259,
+    "order31_integration_cases": 11
+  },
+  "studio": {
+    "receipt": "studio-self-check.json",
+    "status": "passed",
+    "network_guard": true,
+    "workspaces": [
+      "pair",
+      "multi",
+      "batch",
+      "video"
+    ],
+    "valid_changed_pixels": 0
+  },
+  "web_tab1": {
+    "receipt": "web-pair-check.json",
+    "brush_project_unmodified": true,
+    "preview_matches_png_download": true
+  },
+  "qt_chromium": {
+    "receipt": "showcase-check.json",
+    "chromium": "140.0.7339.225",
+    "images": 53,
+    "console_errors": 0,
+    "external_requests": 0,
+    "site_bytes": 19969956
+  },
+  "wheel": {
+    "name": "xiyuan_stitch-3.0.0-py3-none-any.whl",
+    "offline_build": true,
+    "metadata_version": "3.0.0",
+    "isolated_import_and_health_probes": true,
+    "published": false
+  },
+  "homepage_plates": {
+    "readme-hero-v3.png": {
+      "size": [
+        1600,
+        520
+      ],
+      "bytes": 704003,
+      "sha256": "746d14e61ca00b9e5ba1576ba17d410011606aec471773eec83d64658ea35099"
+    },
+    "showcase-360-mosaic-8k.png": {
+      "size": [
+        1400,
+        664
+      ],
+      "bytes": 427199,
+      "sha256": "1e3df919a1279a211f1e5506509f72facab4eb4a2ae4fd4099df8518b5bc843c"
+    },
+    "showcase-auto-pro.png": {
+      "size": [
+        1400,
+        813
+      ],
+      "bytes": 290250,
+      "sha256": "8e1203659ccc9dfbcf35f7bf7a342a558694786950c2b0a2aff28df77498cbd4"
+    },
+    "showcase-blind5-flow.png": {
+      "size": [
+        1400,
+        765
+      ],
+      "bytes": 736497,
+      "sha256": "ea00f464bc8a3b594b3ef9eb6323e7139aaee95eaaa25e4ebd14cdcf04c2170f"
+    },
+    "showcase-brush-upright.png": {
+      "size": [
+        1400,
+        759
+      ],
+      "bytes": 408516,
+      "sha256": "e5e2b126f715cd42d2d2f8629dcb620961dc1da4f81ec5d4b6b83df5b8d43e4b"
+    },
+    "showcase-outpaint-hdr.png": {
+      "size": [
+        1400,
+        806
+      ],
+      "bytes": 728093,
+      "sha256": "09f21f11d00c64f4522039c8317af8c6c60322b99d7ed40ebbf858b65557f6ce"
+    },
+    "showcase-web-studio-v3.png": {
+      "size": [
+        1400,
+        1054
+      ],
+      "bytes": 589887,
+      "sha256": "6ad97ea48242651d38298fc8fcdb92628adc7c7eae3527b81209c6a9a3c24d74"
+    }
+  },
+  "privacy": {
+    "receipt": "privacy.json",
+    "violation_count": 0,
+    "scope": "Signature scan of the working tree, archives and metadata; not OCR or Git history."
+  },
+  "not_performed": [
+    "push, Pages deploy or release/tag publication",
+    "new Windows EXE, fresh GPU benchmark or repeat human blind vote"
+  ]
+}

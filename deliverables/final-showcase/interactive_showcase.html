@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>曦源 v2.4 · 全景计算摄影观察室</title>
+<meta name="color-scheme" content="dark"><title>曦源 v3.0 · 全景计算摄影观察室</title>
 <style>
 :root{--bg:#0c151c;--panel:#14212b;--edge:#30404b;--hi:#75e4ca;--sub:#b5c5ce;--muted:#92a8b5;--amber:#f4bf77;--ink:#f3f8f8;--mono:Consolas,"Cascadia Mono",monospace}
 *{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#19322f88,transparent 40rem),var(--bg);min-height:100vh}
@@ -28,13 +28,52 @@ dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;bo
 .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}.engine{display:flex;flex-direction:column;overflow:hidden;border-radius:13px;border:1px solid var(--edge);background:#14212b}.engine header{display:flex;align-items:center;gap:12px;padding:9px 15px;font:600 .72rem var(--mono);letter-spacing:.06em;color:var(--muted)}.engine-index{color:var(--hi);font-size:1.03rem}
 .figure-button{position:relative;display:block;border:0;border-radius:0;padding:0;width:100%;background:#0b151b;cursor:zoom-in;height:clamp(160px,17vw,228px)}.figure-button img{display:block;width:100%;height:100%;object-fit:contain}.figure-button span{position:absolute;bottom:6px;right:6px;background:#10201eee;color:white;padding:3px 7px;border-radius:4px;font-size:.72rem}.figure-button:focus-visible{outline-offset:-4px}
 .engine-body{padding:15px 17px 18px;flex:1;display:flex;flex-flow:column;align-items:start;gap:8px}.engine-body h3{font-size:1.13rem}.engine-stat{font:600 .91rem/1.5 var(--mono);color:#b7f2e0;border-left:2px solid #6cbca8;padding-left:8px}.engine p,.hallnote{color:var(--sub);font-size:.9rem}.hallnote{margin-top:17px}.open-demo{display:inline-block;margin-top:auto;padding-top:8px}.portal a:focus-visible,.open-demo:focus-visible,.back:focus-visible{outline:2px solid var(--amber)}@media(max-width:670px){.hallhead{display:block}.back{display:inline-block;margin-top:9px}}
+#current{padding:8px 0 34px}.jump{display:flex;gap:1.4em;flex-wrap:wrap}
+#current h2{margin:0 0 12px;font-size:1.24rem}
+.exhibit-tag{display:block;font:600 .72rem var(--mono);color:var(--amber);letter-spacing:.14em;margin-bottom:5px}
+.classic-heading{margin:0 0 12px;font-size:1.3rem}
+.engine .figure-button{background:#101923}
+@media(min-width:840px){#current .matrix{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style></head>
 <body>
 <header><div class="top"><div class="brand">
 <svg class="mark" width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M2 21L12 4h8L10 21H2Z" fill="currentColor"/><path d="M11 27l10-17h8L19 27h-8Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-<strong>曦源</strong><span class="divider"></span><span class="lab">计算摄影实验室</span></div><div class="flags"><span class="flag">离线展板</span><span class="ver">V2.4.0</span></div></div></header>
-<main><section class="hero"><div><div class="eyebrow" lang="en">SEAM OBSERVATORY</div><h1>接缝观察室</h1><p>在同一处像素上，比较几何配准、避障切缝与局部扩散精修。</p></div><div class="heroaside"><div><b id="nviews">15</b>对比视窗</div><div><b id="ncharts"></b>实验图表</div></div></section>
-<div class="portal"><span><b class="folio">V2.4 &nbsp;/&nbsp; FIELD ATLAS</b> &nbsp; 十一大引擎实测成果展厅</span><a href="#flagship">浏览旗舰算法矩阵 ↓</a></div>
+<strong>曦源</strong><span class="divider"></span><span class="lab">计算摄影实验室</span></div><div class="flags"><span class="flag">离线展板</span><span class="ver">V3.0.0</span></div></div></header>
+<main><section class="hero"><div><div class="eyebrow" lang="en">PANORAMA FIELD NOTES &nbsp;/&nbsp; VOL. 03</div><h1>接缝观察室</h1><p>从一处错位的站台边缘，看懂一幅全景是怎样拼成的。</p></div><div class="heroaside"><div><b>14</b>引擎图版</div><div><b id="nviews">15</b>对比视窗</div><div><b id="ncharts"></b>实验图表</div></div></section>
+<div class="portal"><span><b class="folio">FIELD GUIDE</b> &nbsp; 点图细读实测，拖动滑块检查同一处像素。</span><div class="jump"><a href="#classic">进入对比台 ↓</a><a href="#flagship">浏览历代图版 ↓</a></div></div>
+<section id="current" aria-labelledby="currenttitle"><span class="exhibit-tag">01 &nbsp;/&nbsp; NEW IN V3.0</span>
+<h2 id="currenttitle">本期特展：从像素到工作台</h2>
+<div class="matrix">
+<article class="engine" data-order="27">
+  <header><span class="engine-index">12</span><span>ORDER 27 &nbsp;/&nbsp; LOCAL FLOW</span></header>
+  <button class="figure-button" data-full="assets/v30-order27.webp" aria-label="放大实验图：重看五道盲测难题" type="button">
+    <img src="assets/v30-order27.webp" width="1467" height="2300" alt="重看五道盲测难题实验图版">
+    <span aria-hidden="true">放大图版 ↗</span>
+  </button>
+  <div class="engine-body"><h3>重看五道盲测难题</h3><strong class="engine-stat">站台边缘台阶 9 → 0 px</strong>
+  <p>三道受控纹理从双观测重拼，两道实拍在历史视窗重放。光流网格无翻折；这是几何复核，不是第二轮用户投票。</p></div>
+</article>
+
+<article class="engine" data-order="29">
+  <header><span class="engine-index">13</span><span>ORDER 29 &nbsp;/&nbsp; SMART AUTO-PRO</span></header>
+  <button class="figure-button" data-full="assets/v30-order29.webp" aria-label="放大实验图：看懂自动模式的取舍" type="button">
+    <img src="assets/v30-order29.webp" width="2300" height="1761" alt="看懂自动模式的取舍实验图版">
+    <span aria-hidden="true">放大图版 ↗</span>
+  </button>
+  <div class="engine-body"><h3>看懂自动模式的取舍</h3><strong class="engine-stat">10 / 10 场景通过配准</strong>
+  <p>四组独立曝光、六组受控照片对：阅读逐项启用矩阵。配准不等于路由全对，预设任务标签完全命中为 6 / 10。</p></div>
+</article>
+
+<article class="engine" data-order="30">
+  <header><span class="engine-index">14</span><span>ORDER 30 &nbsp;/&nbsp; WEB STUDIO</span></header>
+  <button class="figure-button" data-full="assets/v30-order30.webp" aria-label="放大实验图：走读四个工作空间" type="button">
+    <img src="assets/v30-order30.webp" width="2300" height="1679" alt="走读四个工作空间实验图版">
+    <span aria-hidden="true">放大图版 ↗</span>
+  </button>
+  <div class="engine-body"><h3>走读四个工作空间</h3><strong class="engine-stat">4 个标签页 · 本机 Chromium</strong>
+  <p>同一次离屏实机记录：双图画笔、多图球面、视频扫拍与网格体检。这里是界面图版，实际拼接请启动本地 Web Studio。</p></div>
+</article></div></section>
+<span class="exhibit-tag">02 &nbsp;/&nbsp; PIXEL INSPECTOR</span><h2 class="classic-heading">经典对比台</h2>
 <nav id="classic" class="nav" aria-label="实验板块"><button type="button"><span>01</span>实拍去重影</button><button type="button"><span>02</span>硬断缝纹理</button><button type="button"><span>03</span>实拍精修</button><button type="button"><span>04</span>指标与显存</button><button type="button"><span>05</span>APAP 配准</button></nav>
 <div class="workbench"><section class="viewer" aria-label="对比画布"><div class="viewhead"><div><div class="sectiontag" id="order"></div><h2 id="title"></h2></div><span class="count" id="count"></span></div>
 <div id="compareview"><div class="stage"><div class="compare" id="compare">
@@ -49,8 +88,8 @@ dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;bo
 <aside class="side" aria-label="样本选择与测量记录"><div><h3 id="chooserlabel">选择观察样本</h3><div class="choices" id="cases"></div></div>
 <div class="metricbox" id="kpi" aria-live="polite"></div><div id="fields"></div><div class="block"><h3 id="notetitle">观察提示</h3><p class="hint insight" id="note"></p></div><p class="fine" id="source"></p></aside></div>
 <section id="flagship" aria-labelledby="halltitle">
-<div class="eyebrow">FIELD ATLAS &nbsp;/&nbsp; VOL. 2.4</div>
-<div class="hallhead"><div><h2 id="halltitle">v2.4 旗舰算法全景矩阵</h2><p>十一大引擎实测成果展厅。沿着采集、配准、融合与质检，逐项查看冻结实验的图版；点击任意图版可放大细读。</p></div><a class="back" href="#classic">回到经典滑块 ↑</a></div>
+<div class="exhibit-tag">03 &nbsp;/&nbsp; FIELD ATLAS</div>
+<div class="hallhead"><div><h2 id="halltitle">十一项历代实验</h2><p>沿着采集、配准、融合与质检，逐项查看冻结实验的图版。点开带入口的图版，可继续环视球面或阅读质检证书。</p></div><a class="back" href="#classic">回到经典滑块 ↑</a></div>
 <div class="matrix">
 <article class="engine" data-order="12">
   <header><span class="engine-index">01</span><span>ORDER 12 &nbsp;/&nbsp; SDXL Pro / Cloud GPT-2.6</span></header>
