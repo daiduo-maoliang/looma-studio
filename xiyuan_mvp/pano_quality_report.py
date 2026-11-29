@@ -114,6 +114,11 @@ def _heat_preview(bgr, defects, size):
     return preview
 
 
+def build_hotspot_preview(bgr, audit, *, size=(1200, 600)):
+    """Standalone RGB visualization, indexed identically to the certificate."""
+    return _heat_preview(bgr, _indexed_defects(audit), size)
+
+
 def _radar(image, center, radius, scores):
     # Render the plot at 2x sampling to keep the polygons and ring strokes crisp.
     cx, cy = center
@@ -240,11 +245,9 @@ details>:not(summary){display:block}summary::before{display:none}summary{padding
 """
 
 
-def export_audit_report_html(bgr, audit, output_path, *, title="全景质量证书") -> Path:
-    """Write a standalone, script-free, printable certificate with native disclosures."""
-    png = io.BytesIO()
-    build_audit_card(bgr, audit, title=title).save(png, format="PNG")
-    inline = base64.b64encode(png.getvalue()).decode("ascii")
+def build_audit_report_html(audit, card_png: bytes, *, title="全景质量证书") -> str:
+    """Build a script-free certificate around the already rendered, metadata-free card."""
+    inline = base64.b64encode(card_png).decode("ascii")
     esc = html.escape
     panels = []
     indexed = _indexed_defects(audit)
@@ -263,9 +266,7 @@ def export_audit_report_html(bgr, audit, output_path, *, title="全景质量证�
     suggestions = "".join(f"<li>{esc(str(s))}</li>" for s in audit["recommendations"])
     suggestions = suggestions or "<li>未触发修复建议。</li>"
     safe_title = esc(str(title))
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"""<!doctype html>
+    return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'">
 <title>{safe_title}</title><style>{_CSS}</style></head><body><main>
@@ -277,5 +278,14 @@ def export_audit_report_html(bgr, audit, output_path, *, title="全景质量证�
 <p>展开各项查看原始观测值与原图坐标。按 Ctrl+P 或使用浏览器菜单打印。</p>{''.join(panels)}</section>
 <section><h2>修复建议 <small> / NEXT STEPS</small></h2><ol>{suggestions}</ol></section>
 <footer>无需网络或参考图像。分数反映单图可观测线索，不等同于人工验收；天然边缘、照明与透视也可能触发提示。</footer>
-</main></body></html>""", encoding="utf-8")
+</main></body></html>"""
+
+
+def export_audit_report_html(bgr, audit, output_path, *, title="全景质量证书") -> Path:
+    """Write a standalone, script-free, printable certificate with native disclosures."""
+    png = io.BytesIO()
+    build_audit_card(bgr, audit, title=title).save(png, format="PNG")
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(build_audit_report_html(audit, png.getvalue(), title=title), encoding="utf-8")
     return path

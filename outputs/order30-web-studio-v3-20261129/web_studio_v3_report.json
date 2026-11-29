@@ -1,0 +1,179 @@
+{
+  "utc": "2026-11-29T04:27:57+00:00",
+  "browser": "Qt WebEngine / Chromium 140.0.7339.225",
+  "platform": "offscreen",
+  "viewport": [
+    1600,
+    1000
+  ],
+  "server": "stdlib ThreadingHTTPServer / loopback / ephemeral port",
+  "console_error_count": 0,
+  "external_request_count": 0,
+  "api_responses": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "elapsed_ms": 2.03
+    },
+    {
+      "method": "POST",
+      "path": "/api/stitch",
+      "status": 200,
+      "elapsed_ms": 616.98
+    },
+    {
+      "method": "POST",
+      "path": "/api/seam-brush",
+      "status": 200,
+      "elapsed_ms": 171.74
+    },
+    {
+      "method": "POST",
+      "path": "/api/postprocess",
+      "status": 200,
+      "elapsed_ms": 259.81
+    },
+    {
+      "method": "POST",
+      "path": "/api/postprocess",
+      "status": 200,
+      "elapsed_ms": 270.53
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit",
+      "status": 200,
+      "elapsed_ms": 876.83
+    },
+    {
+      "method": "POST",
+      "path": "/api/multi-stitch",
+      "status": 200,
+      "elapsed_ms": 1138.86
+    },
+    {
+      "method": "POST",
+      "path": "/api/multi-stitch",
+      "status": 200,
+      "elapsed_ms": 5736.19
+    },
+    {
+      "method": "GET",
+      "path": "/api/viewer/<id>",
+      "status": 200,
+      "elapsed_ms": 0.52
+    },
+    {
+      "method": "GET",
+      "path": "/api/viewer/<id>",
+      "status": 200,
+      "elapsed_ms": 0.54
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit",
+      "status": 200,
+      "elapsed_ms": 761.1
+    },
+    {
+      "method": "POST",
+      "path": "/api/video-pano",
+      "status": 200,
+      "elapsed_ms": 1041.98
+    },
+    {
+      "method": "GET",
+      "path": "/api/download/<id>",
+      "status": 200,
+      "elapsed_ms": 0.54
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit",
+      "status": 200,
+      "elapsed_ms": 380.36
+    },
+    {
+      "method": "POST",
+      "path": "/api/mosaic-2d",
+      "status": 200,
+      "elapsed_ms": 1928.45
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit",
+      "status": 200,
+      "elapsed_ms": 729.68
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit-cert/<id>",
+      "status": 200,
+      "elapsed_ms": 0.41
+    }
+  ],
+  "observations": {
+    "pair": {
+      "recut_changed_seam": true,
+      "before_after_split": 50,
+      "preset": "cinematic_teal_orange",
+      "avoid_compliance": "100.0%",
+      "postprocess": "偏角 0.9° → 0.9°  ·  未校正  ·  168 ms",
+      "recut_latency": "RECUT  22.2 ms",
+      "gpano_crop_size": [
+        880,
+        377
+      ],
+      "audit_grade": "C"
+    },
+    "multi": {
+      "panorama_size": [
+        1100,
+        355
+      ],
+      "initial_hud": "WebGL  ·  1536 × 768  ·  0° / 0°  ·  FOV 70°",
+      "dragged_hud": "WebGL  ·  1536 × 768  ·  -16° / 1°  ·  FOV 70°",
+      "framebuffer_changed": true,
+      "planet_size": [
+        768,
+        768
+      ],
+      "standalone_viewer_bytes": 731842,
+      "audit_grade": "C"
+    },
+    "video": {
+      "size": [
+        1167,
+        261
+      ],
+      "keyframes": 5.0,
+      "total_frames": 64,
+      "blur_rejections": 7,
+      "panorama_png_bytes": 535312,
+      "audit_grade": "C"
+    },
+    "quality": {
+      "audit_grade": "B",
+      "mosaic_size": [
+        832,
+        589
+      ],
+      "edges": 6,
+      "cycles": 3,
+      "junction_error": "0.04",
+      "radar_card_size": [
+        1440,
+        1049
+      ],
+      "certificate_bytes": 510884
+    }
+  },
+  "screenshots": [
+    "tab1_pair_brush.png",
+    "tab2_multi_360.png",
+    "tab3_video_pano.png",
+    "tab4_mosaic_audit.png"
+  ],
+  "showcase": "web_studio_v3_4tabs_showcase.png"
+}

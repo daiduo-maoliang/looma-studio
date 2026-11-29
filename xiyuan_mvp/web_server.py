@@ -1,7 +1,6 @@
-"""Local-only by default: an in-memory, offline, two-frame Web Studio API."""
+"""Offline, bounded local HTTP transport for Xiyuan's four workspaces."""
 from __future__ import annotations
 
-import base64
 import binascii
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -10,6 +9,7 @@ import io
 from importlib import import_module
 import json
 from pathlib import Path
+import re
 import threading
 import time
 import uuid
@@ -20,6 +20,8 @@ import numpy as np
 import xiyuan_mvp
 from .errors import RegistrationError
 from .interactive_seam import UserBrushConstraints, prepare_brush_cache, stitch_with_user_brushes
+from .web_codec import decode_b64 as _decode, encode_b64 as _encode
+from .web_finish import finish_pair, gpano_crop, validated_finish
 from .project_io import (
     MASK_NAMES, MAX_ARCHIVE_BYTES, MAX_IMAGE_BYTES, XiyuanProject, _json, decode_image,
     load_xiyuan_project, png_bytes, save_xiyuan_project, validated_parameters,
@@ -29,24 +31,17 @@ MAX_BODY_BYTES = 68 << 20
 SESSION_TTL_SECONDS = 1800
 MAX_SESSIONS = 4
 MAX_PATH_SAMPLES = 65536
+WORKFLOWS = {"/api/multi-stitch", "/api/mosaic-2d", "/api/video-pano", "/api/audit"}
+PAIR_ROUTES = {"/api/stitch", "/api/seam-brush", "/api/project/save", "/api/project/load",
+               "/api/postprocess"}
+ARTIFACT_ROUTE = re.compile(r"/api/(viewer|audit-cert|download)/([0-9a-f]{32})")
+MAX_ARTIFACT_BYTES = 80 << 20
+MAX_ARTIFACT_JOBS = 16
 
 
 class ApiError(Exception):
     def __init__(self, status, message):
         self.status, self.message = status, message
-
-
-def _encode(raw):
-    return base64.b64encode(raw).decode("ascii")
-
-
-def _decode(value, limit):
-    if not isinstance(value, str) or not 0 < len(value) <= 4 * ((limit + 2) // 3):
-        raise ValueError("Invalid base64 field size")
-    raw = base64.b64decode(value, validate=True)
-    if len(raw) > limit:
-        raise ValueError("Decoded field too large")
-    return raw
 
 
 def _png(array):
@@ -68,6 +63,8 @@ class _Session:
     identifier: str = field(default_factory=lambda: uuid.uuid4().hex)
     lock: threading.RLock = field(default_factory=threading.RLock)
     last_access: float = field(default_factory=time.monotonic)
+    finished: np.ndarray | None = None
+    finish_metrics: dict = field(default_factory=dict)
 
     @classmethod
     def start(cls, left, right, params, originals, saved=None):
@@ -97,7 +94,10 @@ class _Session:
                 cache.metrics["feature_method"] = saved.metrics["feature_method"]
             result = stitch_with_user_brushes(cache, project.constraints)
         obj = cls(project, cache, result, before, _png(blend))
+        recipe = project.finish
         obj.update(project.constraints, result)
+        if recipe:
+            obj.finish(recipe)
         return obj
 
     def update(self, brushes, result):
@@ -110,6 +110,14 @@ class _Session:
         self.project.constraints = brushes
         self.project.metrics = {**self.cache.metrics, **result.metrics}
         self.project.preview_bgr = result.stitched_bgr
+        self.project.finish = {}
+        self.finished, self.finish_metrics = None, {}
+
+    def finish(self, recipe):
+        # Always start from the last seam render, never from a previous grade.
+        self.finished, self.finish_metrics = finish_pair(self.result.stitched_bgr, recipe)
+        self.project.preview_bgr = self.finished
+        self.project.finish = recipe
 
     def response(self):
         masks = {}
@@ -122,10 +130,12 @@ class _Session:
                 masks[key] = empty
             else:
                 masks[key] = _png(arr)
+        finish = (dict(finished_b64=_png(self.finished), finish_metrics=self.finish_metrics)
+                  if self.finished is not None else {})
         return dict(session_id=self.identifier, stitched_b64=_png(self.result.stitched_bgr),
                     before_b64=self.before, overlap_b64=self.overlap, masks=masks,
                     old_path=self.result.old_path.tolist(), new_path=self.result.new_path.tolist(),
-                    metrics=self.project.metrics)
+                    metrics=self.project.metrics, parameters=self.project.parameters, **finish)
 
 
 class StudioServer(ThreadingHTTPServer):
@@ -147,6 +157,9 @@ class StudioServer(ThreadingHTTPServer):
                 self.modules[name] = True
         self.modules["web_studio"] = Path(__file__).with_name("web_studio.html").is_file()
         self.sessions = OrderedDict()
+        # Immutable encoded objects, not mutable arrays or client-chosen paths.
+        self.artifacts = OrderedDict()
+        self.artifact_bytes = 0
         self.cache_lock = threading.Lock()
         # Bound concurrent JSON/base64 decodes, CV allocations and archive reads.
         self.jobs = threading.BoundedSemaphore(2)
@@ -174,6 +187,49 @@ class StudioServer(ThreadingHTTPServer):
         cutoff = time.monotonic() - SESSION_TTL_SECONDS
         while self.sessions and next(iter(self.sessions.values())).last_access < cutoff:
             self.sessions.popitem(last=False)
+        while self.artifacts and next(iter(self.artifacts.values()))[0] < cutoff:
+            self.drop_artifact()
+
+    def drop_artifact(self):
+        _, (_, _, size) = self.artifacts.popitem(last=False)
+        self.artifact_bytes -= size
+
+    def publish(self, assets):
+        size = sum(len(v) for v in assets.values())
+        if size > MAX_ARTIFACT_BYTES:
+            raise ApiError(400, "Result exceeds Studio storage limit")
+        identifier = uuid.uuid4().hex
+        with self.cache_lock:
+            self.prune()
+            while (len(self.artifacts) >= MAX_ARTIFACT_JOBS
+                   or self.artifact_bytes + size > MAX_ARTIFACT_BYTES):
+                self.drop_artifact()
+            self.artifacts[identifier] = (time.monotonic(), assets, size)
+            self.artifact_bytes += size
+        return identifier
+
+    def artifact(self, sid, kind):
+        if not isinstance(sid, str) or not re.fullmatch(r"[0-9a-f]{32}", sid):
+            raise ApiError(404, "Unknown or expired result")
+        with self.cache_lock:
+            self.prune()
+            entry = self.artifacts.get(sid)
+            if entry is None or kind not in entry[1]:
+                raise ApiError(404, "Unknown or expired result")
+            _, assets, size = entry
+            self.artifacts[sid] = (time.monotonic(), assets, size)
+            self.artifacts.move_to_end(sid)
+            return assets[kind]
+
+    def audit_source(self, sid):
+        try:
+            s = self.lookup(sid)
+        except ApiError:
+            data = self.artifact(sid, "download")
+            return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        with s.lock:
+            # Recut/finish atomically replaces, never mutates, this raster.
+            return s.finished if s.finished is not None else s.result.stitched_bgr
 
     def add(self, s):
         with self.cache_lock:
@@ -198,6 +254,8 @@ class StudioServer(ThreadingHTTPServer):
         super().server_close()
         with self.cache_lock:
             self.sessions.clear()
+            self.artifacts.clear()
+            self.artifact_bytes = 0
 
 
 class StudioHandler(BaseHTTPRequestHandler):
@@ -214,7 +272,8 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.close_connection = True
         self._reply(code, {"error": "Invalid HTTP request or unsupported method"})
 
-    def _reply(self, status, body, content_type="application/json; charset=utf-8"):
+    def _reply(self, status, body, content_type="application/json; charset=utf-8", *,
+               frame=False, filename=None):
         if isinstance(body, dict):
             body = json.dumps(body, allow_nan=False, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
@@ -223,10 +282,14 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", "SAMEORIGIN" if frame else "DENY")
+        if filename:
+            self.send_header("Content-Disposition", f'inline; filename="{filename}"')
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                         "img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+                         "img-src 'self' blob: data:; connect-src 'self'; frame-src 'self'; "
+                         "base-uri 'none'; form-action 'none'; frame-ancestors " +
+                         ("'self'" if frame else "'none'"))
         self.end_headers()
         self.wfile.write(body)
 
@@ -259,7 +322,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                     count = len(self.server.sessions)
                 ready = all(self.server.modules.values())
                 self._reply(200 if ready else 503, dict(version=xiyuan_mvp.__version__, active_sessions=count,
-                            status="ok" if ready else "degraded", modules=self.server.modules))
+                            studio_version="3.0", status="ok" if ready else "degraded", modules=self.server.modules))
+            elif match := ARTIFACT_ROUTE.fullmatch(self.path):
+                kind, sid = match.groups()
+                data = self.server.artifact(sid, kind)
+                mime, name = {"viewer": ("text/html; charset=utf-8", "viewer.html"),
+                              "audit-cert": ("text/html; charset=utf-8", "quality-certificate.html"),
+                              "download": ("image/png", "xiyuan-panorama.png")}[kind]
+                self._reply(200, data, mime, frame=kind == "viewer", filename=name)
+            elif self.path == "/favicon.ico":
+                self._reply(204, b"", "image/x-icon")
             else:
                 raise ApiError(404, "Unknown route")
         except ApiError as exc:
@@ -282,7 +354,23 @@ class StudioHandler(BaseHTTPRequestHandler):
         return _json(raw)
 
     def _run(self, payload):
-        if self.path == "/api/stitch":
+        if self.path in WORKFLOWS:
+            return self._workflow(payload)
+        if self.path == "/api/postprocess":
+            _fields(payload, ("session_id",), ("upright_mode", "color_preset", "intensity", "export_gpano"))
+            sid = payload.pop("session_id")
+            export = payload.pop("export_gpano", False)
+            if type(export) is not bool:
+                raise ValueError("Expected boolean GPano flag")
+            recipe = validated_finish(payload)
+            s = self.server.lookup(sid)
+            with s.lock:
+                s.finish(recipe)
+                response = dict(session_id=sid, stitched_b64=_png(s.finished), metrics=s.finish_metrics)
+                if export:
+                    response["gpano_b64"] = _encode(gpano_crop(s.finished))
+                return response
+        elif self.path == "/api/stitch":
             _fields(payload, ("left_b64", "right_b64"), ("parameters",))
             params = validated_parameters(payload.get("parameters", {}))
             originals = tuple(_decode(payload[k], MAX_IMAGE_BYTES) for k in ("left_b64", "right_b64"))
@@ -316,14 +404,43 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.server.add(s)
         return response
 
+    def _workflow(self, payload):
+        from .web_workflows import run_workflow
+        source = None
+        if self.path == "/api/audit" and "session_id" in payload:
+            _fields(payload, ("session_id",))
+            source = self.server.audit_source(payload["session_id"])
+        result = run_workflow(self.path, payload, source=source)
+        response = result.response
+        assets = {}
+        if result.image is not None:
+            assets["download"] = png_bytes(result.image)
+            response["stitched_b64"] = _encode(assets["download"])
+        if result.viewer is not None:
+            assets["viewer"] = result.viewer
+        if result.certificate is not None:
+            assets["audit-cert"] = result.certificate
+        sid = response["job_id"] = self.server.publish(assets)
+        for kind, field_name in (("viewer", "viewer_url"), ("audit-cert", "certificate_url"),
+                                 ("download", "download_url")):
+            if kind in assets:
+                response[field_name] = f"/api/{kind}/{sid}"
+        if result.image is not None:
+            response["session_id"] = sid
+        return response
+
     def do_POST(self):
         try:
             self._check_origin()
-            if self.path not in ("/api/stitch", "/api/seam-brush", "/api/project/save", "/api/project/load"):
+            if self.path not in PAIR_ROUTES and self.path not in WORKFLOWS:
                 raise ApiError(404, "Unknown route")
             if not self.server.jobs.acquire(timeout=5):
                 raise ApiError(429, "Studio is busy; retry shortly")
             try:
+                # OpenCV's transparent acceleration setting is thread-local.
+                # Embedders can start the server after cv2 was imported: keep
+                # their other threads untouched but use CPU for every HTTP job.
+                cv2.ocl.setUseOpenCL(False)
                 response = self._run(self._payload())
                 self._reply(200, response)
             finally:

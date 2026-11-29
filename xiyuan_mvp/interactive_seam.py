@@ -146,7 +146,8 @@ def _boundary(cache, owns):
     return np.column_stack((x, y)).astype(np.int32), seam
 
 
-def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_size=1200):
+def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_size=1200,
+                        apap=False, hdr=False):
     """Register once or replay saved transforms without repeating feature matching."""
     for image in (left_bgr, right_bgr):
         if (not isinstance(image, np.ndarray) or image.dtype != np.uint8
@@ -155,12 +156,22 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
         _size(*image.shape[1::-1])
     if type(max_feature_size) is not int or not 128 <= max_feature_size <= 1600:
         raise ValueError("max_feature_size must be an integer in [128,1600]")
-    metrics = {}
+    if type(apap) is not bool or type(hdr) is not bool:
+        raise ValueError("Expected boolean APAP and exposure settings")
+    metrics = {"warp_mode_applied": "homography", "hdr_color_harmony": hdr}
+    pairs = None
     if registration is None:
-        evidence = estimate_registration(left_bgr, right_bgr, {"max_feature_size": max_feature_size})
+        evidence = estimate_registration(left_bgr, right_bgr, {"max_feature_size": max_feature_size,
+                                         "warp_mode": "apap" if apap else "homography"})
         h = _matrix(evidence.homography_b_to_a)
         t, size = _build_canvas(left_bgr, right_bgr, h)
         metrics.update(evidence.metrics)
+        if apap:
+            # Freeze the very observations used for rendering. Replays never
+            # run SIFT again; a bounded sample fits even the legacy v1 archive.
+            n = len(evidence.pts_a)
+            indices = np.linspace(0, n-1, min(384, n), dtype=int)
+            pairs = np.column_stack((evidence.pts_a[indices], evidence.pts_b[indices]))
     else:
         if not isinstance(registration, dict) or not {
                 "homography_b_to_a", "canvas_transform", "canvas_size"} <= registration.keys():
@@ -170,6 +181,12 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
         size = registration["canvas_size"]
         if not isinstance(size, (list, tuple)) or len(size) != 2:
             raise ValueError("invalid canvas size")
+        if apap:
+            pairs = np.asarray(registration.get("apap_pairs"))
+            if (pairs.ndim != 2 or pairs.shape[1] != 4 or not 1 <= len(pairs) <= 384
+                    or pairs.dtype.kind not in "fiu" or not np.isfinite(pairs).all()
+                    or np.max(np.abs(pairs)) > MAX_SIDE):
+                raise ValueError("invalid APAP observations")
     size = _size(*size)
 
     def warp(image, m):
@@ -187,10 +204,22 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
 
     a, ma = warp(left_bgr, t)
     b, mb = warp(right_bgr, t @ h)
+    if apap:
+        from .apap_registration import warp_apap
+        local, support, report = warp_apap(left_bgr, right_bgr, pairs[:, :2], pairs[:, 2:],
+                                           h, t, size)
+        metrics.update(report)
+        if report["warp_mode_applied"] == "apap":
+            b, mb = local, support
     ov = cv2.bitwise_and(ma, mb)
     x, y, w, rows = cv2.boundingRect(ov)
     if w == 0:
         raise ValueError("registered inputs have no common support")
+    if hdr:
+        # Harmonize the cached source exposures, *before* computing the seam
+        # energy. Keep strokes still have exact ownership of corrected pixels.
+        from .hdr_exposure_fusion import align_white_balance_lab
+        a, b = align_white_balance_lab(a, b, ov)
     roi = np.s_[y:y + rows, x:x + w]
     delta = _center(mb) - _center(ma)
     transpose = bool(abs(delta[1]) > abs(delta[0]))
@@ -200,6 +229,8 @@ def prepare_brush_cache(left_bgr, right_bgr, *, registration=None, max_feature_s
                    overlap_ratio=cv2.countNonZero(ov) / min(cv2.countNonZero(ma), cv2.countNonZero(mb)))
     cost = _appearance(*oriented)
     params = dict(homography_b_to_a=h.tolist(), canvas_transform=t.tolist(), canvas_size=list(size))
+    if apap:
+        params["apap_pairs"] = pairs.tolist()
     cache = BrushCache(a, b, ma, mb, params, metrics, roi, transpose, flip, cost,
                        np.empty(0, bool), np.empty((0, 2), np.int32))
     cache.baseline = _owners(cache, cost)

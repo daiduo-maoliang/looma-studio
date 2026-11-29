@@ -189,17 +189,18 @@ def _router_source_pair(patches, crop):
     Work on the final cropped grid, without allocating N full-color canvases.
     """
     l, t, r, b = crop
-    codes = np.zeros((b-t, r-l), np.uint8)
+    dtype = np.uint8 if len(patches) <= 8 else np.uint16
+    codes = np.zeros((b-t, r-l), dtype)
     slices = []
-    for i, p in enumerate(patches):  # at most eight contributors
+    for i, p in enumerate(patches):
         x0, y0, x1, y1 = max(l, p.x), max(t, p.y), min(r, p.right), min(b, p.bottom)
         if x1 <= x0 or y1 <= y0:
             continue
         src = p.region(x0, y0, x1, y1)
         dst = np.s_[y0-t:y1-t, x0-l:x1-l]
-        codes[dst] |= np.uint8(p.mask[src] != 0) << i
+        codes[dst] |= (p.mask[src] != 0).astype(dtype) << i
         slices.append((i, p, src, dst))
-    lut = np.array([v.bit_count() == 2 for v in range(256)], np.uint8)
+    lut = np.array([v.bit_count() == 2 for v in range(1 << len(patches))], np.uint8)
     brush = np.ones((3, 3), np.uint8)
     pair_ok = (lut[codes] != 0) & (cv2.erode(codes, brush) == cv2.dilate(codes, brush))
     a = np.zeros((*codes.shape, 3), np.uint8)
@@ -229,7 +230,7 @@ def _level_patches(patches, dy):
 
 
 def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                      keep_borders=False, native_video=False):
+                      keep_borders=False, native_video=False, max_sources=8):
     """Stitch 3–8 unordered images/paths; no model downloads or AI by default.
 
     Returns a workbench-compatible StitchResult. `traditional_image` is a
@@ -249,7 +250,7 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
             progress(msg,percent)
     checkpoint()
     report("读取多图序列",2)
-    sources = read_sources(list(images), cancelled=cancelled, allow_pair=native_video)
+    sources = read_sources(list(images), cancelled=cancelled, allow_pair=native_video, max_sources=max_sources)
     report("匹配所有图对，求最大生成树与中心基准帧",7)
     geometry = build_geometry(sources, projection=options.get("projection","auto"),
                               registration_config=cfg["registration"], cancelled=cancelled,
@@ -257,6 +258,9 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
                               max_canvas_side=options.get("max_canvas_side",14000))
     if native_video and geometry.scale < 1.:
         raise StitchError("原尺寸视频全景超出画布预算；请缩短摇拍范围，或调高 multi_stitch 画布上限。")
+    warp_budget = options.get("max_warp_pixels")
+    if warp_budget is not None and geometry.warp_pixels > warp_budget:
+        raise StitchError("投影后各视点合计超过拼接像素预算。")
     patches = []
     for i,source in enumerate(sources):
         checkpoint()
@@ -357,7 +361,7 @@ def _stitch_many_base(images, config=None, *, progress=None, cancelled=None, mea
 
 
 def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_quality=False,
-                keep_borders=False, cloud_confirmed=False, native_video=False):
+                keep_borders=False, cloud_confirmed=False, native_video=False, max_sources=8):
     """Stitch and optionally outpaint. keep_borders exports the raw support bbox
     instead of the legacy safe crop, even when border editing is disabled.
     native_video permits a short two-keyframe sweep and forbids budget downsampling.
@@ -367,7 +371,8 @@ def stitch_many(images, config=None, *, progress=None, cancelled=None, measure_q
     _check_outpaint_consent(cfg, cloud_confirmed)
     started = perf_counter()
     result = _stitch_many_base(images, cfg, progress=progress, cancelled=cancelled,
-                               measure_quality=measure_quality, native_video=native_video, keep_borders=keep_borders or
+                               measure_quality=measure_quality, native_video=native_video, max_sources=max_sources,
+                               keep_borders=keep_borders or
                                cfg.get("outpainting", {}).get("mode", "off") != "off")
     _apply_outpainting(result, cfg, progress=progress, cancelled=cancelled)
     result.metrics["sequence_total_seconds"] = result.metrics["total_seconds"] = perf_counter()-started

@@ -46,10 +46,12 @@ def _shape(image):
     return image.shape[1], image.shape[0]
 
 
-def validate_sources(items, cancelled=None, *, allow_pair=False):
+def validate_sources(items, cancelled=None, *, allow_pair=False, max_sources=8):
     """Return header (width, height) pairs after checking the *entire* sequence."""
-    if not (allow_pair and len(items) == 2) and not 3 <= len(items) <= 8:
-        raise StitchError("多图全景需要 3–8 张有重叠的照片。")
+    if max_sources not in (8, 12):
+        raise ValueError("Invalid source-count limit")
+    if not (allow_pair and len(items) == 2) and not 3 <= len(items) <= max_sources:
+        raise StitchError(f"多图全景需要 3–{max_sources} 张有重叠的照片。")
     headers, total = [], 0
     for item in items:
         _check_cancel(cancelled)
@@ -63,9 +65,9 @@ def validate_sources(items, cancelled=None, *, allow_pair=False):
     return headers
 
 
-def read_sources(items, cancelled=None, *, allow_pair=False):
+def read_sources(items, cancelled=None, *, allow_pair=False, max_sources=8):
     items = list(items)
-    headers = validate_sources(items, cancelled, allow_pair=allow_pair)
+    headers = validate_sources(items, cancelled, allow_pair=allow_pair, max_sources=max_sources)
     sources = []
     for item, size in zip(items, headers):
         _check_cancel(cancelled)

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-kind="@@KIND@@">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>@@TITLE@@</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
+[data-kind=flat] nav :is([data-mode],#cruise,.sep){display:none}
 :root{color-scheme:dark;font:15px/1.45 system-ui,"Microsoft YaHei",sans-serif;color:#eff9f7}
 body{margin:0;background:#111d22;overflow:hidden}
 canvas.stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -52,11 +53,11 @@ void main(){
   vec2 p=2.0*gl_FragCoord.xy/screen-1.0;
   p.x*=screen.x/screen.y;
   vec2 uv;
-  if(mode==2){
+  if(mode>=2){
     float aspect=photo.x/photo.y;
     float s=min(1.0,screen.x/(screen.y*aspect))*flatZoom;
     uv=vec2(.5+.5*p.x/s/aspect+angles.x/(2.0*PI),.5-.5*p.y/s-angles.y/PI);
-    if(uv.y<0.0 || uv.y>1.0 || abs(p.x)>s*aspect){gl_FragColor=vec4(.067,.114,.133,1.0);return;}
+    if(uv.y<0.0 || uv.y>1.0 || (mode==3 ? uv.x<0.0 || uv.x>1.0 : abs(p.x)>s*aspect)){gl_FragColor=vec4(.067,.114,.133,1.0);return;}
   }else{
     vec3 d;
     if(mode==0){d=normalize(vec3(p*zoom,1.0));}
@@ -67,7 +68,7 @@ void main(){
     uv=vec2(.5+lon/(2.0*PI),.5-asin(clamp(d.y,-1.0,1.0))/PI);
   }
   // The two halo columns interpolate across the meridian even on WebGL1 NPOT textures.
-  uv.x=(1.0+fract(uv.x)*photo.x)/(photo.x+2.0);
+  uv.x=(1.0+(mode==3 ? clamp(uv.x,.5/photo.x,1.0-.5/photo.x) : fract(uv.x))*photo.x)/(photo.x+2.0);
   gl_FragColor=texture2D(tex,uv);
 }
 </script>
@@ -76,7 +77,9 @@ void main(){
   'use strict';
   const $=id=>document.getElementById(id), img=$('source'), gpu=$('gpu'), cpu=$('cpu');
   const PI=Math.PI, RAD=PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-  let yaw=0, pitch=0, fov=70, mode=0, cruise=false, last=0, pending=false, draw=null, surface=gpu;
+  const flat=document.documentElement.dataset.kind==='flat';
+  if(flat)$('hint').textContent='拖动平移，滚轮、双指或 ± 缩放。此图并非完整球面；两端不循环。';
+  let yaw=0, pitch=0, fov=70, mode=flat?3:0, cruise=false, last=0, pending=false, draw=null, surface=gpu;
   let sourceW=0, sourceH=0;
   function fail(){draw=null;$('error').textContent='无法显示内嵌图片，请使用支持 Canvas 的现代浏览器。';$('error').hidden=false;}
   function texture(widthLimit,heightLimit) {
@@ -128,16 +131,16 @@ void main(){
         const y=1-(iy+.5)*2/h;
         for(let ix=0;ix<w;++ix,k+=4){
           const x=(2*(ix+.5)-w)/h;let u,v;
-          if(mode===2){
+          if(mode>=2){
             u=.5+x/(2*sz*asp)+yaw/(2*PI);v=.5-y/(2*sz)-pitch/PI;
-            if(v<0||v>1||Math.abs(x)>sz*asp){dst[k]=17;dst[k+1]=29;dst[k+2]=34;dst[k+3]=255;continue;}
+            if(v<0||v>1||(flat?u<0||u>1:Math.abs(x)>sz*asp)){dst[k]=17;dst[k+1]=29;dst[k+2]=34;dst[k+3]=255;continue;}
           }else{
             let dx=x*z,dy=y*z,dz=1;
             if(mode===1){dx=x/(.64*fz);dy=y/(.64*fz);const r=dx*dx+dy*dy;dz=2*dy;dy=r-1;dx*=2;}
             u=.5+(Math.atan2(dx,c*dz-s*dy)+yaw)/(2*PI);
             v=.5-Math.asin(clamp((c*dy+s*dz)/Math.hypot(dx,dy,dz),-1,1))/PI;
           }
-          const tx=(u-Math.floor(u))*sw+.5,ty=clamp(v*sh-.5,0,sh-1),
+          const tx=(flat?clamp(u,.5/sw,1-.5/sw):u-Math.floor(u))*sw+.5,ty=clamp(v*sh-.5,0,sh-1),
                 row=Math.floor(ty),lo=(row*t.width+Math.floor(tx))*4,
                 hi=lo+(row<sh-1?t.width*4:0),fx=tx-Math.floor(tx),fy=ty-row;
           for(let j=0;j<3;++j)dst[k+j]=(1-fy)*((1-fx)*src[lo+j]+fx*src[lo+4+j])+
@@ -152,14 +155,15 @@ void main(){
     if(!draw||pending)return;pending=true;requestAnimationFrame(now=>{
       pending=false;
       if(cruise&&last)yaw+=Math.min((now-last)/1000,.1)*5*RAD;
-      last=cruise?now:0;yaw=((yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;pitch=clamp(pitch,-PI/2,PI/2);
+      last=cruise?now:0;yaw=flat?clamp(yaw,-PI,PI):((yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;pitch=clamp(pitch,-PI/2,PI/2);
       const r=surface.getBoundingClientRect(),ratio=surface===cpu?
         Math.min(1,680/Math.max(1,r.width),480/Math.max(1,r.height)):Math.min(2,devicePixelRatio||1);
       const w=Math.max(1,Math.round(r.width*ratio)),h=Math.max(1,Math.round(r.height*ratio));
       if(surface.width!==w)surface.width=w;if(surface.height!==h)surface.height=h;
       draw(w,h,Math.tan(fov*RAD/2),Math.tan(35*RAD)/Math.tan(fov*RAD/2));
       $('hud').textContent=(surface===gpu?'WebGL':'Canvas 2D')+'  ·  '+sourceW+' × '+sourceH+
-        '  ·  '+Math.round(yaw/RAD)+'° / '+Math.round(pitch/RAD)+'°  ·  FOV '+Math.round(fov)+'°';
+        (flat?'  ·  缩放 '+Math.round(100*Math.tan(35*RAD)/Math.tan(fov*RAD/2))+'%':
+        '  ·  '+Math.round(yaw/RAD)+'° / '+Math.round(pitch/RAD)+'°  ·  FOV '+Math.round(fov)+'°');
       if(cruise)redraw();
     });
   }
@@ -192,7 +196,7 @@ void main(){
   function setMode(n){mode=n;document.querySelectorAll('[data-mode]').forEach(b=>
     b.setAttribute('aria-pressed',Number(b.dataset.mode)===mode));redraw();}
   function setCruise(value){cruise=value;last=0;$('cruise').setAttribute('aria-pressed',value);redraw();}
-  function reset(){yaw=pitch=0;fov=70;setCruise(false);setMode(0);}
+  function reset(){yaw=pitch=0;fov=70;setCruise(false);setMode(flat?3:0);}
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(Number(b.dataset.mode)));
   $('cruise').onclick=()=>setCruise(!cruise);$('reset').onclick=reset;
   $('meta').onclick=()=>{const info=$('info');info.hidden=!info.hidden;$('meta').setAttribute('aria-expanded',!info.hidden);};

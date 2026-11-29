@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "studio_version": "3.0",
+  "engine_version": "2.4.0",
+  "verified_utc": "2026-11-29T04:27:52.276853+00:00",
+  "zip": "XiyuanStudio-web-v3-win64.zip",
+  "zip_bytes": 160862221,
+  "sha256": "8ce93a6b3ed5da564a24fefa229b7b22468d3d7ac19cfab41b42af3fbae23909",
+  "provenance_inputs": 1859,
+  "audit": {
+    "zip_members": 447,
+    "nested_zip_members": 155,
+    "exe_members": 12,
+    "pyz_modules": 1120,
+    "current_source_modules_verified": 85,
+    "verified_resource_count": 75,
+    "violations": 0
+  },
+  "extracted_web": {
+    "exe_sha256": "e559687dd588a905fdf57006f9f06cd5302191b1c920993b9b96a2da58a1d77c",
+    "exe_bytes": 10686615,
+    "extracted_from_candidate_zip": true,
+    "os_only_path": true,
+    "fresh_profile": true,
+    "health_status": "ok",
+    "loopback_only": true,
+    "web_html_bytes": 64285,
+    "workflow_ms": {
+      "multi-stitch": 3336.7,
+      "video-pano": 771.8,
+      "mosaic-2d": 815.5,
+      "audit": 805.1
+    },
+    "viewer_and_certificate_checked": true
+  }
+}

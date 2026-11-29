@@ -40,6 +40,8 @@ SOURCE_FILES = (
     "xiyuan_mvp/spherical_render.py", "xiyuan_mvp/spherical_blend.py", "xiyuan_mvp/spherical_features.py",
     "xiyuan_mvp/pano_viewer_export.py", "xiyuan_mvp/spherical_viewer.html",
     "xiyuan_mvp/interactive_seam.py", "xiyuan_mvp/project_io.py", "xiyuan_mvp/web_server.py",
+    "xiyuan_mvp/web_codec.py", "xiyuan_mvp/web_finish.py",
+    "xiyuan_mvp/web_workflows.py", "xiyuan_mvp/web_demos.py",
     "xiyuan_mvp/web_studio.html", "xiyuan_mvp/upright_geometry.py", "xiyuan_mvp/smart_eraser.py",
     "xiyuan_mvp/pano_postprocess.py", "xiyuan_mvp/finish_cli.py",
     "xiyuan_mvp/ai_guard.py", "xiyuan_mvp/clear_fusion.py", "xiyuan_mvp/pipeline.py", "xiyuan_mvp/cli.py", "xiyuan_mvp/run_io.py", "xiyuan_mvp/default.yaml", "configs/default.yaml",
