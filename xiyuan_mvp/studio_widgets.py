@@ -33,6 +33,32 @@ class StudioTask(QThread):
             self.operation = None  # release image references even if this is the last worker
 
 
+def stitch_auto_pro_pair(image_a, image_b, output, notify, cancelled):
+    """The one-click studio job is offline, independent of manual/cloud settings."""
+    from .config import load_config
+    from .run_io import save_run, write_json
+    from .smart_auto_pro import diagnose_and_stitch_auto_pro
+
+    pro = diagnose_and_stitch_auto_pro(image_a, image_b, allow_cloud_ai=False,
+                                       progress=lambda m, p: notify((m, p)), cancelled=cancelled)
+    save_run(output, pro.stitch_result, load_config(), extra={"mode": "smart_auto_pro"})
+    write_json(output / "auto_pro_report.json", pro.to_report())
+    return pro.stitch_result
+
+
+def describe_auto_pro(report):
+    names = {"extreme_matching": "极端匹配", "auto_lens_undistort": "镜头矫正",
+             "global_homography": "全局单应", "apap": "APAP 局部对齐", "layered_parallax": "双平面对齐",
+             "hdr_color_harmony": "曝光与白平衡", "dynamic_ghost_cleaner": "运动避障",
+             "fast_hierarchical_seam": "分层切缝", "tiled_multiband": "分块融合",
+             "detail_enhance_warped": "细节恢复", "auto_seam_router": "拼缝诊断",
+             "cloud_seam_repair": "云端精修", "audit_panorama": "六维体检"}
+    enabled = [names.get(key, key) for key in report["plan"]["enabled_modules"]]
+    summary = "Pro 自动启用：" + ("、".join(enabled) if enabled else "无重型引擎 · 保持基础模式")
+    return summary, "\n".join(f"{d['status']} · {names.get(d['module'], d['module'])}：{d['reason']}"
+                              for d in report["decision_trace"])
+
+
 def inspect_defects(result, router):
     """Use the detector on native pixels, never on a colored display preview."""
     from .auto_seam_router import detect_seam_defects

@@ -1,0 +1,19 @@
+{
+  "invocation": "python -m pytest -q --basetemp=.work/final-pytest-temp --junitxml=.work/final-pytest.xml",
+  "qt_qpa_platform": "offscreen",
+  "pythonpath": "worktree root",
+  "python": "3.12.10",
+  "exit_code": 0,
+  "total": 788,
+  "count": {
+    "passed": 788
+  },
+  "prior": 740,
+  "new_by_class": {
+    "tests.test_order29_geometry": 17,
+    "tests.test_order29_interfaces": 10,
+    "tests.test_order29_smart_auto_pro": 21
+  },
+  "wall_seconds": 183.59914049995132,
+  "pytest_reported_seconds": 182.089
+}

@@ -1,0 +1,134 @@
+{
+  "protocol": "Supplement only, excluded from ten-case P/R. Procedural regression controls, not independent photographs or novel/held-out deformation families. Same predetermined 13 px lattice restricted to known overlap for each arm. Euclidean B-to-A native pixel error, not fit-inlier residual. own_global_H uses that arm's global homography without local mesh displacement. No cases dropped on failure. No runtime speed comparison.",
+  "seed": 291731,
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "source_sha256_lf": {
+    "order29_control_probes.py": "c46e2798bcca04bcc303ea6529c8081b701e9907338ed0dd124510e6a23c836d",
+    "auto_pro_geometry.py": "fa494a75c26351108663593a02f03a105e266e996acd8ec1e748f8ca642275dc",
+    "auto_pro_appearance.py": "46d611e74ff2c259fe3af1603bbc1591d80e5e891a2f7cc153ad07ae58f0058d",
+    "smart_auto_pro.py": "fd9fd5a4c0d4700d8dd8c2c95ee0b2e9ae917bed695b97db1ad4df67faa5140e"
+  },
+  "cases": [
+    {
+      "case": "smooth_depth",
+      "count": 382,
+      "input_bgr_sha256": [
+        "1872694d8dce66b3b7cae331fc78be03a8d16dce7d6868127f8a0c4e41367da6",
+        "6459628d0666a7f5aecec8bb7f815d90f7a197cdf7a480c0bcc869b561117aa7"
+      ],
+      "baseline": {
+        "registered": true,
+        "warp_mode": "homography",
+        "enabled_modules": [],
+        "own_global_H": {
+          "rmse_px": 5.743912432083227,
+          "p90_px": 10.741894325109113
+        },
+        "rendered_warp": {
+          "rmse_px": 5.743912432083227,
+          "p90_px": 10.741894325109113
+        }
+      },
+      "smart_auto_pro": {
+        "registered": true,
+        "warp_mode": "apap",
+        "enabled_modules": [
+          "apap",
+          "dynamic_ghost_cleaner"
+        ],
+        "own_global_H": {
+          "rmse_px": 5.743912432083227,
+          "p90_px": 10.741894325109113
+        },
+        "rendered_warp": {
+          "rmse_px": 2.0424867283196773,
+          "p90_px": 3.250543478639167
+        }
+      }
+    },
+    {
+      "case": "two_plane",
+      "count": 355,
+      "input_bgr_sha256": [
+        "1872694d8dce66b3b7cae331fc78be03a8d16dce7d6868127f8a0c4e41367da6",
+        "f32ce987ba5bab6d69472227a9b2e5dcb87a23e8f2c7be08911ad5781f5c8ebd"
+      ],
+      "baseline": {
+        "registered": true,
+        "warp_mode": "homography",
+        "enabled_modules": [],
+        "own_global_H": {
+          "rmse_px": 11.584999871447037,
+          "p90_px": 21.00408514657843,
+          "upper_rmse_px": 0.0020655259806671602,
+          "lower_rmse_px": 21.00382191054909
+        },
+        "rendered_warp": {
+          "rmse_px": 11.584999871447037,
+          "p90_px": 21.00408514657843,
+          "upper_rmse_px": 0.0020655259806671602,
+          "lower_rmse_px": 21.00382191054909
+        }
+      },
+      "smart_auto_pro": {
+        "registered": true,
+        "warp_mode": "layered_parallax",
+        "enabled_modules": [
+          "layered_parallax",
+          "dynamic_ghost_cleaner"
+        ],
+        "own_global_H": {
+          "rmse_px": 11.584999871447037,
+          "p90_px": 21.00408514657843,
+          "upper_rmse_px": 0.0020655259806671602,
+          "lower_rmse_px": 21.00382191054909
+        },
+        "rendered_warp": {
+          "rmse_px": 0.037833733071527056,
+          "p90_px": 0.003955187750437633,
+          "upper_rmse_px": 0.027228761399761974,
+          "lower_rmse_px": 0.05485813240600597
+        }
+      }
+    },
+    {
+      "case": "one_camera_blurred",
+      "count": 380,
+      "input_bgr_sha256": [
+        "1872694d8dce66b3b7cae331fc78be03a8d16dce7d6868127f8a0c4e41367da6",
+        "65f01accace6f351f969a7f8875f7ed34bb223670ef27e992659594823b36faf"
+      ],
+      "baseline": {
+        "registered": true,
+        "warp_mode": "homography",
+        "enabled_modules": [],
+        "own_global_H": {
+          "rmse_px": 0.02473770633106256,
+          "p90_px": 0.03160858917381945
+        },
+        "rendered_warp": {
+          "rmse_px": 0.02473770633106256,
+          "p90_px": 0.03160858917381945
+        },
+        "blur_B_exclusive_mae_dn": 11.78472485768501
+      },
+      "smart_auto_pro": {
+        "registered": true,
+        "warp_mode": "homography",
+        "enabled_modules": [
+          "detail_enhance_warped"
+        ],
+        "own_global_H": {
+          "rmse_px": 0.02473770633106256,
+          "p90_px": 0.03160858917381945
+        },
+        "rendered_warp": {
+          "rmse_px": 0.02473770633106256,
+          "p90_px": 0.03160858917381945
+        },
+        "blur_B_exclusive_mae_dn": 10.921442125237192
+      }
+    }
+  ]
+}

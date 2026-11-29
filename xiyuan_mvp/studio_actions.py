@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import QListWidgetItem, QMessageBox, QTableWidgetItem
 
 from .history_stack import HistoryStack
-from .studio_widgets import StudioTask, apap_reference, finish_borders, inspect_defects
+from .studio_widgets import StudioTask, apap_reference, finish_borders, inspect_defects, stitch_auto_pro_pair
 
 
 @dataclass(frozen=True)
@@ -288,6 +288,29 @@ class StudioActions:
 
     def _task_progress(self, event):
         self._on_progress(*event)
+
+    def _toggle_auto_pro(self, checked):
+        self._set_busy(self._is_busy())
+        if checked:
+            self._start_auto_pro()
+        else:
+            self.status_label.setText("已返回手动模式 · 当前成片不变")
+
+    def _start_auto_pro(self):
+        if self._is_busy() or self.work_mode.currentData() != "pair":
+            return
+        a, b = self.image_a_path, self.image_b_path
+        if not (a and b):
+            self._on_error("请先拖入两张重叠照片或导入图片 A 和 B。")
+            return
+        output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+
+        def complete(result):
+            self.last_output = output
+            self._on_result(result)
+
+        self.status_label.setText("Pro 正在诊断这两张照片 · 纯离线")
+        self._launch_task(lambda emit, stop: stitch_auto_pro_pair(a, b, output, emit, stop), complete)
 
     def _apply_clone_tool(self):
         from PySide6.QtWidgets import QFileDialog, QInputDialog

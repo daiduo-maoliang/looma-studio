@@ -15,6 +15,46 @@ from .pipeline import StitchPipeline
 from .run_io import save_failure, save_run, write_json
 
 
+def _auto_pro(args: argparse.Namespace, parser: argparse.ArgumentParser, output: Path) -> int:
+    """Closed, opt-in CLI: no manual preset or persisted cloud grant is inherited."""
+    allowed = {"image_a", "image_b", "auto_pro", "output_dir", "allow_cloud", "more_images"}
+    conflicting = ["--" + k.replace("_", "-") for k, value in vars(args).items()
+                   if k not in allowed and value != parser.get_default(k)]
+    if args.more_images or not (args.image_a and args.image_b) or conflicting:
+        msg = "Smart Auto-Pro 只接受两张照片、--output-dir 和可选的 --allow-cloud。"
+        if conflicting:
+            msg += " 请移除：" + "、".join(conflicting)
+        print(msg, file=sys.stderr)
+        return 2
+    from .errors import RegistrationError
+    from .smart_auto_pro import diagnose_and_stitch_auto_pro
+    try:
+        pro = diagnose_and_stitch_auto_pro(
+            args.image_a, args.image_b, allow_cloud_ai=args.allow_cloud,
+            progress=lambda message, percent: print(f"[{percent:3d}%] {message}", flush=True),
+        )
+        output.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=output) as staging:
+            stage = Path(staging)
+            write_image(stage / "panorama.png", pro.stitch_result.final_image)
+            write_json(stage / "auto_pro_report.json", pro.to_report())
+            for name in ("panorama.png", "auto_pro_report.json"):
+                (stage / name).replace(output / name)
+    except Exception as exc:
+        # Input paths, credentials and raw provider exceptions never belong in the bill.
+        reason = ("配准未通过，请检查照片重叠和纹理。" if isinstance(exc, RegistrationError)
+                  else "请检查输入图像、输出目录和可用资源。")
+        try:
+            write_json(output / "auto_pro_report.json", {"status": "failed", "error_type": type(exc).__name__,
+                                                          "message": reason})
+        except OSError:
+            pass  # Destination may itself be unwritable.
+        print("Smart Auto-Pro 未完成：" + reason, file=sys.stderr)
+        return 2
+    print("Smart Auto-Pro 完成：panorama.png、auto_pro_report.json")
+    return 0
+
+
 def _run_mosaic(args: argparse.Namespace, output: Path, config: dict) -> None:
     """Local planar mosaic mode. Never invoke the AI/panorama pipeline."""
     from .mosaic_2d import stitch_mosaic_2d
@@ -160,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reject-blur", "--deblur", action=argparse.BooleanOptionalAction,
                         default=None, help="按局部锐度剔除视频中的运动模糊帧（默认开启）")
     parser.add_argument("--config")
+    parser.add_argument("--auto-pro", action="store_true",
+                        help="双图一键 Pro 智能拼接并输出决策账单；仅搭配 --output-dir、可选 --allow-cloud，不混用手动配置")
     acceleration = parser.add_argument_group("性能引擎（双图、多图及视频，按需启用）")
     for flag, help_text in (
         ("fast_hierarchical_seam", "分层加速寻找避障切缝"),
@@ -192,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--defect-overlay", action="store_true",
                         help="扫描接缝并输出 defect_overlay.png；单独使用不调用 AI")
     parser.add_argument("--allow-cloud", action="store_true",
-                        help="仅本次智能路由、云端去黑边或显式分身消除允许发送局部裁窗至付费云服务")
+                        help="仅本次 Auto-Pro / 智能路由、云端去黑边或显式分身消除允许发送局部裁窗至付费云服务")
     parser.add_argument("--outpaint", choices=("off", "fast_local", "local_sdxl", "cloud_gpt26"),
                         help="全景一键去黑边；cloud_gpt26 还需 --allow-cloud，不需要启用接缝 --ai")
     parser.add_argument("--straighten", action=argparse.BooleanOptionalAction, default=None,
@@ -222,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         print("输出目录已有文件，请指定一个新的目录，避免混淆实验。", file=sys.stderr)
         return 2
+    if args.auto_pro:
+        return _auto_pro(args, parser, output)
     try:
         overrides = {
             "perf_engine": {k: getattr(args, k) for k in PERF_FLAGS if getattr(args, k) is not None},

@@ -1,0 +1,13 @@
+{
+  "scope": "Staged Order 29 changes; repository credential/PII signatures, absolute user paths, image EXIF/comments. No OCR; not anonymization of photographed subjects.",
+  "staged_files_checked": 49,
+  "images_checked": 22,
+  "counts": {
+    "text_members": 27,
+    "png_metadata_scans": 3,
+    "binary_members": 19
+  },
+  "reviewed_nonsecrets": {},
+  "violation_count": 0,
+  "violations": []
+}

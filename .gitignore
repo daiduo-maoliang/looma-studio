@@ -346,3 +346,17 @@ data/order23/*
 !/outputs/order27-local-flow-snap-20261129/native/
 !/outputs/order27-local-flow-snap-20261129/detail/
 !/outputs/order27-local-flow-snap-20261129/ablations/
+# Order 29: publish measured decisions, previews and reproducible receipts.
+# Do not publish the upstream input cache, credentials, user photos or test temp dirs.
+!/outputs/order29-smart-auto-pro-20261129/
+/outputs/order29-smart-auto-pro-20261129/*
+!/outputs/order29-smart-auto-pro-20261129/auto_pro_report.json
+!/outputs/order29-smart-auto-pro-20261129/auto_pro_metrics.csv
+!/outputs/order29-smart-auto-pro-20261129/smart_auto_pro_overview.png
+!/outputs/order29-smart-auto-pro-20261129/auto_pro_decision_matrix.png
+!/outputs/order29-smart-auto-pro-20261129/studio_self_check.json
+!/outputs/order29-smart-auto-pro-20261129/studio_self_check.png
+!/outputs/order29-smart-auto-pro-20261129/pytest.json
+!/outputs/order29-smart-auto-pro-20261129/privacy_check.json
+!/outputs/order29-smart-auto-pro-20261129/control_probes.json
+!/outputs/order29-smart-auto-pro-20261129/previews/
