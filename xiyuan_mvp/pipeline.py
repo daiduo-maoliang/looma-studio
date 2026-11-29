@@ -124,6 +124,12 @@ class StitchPipeline:
         if cancelled and cancelled():
             raise CancelledError("已取消。")
         timings = {}
+        snap = self.config.get("local_flow_align", False)
+        if prepared is not None:
+            if snap and prepared.metrics.get("sequence_count", 2) > 2:
+                raise StitchError("局部光流仅支持原始双图配准，不支持已融合的多图画布。")
+            if snap != prepared.metrics.get("local_flow_enabled", False):
+                raise StitchError("局部光流模式已更改，请重新生成拼接底图。")
         perf = self.config.get("perf_engine", {})
         flags = active_perf_flags(perf)
         if prepared is not None and prepared.metrics.get("perf_engine_flags", []) != flags:
@@ -148,6 +154,17 @@ class StitchPipeline:
             registration = register_images(first, second, self.config["registration"],
                                            valid_mask_a=valid_mask_a, valid_mask_b=valid_mask_b)
             timings["registration_seconds"] = time.perf_counter() - t
+            if snap:
+                from .local_flow_align import local_flow_align
+                self._notify(progress, "重叠区光流微对齐与防折叠检查", 38)
+                t = time.perf_counter()
+                aligned = local_flow_align(registration.canvas_a, registration.canvas_b, registration.overlap_mask)
+                registration = replace(registration, canvas_a=aligned.image_a, canvas_b=aligned.image_b,
+                                       metrics={**registration.metrics, "local_flow_enabled": True,
+                                                "local_flow_audit": aligned.diagnostics,
+                                                "local_flow_geometry_note": "H/APAP landmark model is pre-snap; stored canvases are post-guard.",
+                                                "local_flow_seconds": time.perf_counter() - t})
+                del aligned  # release dense maps before building any fusion pyramids
             self._notify(progress, "生成羽化与泊松融合基线", 45)
             t = time.perf_counter()
             traditional = feather_blend(registration)
@@ -189,7 +206,7 @@ class StitchPipeline:
         reuse_base = prepared is not None and same_hdr and motion == previous.get("clear_motion_aware", False)
         # Compute a single geometric cut, even when all options are enabled.
         # Turning a forcing option OFF must also invalidate a cached forced cut.
-        force_cut = (hdr or motion or auto or requested == "layered_parallax"
+        force_cut = (hdr or snap or motion or auto or requested == "layered_parallax"
                      or perf.get("fast_hierarchical_seam") or perf.get("tiled_multiband"))
         want_cut = is_pair and (force_cut or (clear.get("enabled") and clear.get("mode") == "optimal_multiband"))
         method = "hdr_exposure_fusion" if hdr else "optimal_multiband"
@@ -505,6 +522,8 @@ class StitchPipeline:
 
         from .multi_stitch import _stitch_many_base
 
+        if self.config.get("local_flow_align", False):
+            raise StitchError("局部光流选项仅支持双图，请关闭后再生成多图全景。")
         validate_config(self.config)
         _check_outpaint_consent(self.config, cloud_confirmed)
         router = self.config.get("auto_router", {})

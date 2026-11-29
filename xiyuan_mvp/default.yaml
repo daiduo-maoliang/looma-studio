@@ -16,6 +16,8 @@ perf_engine:
   tiled_multiband: false
   detail_enhance_warped: false
 
+# Pair only: refine registered observations before cutting the seam (CPU, anchor A fixed).
+local_flow_align: false
 registration:
   method: sift
   # homography | apap | layered_parallax (two depth planes + ownership seam)
