@@ -46,6 +46,7 @@ models/
 *.pyd
 *.zip
 /deliverables/v2.3.0/*.zip
+/deliverables/v3.0.0/*.zip
 *.whl
 *.log
 *.db
@@ -379,3 +380,16 @@ data/order23/*
 !/outputs/v30-homepage-merge-20261129/studio-self-check.json
 !/outputs/v30-homepage-merge-20261129/studio-self-check.png
 !/outputs/v30-homepage-merge-20261129/privacy.json
+# Order 28: verified native predictions, metrics, comparison and run receipt only.
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/
+/outputs/order28-offline-sdxl-outpaint-v2-20261129/*
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/run.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/summary.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/review.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/VISUAL_REVIEW.md
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v2_metrics.csv
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v1_vs_v2_overview.png
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/pytest.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/
+/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*.png

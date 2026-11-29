@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 
 from ._video_keyframes import DecodeBudget, KeyframeSelection, MemoryClip, extract_panorama_keyframes
-from .config import load_config
+from .config import OUTPAINT_MODES, load_config
 from .errors import CancelledError, StitchError
 from .image_io import write_image
 from .multi_stitch import stitch_many
@@ -142,7 +142,7 @@ def stitch_video_panorama(video_path: str | Path | MemoryClip, output_dir: str |
     straighten = defaults["straighten"] if straighten is None else straighten
     outpaint_mode = defaults["outpaint_mode"] if outpaint_mode is None else outpaint_mode
     cfg["multi_stitch"]["straighten"] = straighten
-    if outpaint_mode not in ("off", "fast_local", "local_sdxl", "cloud_gpt26"):
+    if outpaint_mode not in OUTPAINT_MODES:
         raise ValueError(f"未知去黑边模式：{outpaint_mode}")
     if outpaint_mode == "cloud_gpt26" and not cloud_confirmed:
         raise StitchError("云端去黑边需单次确认（CLI: --allow-cloud）；未发送图片。")

@@ -569,7 +569,8 @@ class MainWindow(StudioActions, QMainWindow):
         self.outpaint_mode = QComboBox()
         self.outpaint_mode.setAccessibleName("一键去黑边（Outpainting）")
         for label, mode in (("关闭", "off"), ("极速本地", "fast_local"),
-                            ("本地 SDXL", "local_sdxl"), ("云端 GPT-2.6", "cloud_gpt26")):
+                            ("本地 SDXL", "local_sdxl"), ("云端 GPT-2.6", "cloud_gpt26"),
+                            ("本地 SDXL v2 渐进环状", "local_sdxl_v2")):
             self.outpaint_mode.addItem("一键去黑边 · " + label, mode)
         self.outpaint_mode.setToolTip("生成全景时保留完整视野，只补黑边；云端会在发送前询问。")
 
@@ -1080,9 +1081,10 @@ class MainWindow(StudioActions, QMainWindow):
             "neural_alignment": "本机 RAFT · 从两张输入估计局部光流，不生成新纹理。",
             "hybrid": "兼容模式 · RAFT 校正后，按策略决定是否运行扩散。",
         }[engine])
-        border_sdxl = self.outpaint_mode.currentData() == "local_sdxl"
+        border_sdxl = self.outpaint_mode.currentData() in ("local_sdxl", "local_sdxl_v2")
         for control, active in ((self.sdxl_model_path, border_sdxl or engine in ("sdxl_inpaint", "auto_router")),
-                                (self.sdxl_use_lcm, border_sdxl or engine == "sdxl_inpaint")):
+                                (self.sdxl_use_lcm, self.outpaint_mode.currentData() == "local_sdxl"
+                                 or engine == "sdxl_inpaint")):
             control.setEnabled(active)
             self.settings_form.setRowVisible(control, active)
         self.protect_detail.setEnabled(engine in ('neural_alignment','hybrid'))
@@ -1218,7 +1220,7 @@ class MainWindow(StudioActions, QMainWindow):
             guidance_scale=1.0 if self.use_lcm.isChecked() else 4.0,
         )
         if (self.repair_engine.currentData() == "sdxl_inpaint" or self.auto_router.isChecked()
-                or self.outpaint_mode.currentData() == "local_sdxl"):
+                or self.outpaint_mode.currentData() in ("local_sdxl", "local_sdxl_v2")):
             self.config["inpainting"]["local_files_only"] = True
             self.config["inpainting"].setdefault("sdxl", {}).update(
                 model_id=self.sdxl_model_path.text().strip(), use_lcm=self.sdxl_use_lcm.isChecked())

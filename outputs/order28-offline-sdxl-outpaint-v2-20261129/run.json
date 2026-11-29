@@ -1,0 +1,46 @@
+{
+  "kernel": "hunuunnn/xiyuan-order28-offline-sdxl-v2-20261129",
+  "requested_accelerator": "NvidiaTeslaT4",
+  "private": true,
+  "enable_internet": false,
+  "dataset": "hunuunnn/xiyuan-order12-fixtures-20261128",
+  "runtime": "hunuunnn/xiyuan-order12-runtime-20261128",
+  "notebook_sha256": "eae8490048ea5a5bdde0431220f8671ec65b22f26e71250ecc74e8447e6c16ad",
+  "source_sha256": {
+    "scripts/order28/gpu.py": "0160228ee0610c6a7c70aba99388407617192ed4e733a821f186e62a5e964ac2",
+    "xiyuan_mvp/__init__.py": "1607161956b670f8a3c349d7908a0c46431fd7b544af580b9b2abd5138dfe704",
+    "xiyuan_mvp/outpaint_borders.py": "0b98899d2b63eb16f6b69aced22aee69b7851e9a1981b043a31821a6e1c88639",
+    "xiyuan_mvp/offline_sdxl_outpaint_v2.py": "c066d61dbc4e5eedd05895eba2868c0a3f7f62213d3218804940c71ba80eacb0",
+    "xiyuan_mvp/outpaint_alignment.py": "fc2b633ef545656c3a0103fa9b01899aeb1d0d9da52e0d7210901b0de9ca616d",
+    "xiyuan_mvp/sdxl_inpainting.py": "b538c7983fb760415cec0830b8daa2815f0982a13ebbb0f8f6e3cb9022afd9c3",
+    "xiyuan_mvp/cloud_seam_repair.py": "2152e8b387d637086dbc19c457f7e44a3a5ac911197c87e62a9e7747eaec20ff",
+    "xiyuan_mvp/seam_attachment.py": "d2cf8fa926581816d40c7ce0e8e72c653dd7d9e6e15df7513da6d82cd6a1cbf0",
+    "xiyuan_mvp/multiband.py": "d4a579d0d9b4336c08e80104fcaefc5101d80823e3d04cfb6adfce49387e95e4",
+    "xiyuan_mvp/errors.py": "33156ddfe822e96d6ff6eef8f8988fca449d5399859efbf445f27294e829a724"
+  },
+  "version": 1,
+  "submitted_at": "2026-11-29T04:12:11+00:00",
+  "status": "COMPLETE",
+  "observed_queued_at": "2026-11-29T04:12:13+00:00",
+  "remote_metadata_verified": true,
+  "submitted_cells_match": true,
+  "observed_running_at": "2026-11-29T04:32:11+00:00",
+  "observed_complete_at": "2026-11-29T04:42:01+00:00",
+  "receipt": {
+    "archive_sha256": "25337c1e7f092b96e7dd693925163a06a4f2850c42f6ac3b0b7a74c36e09e353",
+    "size_bytes": 19032568,
+    "manifest_sha256": "a308d58bfde14ef1b8c2d3dcc4b5767cdac152d9ff472030215df7380fc9aa29",
+    "runtime_sha256": "ad885e699625a9ec9234736f4748b0791de93ba5eeb7c48d9ac943d9dc00ae33",
+    "worker_wall_seconds": 310.509773198
+  },
+  "device": {
+    "device": "Tesla T4",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "software": {
+      "diffusers": "0.35.1",
+      "transformers": "4.56.2",
+      "accelerate": "1.10.1"
+    }
+  }
+}

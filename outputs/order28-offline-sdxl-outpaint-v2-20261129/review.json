@@ -1,0 +1,214 @@
+{
+  "near_black_components": "8-connected, native original void only",
+  "prior": "CPU initializer only, identical inputs and seed. Not an SDXL output or a controlled single-factor trial.",
+  "scenes": {
+    "intersection_apap": {
+      "prior_quality": {
+        "void_pixels": 724017,
+        "remaining_black_pixels": 0,
+        "void_near_black_rgb_max_le16_px": 22,
+        "void_near_black_pct": 0.0030386026847435904,
+        "boundary_jump": 13.664210805787867,
+        "boundary_luma_gap_dn": 1.041894113743922,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "max_native_depth_px": 588.7962036132812,
+      "ring_count": 4,
+      "balanced_width_px": 147.1990509033203,
+      "review_boxes_xyxy": [
+        [
+          1000,
+          570,
+          1630,
+          1010
+        ],
+        [
+          1240,
+          10,
+          1790,
+          435
+        ]
+      ],
+      "components": {
+        "prior": {
+          "near_black_px": 22,
+          "largest_px": 6,
+          "largest_xywh": [
+            1412,
+            965,
+            3,
+            3
+          ]
+        },
+        "v1": {
+          "near_black_px": 603567,
+          "largest_px": 334509,
+          "largest_xywh": [
+            1113,
+            39,
+            687,
+            1002
+          ]
+        },
+        "v2": {
+          "near_black_px": 1,
+          "largest_px": 1,
+          "largest_xywh": [
+            1338,
+            932,
+            1,
+            1
+          ]
+        },
+        "cloud": {
+          "near_black_px": 0,
+          "largest_px": 0,
+          "largest_xywh": null
+        }
+      }
+    },
+    "building": {
+      "prior_quality": {
+        "void_pixels": 481806,
+        "remaining_black_pixels": 0,
+        "void_near_black_rgb_max_le16_px": 300,
+        "void_near_black_pct": 0.06226572520890151,
+        "boundary_jump": 16.041695662259336,
+        "boundary_luma_gap_dn": 7.32103759413468,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "max_native_depth_px": 422.9952697753906,
+      "ring_count": 3,
+      "balanced_width_px": 140.99842325846353,
+      "review_boxes_xyxy": [
+        [
+          0,
+          500,
+          650,
+          1003
+        ],
+        [
+          1210,
+          0,
+          1790,
+          450
+        ]
+      ],
+      "components": {
+        "prior": {
+          "near_black_px": 300,
+          "largest_px": 55,
+          "largest_xywh": [
+            179,
+            761,
+            21,
+            6
+          ]
+        },
+        "v1": {
+          "near_black_px": 379852,
+          "largest_px": 180304,
+          "largest_xywh": [
+            0,
+            368,
+            534,
+            635
+          ]
+        },
+        "v2": {
+          "near_black_px": 192,
+          "largest_px": 110,
+          "largest_xywh": [
+            1742,
+            928,
+            34,
+            14
+          ]
+        },
+        "cloud": {
+          "near_black_px": 10657,
+          "largest_px": 1445,
+          "largest_xywh": [
+            1639,
+            980,
+            85,
+            23
+          ]
+        }
+      }
+    },
+    "santamaria": {
+      "prior_quality": {
+        "void_pixels": 499872,
+        "remaining_black_pixels": 0,
+        "void_near_black_rgb_max_le16_px": 31284,
+        "void_near_black_pct": 6.258402150950643,
+        "boundary_jump": 11.48370437224228,
+        "boundary_luma_gap_dn": 0.8072789666369147,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "max_native_depth_px": 233.73489379882812,
+      "ring_count": 2,
+      "balanced_width_px": 116.86744689941406,
+      "review_boxes_xyxy": [
+        [
+          1200,
+          50,
+          1790,
+          540
+        ],
+        [
+          800,
+          1010,
+          1480,
+          1488
+        ]
+      ],
+      "components": {
+        "prior": {
+          "near_black_px": 31284,
+          "largest_px": 8788,
+          "largest_xywh": [
+            0,
+            1047,
+            142,
+            135
+          ]
+        },
+        "v1": {
+          "near_black_px": 207476,
+          "largest_px": 62943,
+          "largest_xywh": [
+            0,
+            0,
+            696,
+            187
+          ]
+        },
+        "v2": {
+          "near_black_px": 12094,
+          "largest_px": 5367,
+          "largest_xywh": [
+            0,
+            1050,
+            118,
+            104
+          ]
+        },
+        "cloud": {
+          "near_black_px": 31276,
+          "largest_px": 7246,
+          "largest_xywh": [
+            1714,
+            1281,
+            86,
+            142
+          ]
+        }
+      }
+    }
+  }
+}

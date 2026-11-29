@@ -10,6 +10,7 @@ import yaml
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "default.yaml"
 PERF_FLAGS = ("fast_hierarchical_seam", "tiled_multiband", "detail_enhance_warped")
+OUTPAINT_MODES = ("off", "fast_local", "local_sdxl", "cloud_gpt26", "local_sdxl_v2")
 
 
 def active_perf_flags(options: dict) -> list[str]:
@@ -113,12 +114,13 @@ def validate_config(config: dict) -> None:
     for key in ("reject_blur", "straighten"):
         if type(video.get(key, True)) is not bool:
             raise ValueError(f"video_panorama.{key} must be a boolean")
-    if video.get("outpaint_mode", "fast_local") not in ("off", "fast_local", "local_sdxl", "cloud_gpt26"):
+    if video.get("outpaint_mode", "fast_local") not in OUTPAINT_MODES:
         raise ValueError("invalid video_panorama.outpaint_mode")
     border = config.get("outpainting", {})
-    if not isinstance(border, dict) or border.get("mode", "off") not in (
-            "off", "fast_local", "local_sdxl", "cloud_gpt26"):
+    if not isinstance(border, dict) or border.get("mode", "off") not in OUTPAINT_MODES:
         raise ValueError("无效的 outpainting.mode。")
+    if type(border.get("ring_width", 128)) is not int or border.get("ring_width", 128) < 1:
+        raise ValueError("outpainting.ring_width 必须为正整数（原生像素）。")
     cache = border.get("checkpoint_dir")
     if cache is not None and (not isinstance(cache, str) or not cache.strip()
                               or "\0" in cache or "://" in cache):

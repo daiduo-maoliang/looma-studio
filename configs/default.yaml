@@ -69,8 +69,9 @@ multi_stitch:
   max_canvas_pixels: 20000000
   max_canvas_side: 14000
 outpainting:
-  mode: "off"                  # off | fast_local | local_sdxl | cloud_gpt26
-  checkpoint_dir: null         # optional local tile cache for interrupted AI runs
+  mode: "off"                  # off | fast_local | local_sdxl (v1) | local_sdxl_v2 | cloud_gpt26
+  ring_width: 128              # local_sdxl_v2: maximum distance per pass, native pixels
+  checkpoint_dir: null         # square tile cache for v1/cloud only; v2 rings are always uncached
 mask:
   method: min_cost
   seam_width: 64

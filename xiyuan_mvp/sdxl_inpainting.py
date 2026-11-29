@@ -217,12 +217,51 @@ class SquareDiffusionInpainter:
             passes.append(second)
         return result, {**first, **_pass_summary(passes)}
 
-    def _generate_pass(self, image, hard, prompt, progress, cancelled, *, seed, steps, strength):
+    def generate_outpaint_ring(self, image, editable, prompt, *, seed, progress=None, cancelled=None):
+        """One uncached, aspect-preserving SDXL pass; measure load before resetting pass peaks.
+
+        The caller supplies a *filled* BGR model grid and a white-is-editable ring.
+        Never materialize a full-resolution native panorama on the GPU.
+        """
+        if (self.config["family"] != "sdxl" or self.config["preset"] != "baseline"
+                or self.config["use_lcm"] or self.config["variant"] != "fp16"
+                or not all(self.config[k] for k in ("local_files_only", "cpu_offload", "vae_slicing", "vae_tiling"))):
+            raise ValueError("Ring outpainting requires offline fp16 SDXL with offload and sliced/tiled VAE")
+        h, w = image.shape[:2]
+        if (image.shape != (h, w, 3) or image.dtype != np.uint8 or editable.shape != (h, w)
+                or editable.dtype != np.uint8 or min(h, w) < 8 or max(h, w) > SIZE or (h % 8 or w % 8)):
+            raise ValueError("Invalid bounded SDXL ring model grid")
+        cold = self.pipeline is None
+        try:
+            import torch
+        except ImportError as exc:
+            raise InpaintingUnavailableError('请先安装 GPU 依赖：pip install -e ".[ai]"') from exc
+        if cold and torch.cuda.is_available():
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        started = perf_counter()
+        self.load()
+        torch.cuda.synchronize()
+        load_seconds = perf_counter() - started if cold else 0.
+        load_peak = torch.cuda.max_memory_allocated() / 2**20 if cold else 0.
+        load_reserved = torch.cuda.max_memory_reserved() / 2**20 if cold else 0.
+        result, diag = self._generate_pass(
+            image, editable, prompt, progress, cancelled, seed=seed, steps=self.config["steps"],
+            strength=self.config["strength"], model_grid=(w, h))
+        diag.update(model_load_seconds=load_seconds, model_load_peak_mib=load_peak,
+                    model_load_reserved_peak_mib=load_reserved)
+        if max(load_peak, diag["peak_vram_mb"]) >= 8192:
+            raise InpaintingUnavailableError("环状补边超过 8192 MiB CUDA 分配上限。")
+        return result, diag
+
+    def _generate_pass(self, image, hard, prompt, progress, cancelled, *, seed, steps, strength,
+                       model_grid=None):
         import torch
 
         c = self.config
         size = SIZE if c["family"] == "sdxl" else 512
-        if size != SIZE:
+        width, height = model_grid or (size, size)
+        if model_grid is None and size != SIZE:
             image = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
             hard = cv2.resize(hard, (size, size), interpolation=cv2.INTER_NEAREST_EXACT)
         if not np.any(hard):
@@ -244,7 +283,7 @@ class SquareDiffusionInpainter:
         kwargs = dict(image=Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)),
                       mask_image=Image.fromarray(hard), prompt=prompt, negative_prompt=c["negative_prompt"],
                       generator=torch.Generator(device="cpu").manual_seed(int(seed)),
-                      height=size, width=size, num_inference_steps=steps,
+                      height=height, width=width, num_inference_steps=steps,
                       guidance_scale=c["guidance_scale"], strength=strength,
                       callback_on_step_end=callback)
         if c["preset"] in PRO_PRESETS:
@@ -269,14 +308,14 @@ class SquareDiffusionInpainter:
                        peak_vram_mb=torch.cuda.max_memory_allocated() / 1024**2,
                        peak_reserved_vram_mb=torch.cuda.max_memory_reserved() / 1024**2,
                        scheduler=type(self.pipeline.scheduler).__name__, device="cuda",
-                       device_name=torch.cuda.get_device_name(), model_size=[size, size],
+                       device_name=torch.cuda.get_device_name(), model_size=[width, height],
                        steps=steps, strength=strength, seed=int(seed))
         if any(getattr(output, "nsfw_content_detected", None) or []):
             raise InpaintingUnavailableError("模型内容检查未通过。")
         photo = cv2.cvtColor(np.asarray(output.images[0].convert("RGB")), cv2.COLOR_RGB2BGR)
-        if photo.shape != (size, size, 3):
+        if photo.shape != (height, width, 3):
             raise ValueError("Unexpected diffusion output dimensions")
-        if size != SIZE:
+        if model_grid is None and size != SIZE:
             photo = cv2.resize(photo, (SIZE, SIZE), interpolation=cv2.INTER_LANCZOS4)
         return photo, metrics
 

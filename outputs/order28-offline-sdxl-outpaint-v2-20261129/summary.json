@@ -1,0 +1,509 @@
+{
+  "status": "measured",
+  "provenance": {
+    "device": {
+      "device": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "cuda": "13.0",
+      "software": {
+        "diffusers": "0.35.1",
+        "transformers": "4.56.2",
+        "accelerate": "1.10.1"
+      }
+    },
+    "manifest_sha256": "a308d58bfde14ef1b8c2d3dcc4b5767cdac152d9ff472030215df7380fc9aa29",
+    "runtime_sha256": "ad885e699625a9ec9234736f4748b0791de93ba5eeb7c48d9ac943d9dc00ae33",
+    "provenance": "run.json",
+    "kernel": "hunuunnn/xiyuan-order28-offline-sdxl-v2-20261129",
+    "version": 1,
+    "enable_internet": false,
+    "remote_metadata_verified": true,
+    "worker_wall_seconds": 310.509773198,
+    "native_archive_sha256": "25337c1e7f092b96e7dd693925163a06a4f2850c42f6ac3b0b7a74c36e09e353"
+  },
+  "artifacts": {
+    "overview": "offline_outpaint_v1_vs_v2_overview.png",
+    "csv": "offline_outpaint_v2_metrics.csv"
+  },
+  "protocol": {
+    "near_black": "max(R,G,B) <= 16 DN; denominator = count of all ORIGINAL void pixels.",
+    "boundary_jump": "Four-neighbour crossing edges: mean absolute per-channel difference, DN.",
+    "boundary_luma_gap_dn": "Absolute difference of mean Rec.601 luma in native inner/outer 32px collars.",
+    "core": "Valid footprint eroded by an 8-px square radius; valid_changed_pixels tests the FULL valid mask.",
+    "vram": "Peak CUDA allocator in MiB (2^20 B), not total board usage. Reserved separately for v2; cloud unknown.",
+    "elapsed": "v1/v2: uncached full scene per call incl. load, synthesis, native composite, unload. Cloud: Order 10 historical acquisition; see per-scene basis.",
+    "raw_proposal": "Count max(B,G,R)<=16 across disjoint native proposal rings BEFORE Lab anchoring, exposure rescue and feathering."
+  },
+  "caveats": [
+    "Outside-mask scenery is synthesized, not recovered; no hidden-scene ground truth.",
+    "Near-black ratio flags pixel brightness, not geometry or semantics; legitimate dark objects count.",
+    "These three photographs on the named GPU are not a universal quality, latency or VRAM guarantee."
+  ],
+  "scenes": [
+    {
+      "scene": "intersection_apap",
+      "width": 1800,
+      "height": 1041,
+      "source_sha256": "b46a1c51f56f2f4892424f5709c645a8ad91e943210d82de7843fbb42cc37434",
+      "mask_sha256": "24a19712e3a1be78235c6dc226d964680db6b144cf22d3d475abd76cbcc6a9b6",
+      "image_sha256": {
+        "v1": "dbfc48001b0b4f967aa573023fd0608bf6728d2ae03917fdbda0c360f96eb302",
+        "v2": "58d4124a5964e1db5d37c2ebf9453bfc10981f9e165f1aaf57c441a51387a9e7",
+        "cloud": "190420364f2b3e9e8b3faf0ae6e363ab74325c00c26ba90b5b7a67ddad0cd3ce"
+      },
+      "source": {
+        "void_pixels": 724017,
+        "remaining_black_pixels": 724017,
+        "void_near_black_rgb_max_le16_px": 724017,
+        "void_near_black_pct": 100.0,
+        "boundary_jump": 174.89167662285942,
+        "boundary_luma_gap_dn": 175.1994760078632,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "arms": {
+        "v1": {
+          "void_pixels": 724017,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 603567,
+          "void_near_black_pct": 83.36365030102884,
+          "boundary_jump": 12.575202442585955,
+          "boundary_luma_gap_dn": 85.4167873580767,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5499.2548828125,
+          "elapsed_seconds": 67.4153486749999
+        },
+        "v2": {
+          "void_pixels": 724017,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 1,
+          "void_near_black_pct": 0.00013811830385198137,
+          "boundary_jump": 13.256338776052038,
+          "boundary_luma_gap_dn": 4.12510069165242,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5422.13330078125,
+          "elapsed_seconds": 125.72166977900008
+        },
+        "cloud": {
+          "void_pixels": 724017,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 0,
+          "void_near_black_pct": 0.0,
+          "boundary_jump": 9.746050710208417,
+          "boundary_luma_gap_dn": 0.4020761190701876,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": null,
+          "elapsed_seconds": 128.6881
+        }
+      },
+      "v2_result": "results/intersection_apap.png",
+      "v2_evidence": {
+        "model_grid_wh": [
+          1024,
+          592
+        ],
+        "rings": [
+          {
+            "index": 0,
+            "pixels": 475665,
+            "mean_exposure_rescue": 0.01956154592335224,
+            "mean_proposal_weight": 0.9371554255485535,
+            "raw_near_black_pixels": 0
+          },
+          {
+            "index": 1,
+            "pixels": 155129,
+            "mean_exposure_rescue": 0.07418768107891083,
+            "mean_proposal_weight": 0.8646499514579773,
+            "raw_near_black_pixels": 0
+          },
+          {
+            "index": 2,
+            "pixels": 69837,
+            "mean_exposure_rescue": 0.002381183672696352,
+            "mean_proposal_weight": 0.9470030665397644,
+            "raw_near_black_pixels": 0
+          },
+          {
+            "index": 3,
+            "pixels": 23386,
+            "mean_exposure_rescue": 0.0,
+            "mean_proposal_weight": 0.924461841583252,
+            "raw_near_black_pixels": 0
+          }
+        ],
+        "sdxl_passes": [
+          {
+            "inference_seconds": 28.49055638799996,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5422.13330078125,
+            "peak_reserved_vram_mb": 5652.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              592
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2026,
+            "model_load_seconds": 42.87606375799999,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          },
+          {
+            "inference_seconds": 17.086700812000004,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5422.13330078125,
+            "peak_reserved_vram_mb": 5652.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              592
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2027,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          },
+          {
+            "inference_seconds": 16.75623464900002,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5422.13330078125,
+            "peak_reserved_vram_mb": 5652.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              592
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2028,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          },
+          {
+            "inference_seconds": 17.059204722000004,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5422.13330078125,
+            "peak_reserved_vram_mb": 5652.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              592
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2029,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          }
+        ],
+        "peak_reserved_mib": 5652.0,
+        "ring_width": 160,
+        "raw_proposal_near_black_pixels": 0,
+        "raw_proposal_near_black_pct": 0.0
+      },
+      "cloud_time_basis": "uncached_render",
+      "historic_v1_review_zh": "路缘未延伸，右下仍是大片近黑。"
+    },
+    {
+      "scene": "building",
+      "width": 1800,
+      "height": 1003,
+      "source_sha256": "405a80fe63aa84c4503c61ace2a6a0eab8140672c4c634095e1331339f1a0608",
+      "mask_sha256": "92159774dac6494166b2235d6d92d0ec7880e8e55a240353ccd1fecc55705da4",
+      "image_sha256": {
+        "v1": "c6b36bce9cbff41bc44500f760713733916de744f5ba11993516a00e9aa94395",
+        "v2": "8ab09fbe1f9d52cd801e0998ce49519b21e60a92957d4ecbe584d011d981b226",
+        "cloud": "ceb47f568044f55a3b8b8c443cbbc865e573864f5cd87e0cf7319789758f2367"
+      },
+      "source": {
+        "void_pixels": 481806,
+        "remaining_black_pixels": 481806,
+        "void_near_black_rgb_max_le16_px": 481806,
+        "void_near_black_pct": 100.0,
+        "boundary_jump": 178.31060078868012,
+        "boundary_luma_gap_dn": 174.21590739311677,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "arms": {
+        "v1": {
+          "void_pixels": 481806,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 379852,
+          "void_near_black_pct": 78.83920084017218,
+          "boundary_jump": 17.887265135699373,
+          "boundary_luma_gap_dn": 69.83800385120996,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5499.2548828125,
+          "elapsed_seconds": 68.89468357199985
+        },
+        "v2": {
+          "void_pixels": 481806,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 192,
+          "void_near_black_pct": 0.03985006413369697,
+          "boundary_jump": 15.807759220598468,
+          "boundary_luma_gap_dn": 5.615048839992141,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5354.5,
+          "elapsed_seconds": 53.89114123400009
+        },
+        "cloud": {
+          "void_pixels": 481806,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 10657,
+          "void_near_black_pct": 2.2118861118375444,
+          "boundary_jump": 10.821967061006728,
+          "boundary_luma_gap_dn": 1.5528251852419146,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": null,
+          "elapsed_seconds": 87.4139
+        }
+      },
+      "v2_result": "results/building.png",
+      "v2_evidence": {
+        "model_grid_wh": [
+          1024,
+          568
+        ],
+        "rings": [
+          {
+            "index": 0,
+            "pixels": 332382,
+            "mean_exposure_rescue": 0.015408972278237343,
+            "mean_proposal_weight": 0.9155605435371399,
+            "raw_near_black_pixels": 62
+          },
+          {
+            "index": 1,
+            "pixels": 114993,
+            "mean_exposure_rescue": 0.055937957018613815,
+            "mean_proposal_weight": 0.9037657976150513,
+            "raw_near_black_pixels": 0
+          },
+          {
+            "index": 2,
+            "pixels": 34431,
+            "mean_exposure_rescue": 2.4970260710688308e-05,
+            "mean_proposal_weight": 0.9175863862037659,
+            "raw_near_black_pixels": 0
+          }
+        ],
+        "sdxl_passes": [
+          {
+            "inference_seconds": 16.93315539999992,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5354.5,
+            "peak_reserved_vram_mb": 5692.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              568
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2026,
+            "model_load_seconds": 0.7356114740000521,
+            "model_load_peak_mib": 9.125,
+            "model_load_reserved_peak_mib": 22.0
+          },
+          {
+            "inference_seconds": 16.867635568999958,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5354.5,
+            "peak_reserved_vram_mb": 5692.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              568
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2027,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          },
+          {
+            "inference_seconds": 17.257259646999955,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5354.5,
+            "peak_reserved_vram_mb": 5692.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              568
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2028,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          }
+        ],
+        "peak_reserved_mib": 5692.0,
+        "ring_width": 160,
+        "raw_proposal_near_black_pixels": 62,
+        "raw_proposal_near_black_pct": 0.012868249876506312
+      },
+      "cloud_time_basis": "uncached_render",
+      "historic_v1_review_zh": "左下近黑并有孤立亮点，右上屋顶未接续。"
+    },
+    {
+      "scene": "santamaria",
+      "width": 1800,
+      "height": 1488,
+      "source_sha256": "fa49ba96683fca09d2a254aa67741f8dfb28b040cb8adc43179d1c0bed2b61ee",
+      "mask_sha256": "63ddc3887e8ee4fd3eb0e8ea68cde3f788dddfe5c99dcca0fa004a4b11ce8399",
+      "image_sha256": {
+        "v1": "c97ded9f0a91f31b4312f2ed2da64bdd250ae09ee0b20146defbe7ad7eb27b88",
+        "v2": "482d3fd77cac10fc73b0c002471ebfb6103b925fba6e2ea303808a7cd34db6ee",
+        "cloud": "9d3c680cebc21103c23a1703a99e30c46bd1002db7c5c3584c21a82456b9a494"
+      },
+      "source": {
+        "void_pixels": 499872,
+        "remaining_black_pixels": 499872,
+        "void_near_black_rgb_max_le16_px": 499872,
+        "void_near_black_pct": 100.0,
+        "boundary_jump": 127.44935820296831,
+        "boundary_luma_gap_dn": 127.16213941288922,
+        "valid_changed_pixels": 0,
+        "core_valid_changed_pixels": 0
+      },
+      "arms": {
+        "v1": {
+          "void_pixels": 499872,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 207476,
+          "void_near_black_pct": 41.50582549132578,
+          "boundary_jump": 10.980445246690733,
+          "boundary_luma_gap_dn": 47.4556433605579,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5499.2548828125,
+          "elapsed_seconds": 68.42289312200023
+        },
+        "v2": {
+          "void_pixels": 499872,
+          "remaining_black_pixels": 21,
+          "void_near_black_rgb_max_le16_px": 12094,
+          "void_near_black_pct": 2.419419371359068,
+          "boundary_jump": 11.220968712394706,
+          "boundary_luma_gap_dn": 3.852353794184822,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": 5442.90576171875,
+          "elapsed_seconds": 51.16655084899992
+        },
+        "cloud": {
+          "void_pixels": 499872,
+          "remaining_black_pixels": 0,
+          "void_near_black_rgb_max_le16_px": 31276,
+          "void_near_black_pct": 6.256801741245759,
+          "boundary_jump": 8.409947853991175,
+          "boundary_luma_gap_dn": 4.331191308424181,
+          "valid_changed_pixels": 0,
+          "core_valid_changed_pixels": 0,
+          "peak_vram_mib": null,
+          "elapsed_seconds": 99.9284
+        }
+      },
+      "v2_result": "results/santamaria.png",
+      "v2_evidence": {
+        "model_grid_wh": [
+          1024,
+          848
+        ],
+        "rings": [
+          {
+            "index": 0,
+            "pixels": 403645,
+            "mean_exposure_rescue": 0.029177803546190262,
+            "mean_proposal_weight": 0.904179573059082,
+            "raw_near_black_pixels": 11125
+          },
+          {
+            "index": 1,
+            "pixels": 96227,
+            "mean_exposure_rescue": 0.0003884692850988358,
+            "mean_proposal_weight": 0.8599563837051392,
+            "raw_near_black_pixels": 3229
+          }
+        ],
+        "sdxl_passes": [
+          {
+            "inference_seconds": 24.588655518999985,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5442.90576171875,
+            "peak_reserved_vram_mb": 5844.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              848
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2026,
+            "model_load_seconds": 0.7022218959999691,
+            "model_load_peak_mib": 9.125,
+            "model_load_reserved_peak_mib": 22.0
+          },
+          {
+            "inference_seconds": 23.516996974999984,
+            "completed_denoising_steps": 23,
+            "peak_vram_mb": 5442.90576171875,
+            "peak_reserved_vram_mb": 5844.0,
+            "scheduler": "EulerDiscreteScheduler",
+            "device": "cuda",
+            "device_name": "Tesla T4",
+            "model_size": [
+              1024,
+              848
+            ],
+            "steps": 25,
+            "strength": 0.95,
+            "seed": 2027,
+            "model_load_seconds": 0.0,
+            "model_load_peak_mib": 0.0,
+            "model_load_reserved_peak_mib": 0.0
+          }
+        ],
+        "peak_reserved_mib": 5844.0,
+        "ring_width": 160,
+        "raw_proposal_near_black_pixels": 14354,
+        "raw_proposal_near_black_pct": 2.871535112988925
+      },
+      "cloud_time_basis": "checkpoint_acquisition_plus_final_replay",
+      "historic_v1_review_zh": "广场铺地部分补出，右上塔楼模糊、天边仍暗。"
+    }
+  ]
+}

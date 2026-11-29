@@ -47,12 +47,19 @@ def _apply_outpainting(result, config, *, progress=None, cancelled=None):
     elif result.valid_mask is None:
         result.valid_mask = cv2.bitwise_or(result.registration.mask_a, result.registration.mask_b)
     kwargs = {"checkpoint_dir": options.get("checkpoint_dir")}
-    if mode == "local_sdxl":
+    if mode in ("local_sdxl", "local_sdxl_v2"):
         from .sdxl_inpainting import sdxl_options
         # Order #12 presets apply to an existing seam, not missing border
         # content. Retain the configured tile model/LCM settings.
         ai = config["inpainting"]
-        kwargs["sdxl_options"] = sdxl_options({**ai, "sdxl": {**ai.get("sdxl", {}), "preset": "baseline"}})
+        profile = {**ai.get("sdxl", {}), "preset": "baseline"}
+        if mode == "local_sdxl_v2":
+            # V1 tile checkpoints cannot be replayed as progressive rings.
+            # Leave the user's reusable V1 cache and seam/LCM config untouched.
+            kwargs.pop("checkpoint_dir")
+            kwargs["ring_width"] = options.get("ring_width", 128)
+            profile.update(use_lcm=False, strength=.95)
+        kwargs["sdxl_options"] = sdxl_options({**ai, "sdxl": profile})
     result.final_image, audit = outpaint_borders(result.final_image, result.valid_mask, mode,
                                                 progress=progress, cancelled=cancelled, **kwargs)
     _mark_pro_audit_as_source(result.metrics)
@@ -73,7 +80,7 @@ class StitchPipeline:
     def _finish_borders(self, result, *, progress, cancelled):
         # The border engine owns a tile-lifetime SDXL instance. A previous
         # seam stage may still have a GPU-resident legacy UNet or VAE.
-        if self.config.get("outpainting", {}).get("mode") == "local_sdxl":
+        if self.config.get("outpainting", {}).get("mode") in ("local_sdxl", "local_sdxl_v2"):
             if self._square_engine is not None:
                 self._square_engine.close()
                 self._square_engine = None

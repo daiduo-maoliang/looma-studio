@@ -30,6 +30,12 @@ PROMPT = (
     "unchanged. Return one opaque 1024x1024 photograph on the exact same pixel grid."
 )
 
+RING_PROMPT = ("Continue the same panoramic photograph into the masked strip. Follow the nearest "
+               "sky gradient, facade lines, horizon and ground perspective. Continuous natural "
+               "light and exposure, realistic material and fine texture.")
+RING_NEGATIVE = ("black border, dark shadow wedge, vignette, frame, blur, dark corners, "
+                 "duplicated buildings, mirrored pattern, invented objects, text, watermark")
+
 
 def _valid(mask):
     if not isinstance(mask, np.ndarray) or mask.dtype != np.uint8 or mask.ndim != 2 or not mask.size:
@@ -450,8 +456,74 @@ def _tiles(photo, valid, prefill, options):
     return out, records
 
 
+def _progressive_outpaint(photo, valid_mask, *, editor, hint, sdxl_options, ring_width, progress, cancelled):
+    """Map each native shell to one bounded aspect-preserving SDXL grid.
+
+    Area/max coverage preserves disconnected and sub-pixel targets when scaling
+    down; projecting the result back through the *native* ring keeps the camera
+    pixels exact. Unlike the old square editor we do not expose an empty black
+    canvas, composite resized RGB over a valid pixel, or cache a synthetic pass.
+    """
+    from .offline_sdxl_outpaint_v2 import run_progressive_ring_outpaint
+    from .sdxl_inpainting import SquareDiffusionInpainter
+
+    h, w = valid_mask.shape
+    scale = SIZE / max(h, w)
+    model_size = tuple(max(8, 8 * round(dim * scale / 8)) for dim in (w, h))
+    interpolation = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+    opts = dict(sdxl_options or {})
+    if opts.get("use_lcm", False):
+        raise ValueError("Progressive rings use the SDXL inpaint model without LCM")
+    opts.update(family="sdxl", local_files_only=True, cpu_offload=True, variant="fp16",
+                vae_tiling=True, vae_slicing=True, negative_prompt=RING_NEGATIVE)
+    opts.setdefault("strength", .95)
+    if not isinstance(opts["strength"], (int, float)) or not .90 <= opts["strength"] <= .98:
+        raise ValueError("Progressive rings require strength in [0.90, 0.98]")
+    local = None if editor is not None else SquareDiffusionInpainter(opts)
+    seed = int(opts.get("seed", 2026))
+    prompt = (hint.strip() + ". " if hint.strip() else "") + RING_PROMPT
+    passes = []
+
+    def infer(canvas, ring, index):
+        _check_cancel(cancelled)
+        if progress:
+            progress(f"全景渐进补边 · 第 {index+1} 环", 75)
+        frame = cv2.resize(canvas, model_size, interpolation=interpolation)
+        # Float area support: even a single true sample in a reduced pixel
+        # remains nonzero; uint8 interpolation could round it away.
+        if scale < 1:
+            coverage = cv2.resize(ring.astype(np.float32), model_size, interpolation=cv2.INTER_AREA)
+        else:
+            coverage = cv2.resize(ring.astype(np.uint8), model_size, interpolation=cv2.INTER_NEAREST_EXACT)
+        edit = np.uint8(coverage > 0) * 255
+        if editor is not None:
+            generated = editor(frame, 255 - edit, prompt)
+        else:
+            generated, diag = local.generate_outpaint_ring(frame, edit, prompt, seed=seed + index,
+                                                          progress=progress, cancelled=cancelled)
+            passes.append(diag)
+        _check_cancel(cancelled)
+        if not isinstance(generated, np.ndarray) or generated.shape != frame.shape or generated.dtype != np.uint8:
+            raise ValueError("Ring editor must return the supplied uint8 BGR model grid")
+        return cv2.resize(generated, (w, h), interpolation=cv2.INTER_LINEAR)
+
+    try:
+        out, audit = run_progressive_ring_outpaint(photo, valid_mask, infer, ring_width=ring_width, seed=seed)
+    finally:
+        if local is not None:
+            local.close()
+    audit.update(sdxl_passes=passes, model_grid=list(model_size), editor="custom" if editor else "offline_sdxl",
+                 model_load_seconds=sum(p.get("model_load_seconds", 0.) for p in passes),
+                 peak_vram_mib=max((max(p["peak_vram_mb"], p.get("model_load_peak_mib", 0.))
+                                    for p in passes), default=None),
+                 peak_reserved_vram_mib=max((max(p["peak_reserved_vram_mb"], p.get("model_load_reserved_peak_mib", 0.))
+                                             for p in passes), default=None))
+    return out, audit
+
+
 def outpaint_borders(pano_bgr, valid_mask, mode="fast_local", *, editor=None, checkpoint_dir=None,
-                     tile_size=1024, overlap=128, hint="", sdxl_options=None, progress=None, cancelled=None):
+                     tile_size=1024, overlap=128, hint="", sdxl_options=None, progress=None, cancelled=None,
+                     ring_width=128):
     """Return a full-frame uint8 photograph plus JSON-compatible source-relative audit.
 
     remaining_black_pixels counts RGB zeroes *only in the supplied void*, not black
@@ -465,24 +537,37 @@ def outpaint_borders(pano_bgr, valid_mask, mode="fast_local", *, editor=None, ch
     count = int(valid.sum())
     if not count:
         raise ValueError("No real photo context in valid_mask")
-    if mode not in ("fast_local", "local_sdxl", "cloud_gpt26"):
+    if mode not in ("fast_local", "local_sdxl", "local_sdxl_v2", "cloud_gpt26"):
         raise ValueError("Unknown outpainting mode")
-    if mode == "local_sdxl" and (sdxl_options or {}).get("preset", "baseline") != "baseline":
+    if mode in ("local_sdxl", "local_sdxl_v2") and (sdxl_options or {}).get("preset", "baseline") != "baseline":
         raise ValueError("Advanced seam presets require a seam repair mask, not an outpaint void")
     if type(tile_size) is not int or not 2 <= tile_size <= 4096 or type(overlap) is not int or not 0 <= overlap < tile_size:
         raise ValueError("Require tile_size in [2,4096] and 0 <= overlap < tile_size")
     _check_cancel(cancelled)
-    if mode == "local_sdxl" and editor is None and not valid.all():
+    if mode in ("local_sdxl", "local_sdxl_v2") and editor is None and not valid.all():
         import sys
         if getattr(sys, "frozen", False):
             from .local_gpu_runtime import run_external
             return run_external("outpaint", {"base": pano_bgr, "mask": valid_mask}, dict(
                 tile_size=tile_size, overlap=overlap, sdxl_options=sdxl_options, hint=hint,
                 checkpoint_dir=str(checkpoint_dir) if checkpoint_dir else None,
+                **({"mode": mode, "ring_width": ring_width} if mode == "local_sdxl_v2" else {}),
             ), progress=progress, cancelled=cancelled)
     rect = largest_inscribed_rectangle(valid_mask)
     records = []
-    if valid.all():
+    if mode == "local_sdxl_v2":
+        if checkpoint_dir is not None:
+            raise ValueError("Progressive ring outpainting does not support the legacy square tile cache")
+        out, ring_audit = _progressive_outpaint(pano_bgr, valid_mask, editor=editor, hint=hint,
+                                                sdxl_options=sdxl_options, ring_width=ring_width,
+                                                progress=progress, cancelled=cancelled)
+        ring_audit.update(mode=mode, crop_xywh=list(rect), valid_pixels=count,
+                          width=valid.shape[1], height=valid.shape[0],
+                          traditional_crop_loss_pct=100*(count-rect[2]*rect[3])/count,
+                          outpainted_area_pct=100*(valid.size-count)/valid.size,
+                          elapsed_seconds=round(perf_counter()-start, 4), tiles=[])
+        return out, ring_audit
+    elif valid.all():
         out = pano_bgr.copy()
     else:
         out = _extension(pano_bgr, valid)
