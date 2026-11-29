@@ -1,0 +1,64 @@
+{
+  "version": "v3.0.0",
+  "scope": "Order 35 结题材料；904 项是冻结软件回执，不是本单重跑。",
+  "publication_files": {
+    "01-结题研究报告/复旦曦源结题研究报告-v3.0.docx": {
+      "bytes": 23020127,
+      "sha256": "5399822215f20c30722089c200f20d9c23d3ca3001d1bd7cc818a19bc35cc3a8"
+    },
+    "01-结题研究报告/复旦曦源结题研究报告-v3.0.md": {
+      "bytes": 21805,
+      "sha256": "4f46b798013ec994e1b0bba4641baf73fddc409a2b1a0e5b015b911722f29934"
+    },
+    "02-结题答辩材料/8分钟答辩逐字讲稿-v3.0.md": {
+      "bytes": 6559,
+      "sha256": "7edf1612965ced295ea6a3f672e8ab905ab712716afd802868957fa9f99b48a6"
+    },
+    "02-结题答辩材料/复旦曦源结题答辩-v3.0.pptx": {
+      "bytes": 26822044,
+      "sha256": "6602ddc9f3d8fe47b535267229e11cc6b92c623afbb8798016af8d23a444fa28"
+    },
+    "02-结题答辩材料/评委与导师高频QA30题-v3.0.md": {
+      "bytes": 10687,
+      "sha256": "4dfdef8ab280d193b7a4326f13e6ad3fe68e591b95d9494b920f40fdda9709b4"
+    }
+  },
+  "blind_evaluation": {
+    "ballots": 1,
+    "questions": 12,
+    "candidate_wins": 5,
+    "control_wins": 1,
+    "ties": 1,
+    "neither": 5,
+    "original_unblinded_matches_archived_markdown": true,
+    "raw_ballot_published": false
+  },
+  "layout": {
+    "report_pages_word_pdf": 17,
+    "report_han_in_document_xml_including_tables_and_captions": 4965,
+    "embedded_report_figures": 16,
+    "ppt_pages_powerpoint_pdf": 17,
+    "ppt_aspect": "16:9",
+    "embedded_figure_placements_in_ppt": 17,
+    "ppt_text_boxes_overflow_gt_2pt": 0,
+    "office_render_review": "Microsoft Word / PowerPoint；检查逐页缩略图、图片完整性和文字边界。",
+    "speech_seconds": 480,
+    "speech_spoken_han_excluding_headings_and_stage_directions": 1541,
+    "qa_questions": 30
+  },
+  "targeted_tests": {
+    "passed": 10,
+    "files": [
+      "tests/test_order6_blind_inject.py",
+      "tests/test_order35_defense.py"
+    ]
+  },
+  "privacy_regex_hits": {
+    "phone": 0,
+    "student_id": 0,
+    "api_key": 0,
+    "kaggle_token": 0
+  },
+  "privacy_scope": "文本、OOXML 正文及分段文本、备注、元数据、链接、图片文本元数据；图版另作视觉检查。",
+  "hash_protocol": "二进制按原始字节；Markdown 按仓库 .gitattributes 归一到 UTF-8 / LF 后计算长度与 SHA-256。"
+}

@@ -48,7 +48,7 @@ def table(id,pos,rows,colfrac):
         body+=f'<a:tr h="{em(h/len(rows))}">{cells}</a:tr>'
     return f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{id}" name="匿名盲评分组表"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>{xfrm(x,y,w,h,"p")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>{grid}</a:tblGrid>{body}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>'
 
-def write_deck(slides,path):
+def write_deck(slides,path,*,title="曦源图像无缝拼接系统 · 结题答辩"):
     with ZipFile(TEMPLATE) as z: parts={n:z.read(n) for n in z.namelist()}
     base=parse(parts["ppt/slides/slide1.xml"]); notes=parse(parts["ppt/notesSlides/notesSlide1.xml"])
     pres=parse(parts["ppt/presentation.xml"]); prels=parse(parts["ppt/_rels/presentation.xml.rels"]); ct=parse(parts["[Content_Types].xml"])
@@ -107,7 +107,7 @@ def write_deck(slides,path):
     core=parse(parts["docProps/core.xml"])
     for item in core:
         field=E.QName(item).localname
-        if field=="title":item.text="曦源图像无缝拼接系统 · 结题答辩"
+        if field=="title":item.text=title
         if field in ("creator","lastModifiedBy"):item.text="曦源项目组"
     parts["docProps/core.xml"]=data(core)
     with ZipFile(path,"w",ZIP_DEFLATED) as z:

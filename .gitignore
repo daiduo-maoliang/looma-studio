@@ -424,3 +424,12 @@ data/order23/*
 !/outputs/order34-cpcc-copyright-20261129/
 /outputs/order34-cpcc-copyright-20261129/*
 !/outputs/order34-cpcc-copyright-20261129/pdf_visual_audit.png
+
+# Publish only the Order 35 report binary and de-identified aggregate, never the ballot.
+!/docs/结题交付大礼包/01-结题研究报告/复旦曦源结题研究报告-v3.0.docx
+!/outputs/blind-eval-summary-20261129/
+/outputs/blind-eval-summary-20261129/*
+!/outputs/blind-eval-summary-20261129/blind_eval_summary.md
+!/outputs/order35-final-defense/
+/outputs/order35-final-defense/*
+!/outputs/order35-final-defense/acceptance.json
