@@ -25,3 +25,5 @@ outputs/order9-auto-router-20261128/round1/detector.frozen.txt -text
 outputs/order9-auto-router-20261128/source_geometry.json -text
 outputs/order9-auto-router-20261128/round1/decisions.lock.json -text
 outputs/order9-auto-router-20261128/round1/detector.frozen.txt -text
+*.mp4 binary
+*.webp binary
