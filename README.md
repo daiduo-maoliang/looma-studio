@@ -9,6 +9,7 @@
 <p>
 <a href="https://patimaheira283-hash.github.io/looma-studio/"><img alt="在线交互展厅" src="https://img.shields.io/badge/Live-Showcase-176966?style=flat-square"></a>
 <a href="https://github.com/patimaheira283-hash/looma-studio/releases/tag/v3.0.0"><img alt="v3.0.0 正式版" src="https://img.shields.io/badge/Release-v3.0.0-293b49?style=flat-square"></a>
+<a href="https://github.com/patimaheira283-hash/looma-studio/actions/workflows/verify.yml"><img alt="CI：公开仓库快速回归" src="https://github.com/patimaheira283-hash/looma-studio/actions/workflows/verify.yml/badge.svg"></a>
 <a href="outputs/order33-looma-rebrand-20261129/pytest.json"><img alt="904 项离屏测试通过，查看回归记录" src="https://img.shields.io/badge/Tests-904_passed-176966?style=flat-square"></a>
 <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-293b49?style=flat-square"></a>
 <a href="outputs/order33-looma-rebrand-20261129/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
@@ -23,6 +24,10 @@
 **v3.0.0 正式版**同时提供 Windows 免安装包与可复现的[源码](https://github.com/patimaheira283-hash/looma-studio)。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
 
 ## 一眼看懂效果
+
+![12 秒循环：站台接缝从 9 px 到 0 px、庭院球面环视、四页工作台实机切换](docs/assets/looma-demo-loop.webp)
+
+[播放或下载 50 秒答辩演示（MP4）](docs/结题交付大礼包/02-结题答辩材料/LoomaStudio-v3.0-答辩演示视频.mp4) · [查看六张视频抽帧](outputs/order36-demo-video-20261129/video_keyframes_audit.png)
 
 **01　先看接缝，而不是缩略全景。** 放大站台中央的金属沿口：在固定剖面上，两幅观测的垂直边缘差中位数从全局单应的 9 px 降到 APAP 的 2 px；再加入局部光流，降到 0 px。[看原题同位置裁窗 →](outputs/order27-local-flow-snap-20261129/detail/)
 

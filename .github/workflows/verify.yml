@@ -1,15 +1,23 @@
-name: Verify frozen source
+name: CI
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  windows:
-    runs-on: windows-latest
+  public-core:
+    name: Public core / ${{ matrix.os }} / Python 3.12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: '1'
@@ -20,38 +28,36 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - name: Install test dependencies
-        run: |
-          python -m pip install -r requirements/windows-test.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m pip install -e . --no-deps
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test
-        run: python -m pytest -q --junitxml=verification/tests.xml
+          cache-dependency-path: pyproject.toml
+
       - name: Build wheel
         run: python -m pip wheel . --no-deps --wheel-dir dist
-      - name: Install and run outside checkout
+      - name: Install wheel and CPU test dependencies
+        shell: pwsh
         run: |
-          python -m venv .venv-check --system-site-packages
-          .venv-check/Scripts/python.exe -m pip install --no-deps --force-reinstall (Get-ChildItem dist/*.whl).FullName
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $taskPython = (Resolve-Path '.venv-check/Scripts/python.exe').Path
-          $scripts = Split-Path $taskPython
-          Push-Location $env:RUNNER_TEMP
-          $expected = & $taskPython -I -c "import looma, xiyuan_mvp, sys; from pathlib import Path; assert all(Path(m.__file__).is_relative_to(sys.prefix) for m in (looma, xiyuan_mvp)); print('Looma Studio', looma.__version__)"
+          $wheel = (Get-ChildItem dist/*.whl).FullName
+          python -m pip install --force-reinstall $wheel "pytest>=8,<10" "requests>=2.32,<3"
+
+      - name: Verify installed package and both launchers outside checkout
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $expected = python -I -c "import looma, xiyuan_mvp, sys; from pathlib import Path; assert all(Path(m.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()) for m in (looma, xiyuan_mvp)); print('Looma Studio', looma.__version__)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($name in @('looma', 'looma-studio')) {
-            $version = & (Join-Path $scripts "$name.exe") --version
+            $version = & $name --version
             if ($LASTEXITCODE -ne 0 -or $version -ne $expected) { throw "Wheel launcher failed: $name" }
           }
-          & $taskPython -I -c "from looma import StitchPipeline, __version__; from xiyuan_mvp.pipeline import StitchPipeline as Legacy; assert Legacy is StitchPipeline; import numpy as np; a=np.random.default_rng(2026).integers(0,256,(160,400,3),dtype=np.uint8); r=StitchPipeline().run(a[:,:280],a[:,120:]); assert r.metrics['inliers'] >= 8; print(__version__, r.final_image.shape)"
-          $taskExit = $LASTEXITCODE
-          Pop-Location
-          exit $taskExit
+          python -I -c "from looma import StitchPipeline; from xiyuan_mvp.pipeline import StitchPipeline as Legacy; assert Legacy is StitchPipeline; import numpy as np; a=np.random.default_rng(2026).integers(0,256,(160,400,3),dtype=np.uint8); r=StitchPipeline().run(a[:,:280],a[:,120:]); assert r.metrics['inliers'] >= 8"
+
+      # Explicit public CPU gate; historical release suites also use private caches.
+      - name: Public regression and media checks
+        run: python -m pytest -q tests/test_order33_looma_brand.py tests/test_order36_demo_ci.py --junitxml=verification/tests.xml
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verification
+          name: verification-${{ matrix.os }}
           path: |
             verification/tests.xml
             dist/*.whl

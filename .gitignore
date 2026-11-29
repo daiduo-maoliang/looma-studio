@@ -433,3 +433,8 @@ data/order23/*
 !/outputs/order35-final-defense/
 /outputs/order35-final-defense/*
 !/outputs/order35-final-defense/acceptance.json
+
+# Order 36: only the contact sheet decoded from the delivered MP4.
+!/outputs/order36-demo-video-20261129/
+/outputs/order36-demo-video-20261129/*
+!/outputs/order36-demo-video-20261129/video_keyframes_audit.png
