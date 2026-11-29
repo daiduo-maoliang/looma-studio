@@ -405,3 +405,7 @@ data/order23/*
 !/outputs/v30-final-release-20261129/privacy.json
 !/outputs/v30-final-release-20261129/pytest.log
 !/outputs/v30-final-release-20261129/SHA256SUMS.txt
+# Order 34: publish the PDF contact sheet, not individual review renders or scratch HTML.
+!/outputs/order34-cpcc-copyright-20261129/
+/outputs/order34-cpcc-copyright-20261129/*
+!/outputs/order34-cpcc-copyright-20261129/pdf_visual_audit.png

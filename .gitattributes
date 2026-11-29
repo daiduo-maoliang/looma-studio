@@ -4,6 +4,7 @@
 *.jpg binary
 *.jpeg binary
 *.docx binary
+*.pdf binary
 *.pptx binary
 *.xlsx binary
 *.xiyuan binary
