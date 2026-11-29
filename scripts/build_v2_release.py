@@ -48,12 +48,9 @@ LEGACY_NAME = "XiyuanStudio"  # read-only audit of historical ZIPs
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / "order33-looma-rebrand-20261129"
-# Companion reports are produced by the respective gates, not asserted by
-# the freezer; keep these paths relative to the public receipt directory.
+EVIDENCE = ROOT / "outputs" / "order37-desktop-ux-20261129"
 EVIDENCE_INDEX = {
-    "pytest": "pytest.json", "wheel": "wheel-check.json", "gallery": "gallery-check.json",
-    "web_studio": "web_studio_v3_report.json", "repository_privacy": "privacy.json",
+    "desktop_preview": "desktop_ux_v31_preview.png",
     "checksum": "SHA256SUMS.txt",
 }
 BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
@@ -62,7 +59,8 @@ BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
 # Entries here are required in the freezer manifest AND compared as bytecode
 # against the worktree. Include dynamically probed Web Studio engine modules.
 ENGINE_MODULES = (
-    "cli", "gui", "studio_actions", "studio_widgets", "history_stack", "batch_queue",
+    "cli", "gui", "desktop_workspace", "desktop_theme", "desktop_services", "studio_actions", "studio_widgets",
+    "history_stack", "batch_queue",
     "studio_self_check", "local_gpu_runtime", "video_studio", "video_panorama", "_video_keyframes",
     "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion", "spherical_pano",
     "spherical_blend", "spherical_features", "spherical_pose", "spherical_render", "pano_viewer_export",
@@ -527,7 +525,7 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
             "SystemRoot": str(system), "WINDIR": str(system), "PATH": f"{system / 'System32'};{system}",
             "USERPROFILE": str(profile), "HOME": str(profile), "LOCALAPPDATA": str(profile / "Local"),
             "APPDATA": str(profile / "Roaming"), "TMP": str(profile / "Temp"), "TEMP": str(profile / "Temp"),
-            "COMSPEC": str(system / "System32/cmd.exe"), "QT_QPA_PLATFORM": "offscreen",
+            "COMSPEC": str(system / "System32/cmd.exe"), "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "1",
             "PYTHONNOUSERSITE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
         }
         def run(*flags):
@@ -542,7 +540,8 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
         version = run("--version")
         if version["stdout"] != f"Looma Studio {VERSION}":
             raise RuntimeError("Wrong or missing version output")
-        check = run("--self-check")
+        desktop_preview = child_cwd / "desktop_ux_v31_preview.png"
+        check = run("--self-check", "--desktop-preview", desktop_preview.name)
         result = json.loads((child_cwd / "studio-self-check.json").read_text(encoding="utf-8"))
         if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
                 or result["qt_platform"] != "offscreen" or not result["network_guard"]
@@ -551,6 +550,12 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
         if (result["workspaces"] != ["pair", "multi", "batch", "video"] or result["quad_views"] != 4
                 or not result["smart_auto_pro_pair_control"] or not result["smart_auto_pro_toggle_verified"]):
             raise RuntimeError("Not all detached desktop workspaces and Smart Auto-Pro passed")
+        from PIL import Image
+        with Image.open(desktop_preview) as board:
+            if (board.format != "PNG" or board.size != (1280, 1600)
+                    or not result["welcome_demo"]["one_click"] or not result["welcome_demo"]["auto_pro"]):
+                raise RuntimeError("Incomplete detached welcome/demo acceptance")
+            board.verify()
         cli = run("--cli", "--help")
         flags = ("--auto-lens-undistort", "--extreme-matching", "--video", "--spherical-360",
                  "--mosaic-2d", "--export-viewer-html", "--export-tiny-planet", "--auto-pro", "local_sdxl_v2")
@@ -575,6 +580,9 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
             raise RuntimeError("Standalone audit card/certificate incomplete")
         audit.update(scores=scores, card_sha256=sha256(card), certificate_sha256=sha256(certificate))
         evidence.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(desktop_preview, evidence / desktop_preview.name)
+        check["desktop_preview"] = {"name": desktop_preview.name, "sha256": sha256(desktop_preview),
+                                    "frame_size": [1280, 800], "frames": ["welcome", "stitched_result"]}
         shutil.copyfile(png, evidence / png.name)
         check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
         return dict(extracted_in_new_temp_dir=True, outside_source_tree=not mapped_scratch,

@@ -59,6 +59,10 @@
 |---|---|---|
 | [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/looma-studio/releases/download/v3.0.0/LoomaStudio-v3.0.0-win64.zip)，[核对 SHA-256](outputs/order33-looma-rebrand-20261129/SHA256SUMS.txt)，完整解压后双击 `LoomaStudio/LoomaStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `LoomaStudio/` 打开终端，运行 `.\LoomaStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
 
+**新版桌面第一次打开，不用准备照片。** 点击欢迎页的「一键试玩内置示例」，等庭院全景出现后，拖动分界线，再点「保存拼接成品」。换自己的素材时，直接拖入两张有重叠的照片；3–8 张照片会进入多图全景，单个 MP4 会进入视频工作区。想用画笔或 360° 环视，点右上角「网页工作台」即可，无需输入命令；使用期间保持桌面窗口打开。
+
+[查看欢迎页与成片实机截图](outputs/order37-desktop-ux-20261129/desktop_ux_v31_preview.png) · [核对本次桌面重构包的 SHA-256](outputs/order37-desktop-ux-20261129/SHA256SUMS.txt)（与上方历史发布包分开验收）。
+
 **第一次运行 v3 源码**：在本仓库根目录打开 PowerShell（Python 3.12；首次安装依赖需联网）。激活环境后，以下 `python` 都指向同一解释器。
 
 ```powershell

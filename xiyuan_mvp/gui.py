@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import zipfile
 
 import cv2
@@ -17,6 +18,9 @@ from .config import load_config, validate_config
 from .image_io import read_image, write_image
 from .multi_input import sequence_preview, validate_sources
 from .pipeline import StitchPipeline
+from . import desktop_workspace as ui
+from .desktop_services import WebStudioLauncher, make_demo_pair
+from .desktop_theme import STYLE
 from .studio_actions import StudioActions, new_history
 from .studio_widgets import BatchPage, QuadCompare, describe_auto_pro
 from .run_io import load_run, save_failure, save_run
@@ -25,14 +29,14 @@ from .seam_mask import generate_seam_mask, repair_mask_from_line
 _SPHERE_FILTER = "Photo Sphere GPano JPEG — 仅限已投影的完整 2:1 等距柱状全景 (*.jpg *.jpeg)"
 
 try:
-    from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
-    from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPen, QPixmap, QKeySequence, QFont, QFontDatabase
+    from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF, QSize, QStandardPaths
+    from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPen, QPixmap, QKeySequence, QFont, QFontDatabase, QIcon
     from PySide6.QtWidgets import (
         QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
         QGraphicsScene, QGraphicsView, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
         QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
         QScrollArea, QSpinBox, QSplitter, QTabWidget, QToolBar, QVBoxLayout, QWidget,
-        QListWidget, QListWidgetItem, QFrame, QStackedWidget,
+        QListWidget, QListWidgetItem, QFrame, QStackedWidget, QMenu,
     )
 except ImportError as exc:
     raise SystemExit('缺少 PySide6，请先安装 .[gui] 可选依赖。') from exc
@@ -63,7 +67,7 @@ class ImageView(QGraphicsView):
     def __init__(self, editable=False):
         super().__init__()
         self.setScene(QGraphicsScene(self))
-        self.setBackgroundBrush(QColor("#111a24"))
+        self.setBackgroundBrush(QColor("#121c1e"))
         self.setFrameShape(QGraphicsView.NoFrame)
         self.setAlignment(Qt.AlignCenter)
         self.setViewportMargins(10, 10, 10, 10)
@@ -266,14 +270,14 @@ class ComparisonView(ImageView):
         painter.drawPixmap(0, 0, self._left)
         painter.restore()
         painter.save()
-        pen = QPen(QColor("#60f3d9"), 2)
+        pen = QPen(QColor("#cae8d2"), 2)
         pen.setCosmetic(True)
         painter.setPen(pen)
         painter.drawLine(QPointF(x, 0), QPointF(x, h))
         r = 12 / self.transform().m11()
         y = np.clip(self.mapToScene(self.viewport().rect().center()).y(), 0., h)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.setBrush(QColor("#18394a"))
+        painter.setBrush(QColor("#26473e"))
         painter.drawEllipse(QPointF(x, y), r, r)
         for side in (-1, 1):
             a, b = x + side*r*.6, x + side*r*.25
@@ -359,15 +363,18 @@ class MainWindow(StudioActions, QMainWindow):
     def __init__(self, output_root=None):
         app = QApplication.instance()
         if app is not None and not app.property("looma_fonts_configured"):
-            font_path = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/msyh.ttc"
-            if font_path.is_file():
-                QFontDatabase.addApplicationFont(str(font_path))
+            fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+            for name in ("msyh.ttc", "msyhbd.ttc", "georgia.ttf", "consola.ttf", "consolab.ttf"):
+                if (fonts / name).is_file():
+                    QFontDatabase.addApplicationFont(str(fonts / name))
             app.setFont(QFont("Microsoft YaHei", 9))
             app.setProperty("looma_fonts_configured", True)
         super().__init__()
         self.setWindowTitle(f"Looma Studio v{__version__} — 织幕全景工作室")
         self.setAcceptDrops(True)
-        self.resize(1380, 900)
+        available = self.screen().availableGeometry().size()
+        self.resize(QSize(1280, 800).boundedTo(available - QSize(18, 52)))
+        self.setWindowIcon(ui.icon("brand"))
         self.config = load_config()
         # Flagship presets apply to *new desktop sessions*, never to historical CLI runs/configs.
         self.config['clear_fusion'].update(enabled=True, mode='optimal_multiband')
@@ -385,7 +392,14 @@ class MainWindow(StudioActions, QMainWindow):
         self.result = None
         self.worker = None
         self.video_dialog = None
+        if output_root is None and getattr(sys, "frozen", False):
+            output_root = Path(QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation)) / "Looma Studio" / "runs"
         self.output_root = Path(output_root or "outputs/gui")
+        self._task_error = False
+        self._demo_dir = None
+        self.web_launcher = WebStudioLauncher(self)
+        self.web_launcher.opened.connect(lambda url: self.footer_note.setText("网页工作台已在浏览器打开 · 保持桌面程序运行"))
+        self.web_launcher.failed.connect(self._web_error)
         self.last_output = None
         self._closing = False
         self.history = new_history()
@@ -406,11 +420,8 @@ class MainWindow(StudioActions, QMainWindow):
                           "<p>Geometry-First + Surgical AI</p>")
 
     def _build_ui(self):
-        toolbar = QToolBar("文件")
-        toolbar.setMovable(False)
-        toolbar.setObjectName("mainToolbar")
-        toolbar.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        self.addToolBar(toolbar)
+        file_menu = QMenu("更多文件操作", self)
+        file_menu.setObjectName("mainToolbar")
         self.file_actions = []
         for label, handler in (
             ("导入图片 A", lambda: self._choose_image("a")),
@@ -422,63 +433,32 @@ class MainWindow(StudioActions, QMainWindow):
         ):
             action = QAction(label, self)
             action.triggered.connect(handler)
-            toolbar.addAction(action)
+            file_menu.addAction(action)
             self.file_actions.append(action)
-        toolbar.addSeparator()
-        about = toolbar.addAction("关于织幕")
+        file_menu.addSeparator()
+        about = file_menu.addAction("关于织幕")
         about.triggered.connect(self._about)
         root = QWidget()
         root.setObjectName("appRoot")
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(16, 10, 16, 10)
+        layout.setContentsMargins(16, 10, 16, 6)
         layout.setSpacing(10)
-
-        header = QFrame()
-        header.setObjectName("heroHeader")
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(20, 11, 20, 11)
-        header_layout.setSpacing(14)
-        header_copy = QVBoxLayout()
-        header_copy.setSpacing(2)
-        eyebrow = QLabel("LOOMA   /   STUDIO")
-        eyebrow.setObjectName("eyebrow")
-        title = QLabel("Looma Studio · 织幕")
-        title.setObjectName("heroTitle")
-        subtitle = QLabel("影像编排  /  接缝精修  /  原尺寸交付")
-        subtitle.setObjectName("heroSubtitle")
-        header_copy.addWidget(eyebrow)
-        header_copy.addWidget(title)
-        header_copy.addWidget(subtitle)
-        header_layout.addLayout(header_copy, 1)
-        mode_layout = QVBoxLayout()
-        mode_label = QLabel("WORKSPACE   /   工作模式")
-        mode_label.setObjectName("eyebrow")
-        self.work_mode = QComboBox()
+        # The historical combo remains the authoritative mode selector, including
+        # its stable data/index order. The segmented buttons drive its signals.
+        self.work_mode = QComboBox(root)
         self.work_mode.setObjectName("workspaceSelector")
         self.work_mode.setAccessibleName("工作模式")
-        for label, key in (("单对精修", "pair"), ("多图宽幅全景 (3–8张)", "multi"),
-                           ("文件夹批量队列", "batch"), ("视频扫拍全景", "video")):
-            self.work_mode.addItem(label, key)
-        mode_layout.addWidget(mode_label)
-        mode_layout.addWidget(self.work_mode)
-        header_layout.addLayout(mode_layout)
-        version_badge = QLabel(f"v{__version__}")
-        version_badge.setObjectName("versionBadge")
-        version_badge.setAlignment(Qt.AlignCenter)
-        version_badge.setToolTip("当前软件版本")
-        header_layout.addWidget(version_badge, 0, Qt.AlignTop)
-        layout.addWidget(header)
-
-        self.workflow_hint = QLabel("① 导入图片  ② 自动配准  ③ 编辑接缝  ④ 运行修复  ⑤ 导出结果")
-        self.workflow_hint.setObjectName("workflowHint")
-        trail = QHBoxLayout()
-        trail.addWidget(self.workflow_hint)
-
-        self.path_label = QLabel("请导入图片 A / B，或一次导入 3–8 张具有连续重叠区域的全景照片")
-        self.path_label.setObjectName("pathSummary")
+        for title, key in (("双图拼接", "pair"), ("多图全景", "multi"), ("批量处理", "batch"), ("视频变全景", "video")):
+            self.work_mode.addItem(title, key)
+        self.work_mode.hide()
+        ui.header(self, layout, file_menu)
+        split = QSplitter()
+        split.setChildrenCollapsible(False)
+        panel, controls = ui.sidebar(self)
+        self.path_label = ui.label("未选择照片", "pathSummary")
         self.path_label.setWordWrap(True)
-        trail.addWidget(self.path_label, 1)
-        trail.addStretch()
+        controls.addWidget(self.path_label)
+        trail = QHBoxLayout()
         self.undo_button, self.redo_button = QPushButton("撤销  Ctrl+Z"), QPushButton("重做  Ctrl+Y")
         for button, key, redo in ((self.undo_button, "Ctrl+Z", False), (self.redo_button, "Ctrl+Y", True)):
             action = QAction(button.text(), self)
@@ -487,22 +467,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.addAction(action)
             button.clicked.connect(lambda checked=False, forward=redo: self._travel(forward))
             trail.addWidget(button)
-        layout.addLayout(trail)
-        split = QSplitter()
-        panel = QWidget()
-        panel.setMinimumWidth(290)
-        panel.setMaximumWidth(360)
-        controls = QVBoxLayout(panel)
-        panel_heading = QLabel("场景检查器")
-        panel_heading.setObjectName("panelHeading")
-        controls.addWidget(panel_heading)
-        self.auto_pro = QPushButton("一键 Pro 智能模式\n（自动诊断并启用所需引擎）")
-        self.auto_pro.setObjectName("smartAutoPro")
-        self.auto_pro.setCheckable(True)
-        self.auto_pro.setAccessibleName("一键 Pro 智能模式（自动诊断并启用所需引擎）")
-        self.auto_pro.setToolTip("拖入两张重叠照片，点击即运行。仅本地诊断；再次点击可返回手动模式。")
-        self.auto_pro.clicked.connect(self._toggle_auto_pro)
-        controls.addWidget(self.auto_pro)
+        controls.addLayout(trail)
         self.sequence_group = QGroupBox("多图序列 · 自动配对，无需排序")
         sequence_layout=QVBoxLayout(self.sequence_group)
         self.sequence_list=QListWidget()
@@ -514,12 +479,12 @@ class MainWindow(StudioActions, QMainWindow):
             self.multi_projection.addItem(label, value)
         self.multi_projection.setAccessibleName("多图全景投影")
         self.multi_projection.currentIndexChanged.connect(self._warp_changed)
-        sequence_layout.addWidget(self.multi_projection)
+        controls.addWidget(self.multi_projection)
         self.straighten = QCheckBox("宽幅全景波浪拉直")
         self.straighten.toggled.connect(self._warp_changed)
-        sequence_layout.addWidget(self.straighten)
+        controls.addWidget(self.straighten)
         self.sequence_group.hide()
-        controls.addWidget(self.sequence_group)
+        panel.layout().insertWidget(2, self.sequence_group)
         fusion_heading = QLabel("01  ·  输入与融合")
         fusion_heading.setObjectName("sectionHeading")
         controls.addWidget(fusion_heading)
@@ -600,17 +565,8 @@ class MainWindow(StudioActions, QMainWindow):
         action_row.addWidget(self.run_button)
         action_row.addWidget(self.ai_button)
         controls.addLayout(action_row)
-        self.cancel_button = QPushButton("取消当前任务")
-        self.cancel_button.setObjectName("cancelAction")
-        self.cancel_button.setToolTip("停止当前计算，已完成的输入不会被删除")
         self.run_button.clicked.connect(lambda: self._start(False))
         self.ai_button.clicked.connect(lambda: self._start(True))
-        self.cancel_button.clicked.connect(self._cancel)
-        controls.addWidget(self.cancel_button)
-        self.quick_export_button=QPushButton('导出当前结果')
-        self.quick_export_button.setObjectName("secondaryAction")
-        self.quick_export_button.clicked.connect(self._save_result)
-        controls.addWidget(self.quick_export_button)
         settings_heading = QLabel("02  ·  修复方式与参数")
         settings_heading.setObjectName("sectionHeading")
         controls.addWidget(settings_heading)
@@ -788,11 +744,13 @@ class MainWindow(StudioActions, QMainWindow):
         hint.setObjectName("helpCard")
         hint.setWordWrap(True)
         controls.addWidget(hint)
-        controls.addStretch()
-        scroll = QScrollArea()
+        self.side_scroll = scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.NoFrame)
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setWidget(panel)
-        scroll.setMinimumWidth(320)
+        scroll.setMinimumWidth(305)
+        scroll.setMaximumWidth(365)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("resultTabs")
         self.tabs.setDocumentMode(True)
@@ -818,10 +776,6 @@ class MainWindow(StudioActions, QMainWindow):
             self.tabs.addTab(view, label)
             self.tabs.setTabToolTip(self.tabs.count() - 1, tab_help[label])
         split.addWidget(scroll)
-        canvas = QWidget()
-        canvas_layout = QVBoxLayout(canvas)
-        canvas_layout.setContentsMargins(4, 0, 0, 0)
-        compare_bar = QHBoxLayout()
         self.defect_view = ImageView()
         self.seam_preview = QCheckBox("切缝线预览")
         self.seam_preview.setToolTip("高亮实际避障路径，不改变导出像素。")
@@ -834,30 +788,32 @@ class MainWindow(StudioActions, QMainWindow):
         self.defect_preview.setToolTip("配准时扫描；切换只影响预览，不会更改底图或最终结果。")
         self.defect_preview.toggled.connect(self._show_defect_overlay)
 
-        self.comparison_toggle = QCheckBox("滑块对比模式")
-        self.comparison_toggle.setObjectName("featureCheck")
         self.comparison_baseline = QComboBox()
         self.comparison_baseline.addItem("左 · 传统羽化", "feather")
         self.comparison_baseline.addItem("左 · 传统泊松", "poisson")
-        compare_bar.addWidget(self.comparison_toggle)
-        compare_bar.addWidget(self.comparison_baseline)
-        compare_bar.addWidget(self.quad_toggle)
-        compare_bar.addStretch()
-        compare_bar.addWidget(self.defect_preview)
-        compare_bar.addWidget(self.seam_preview)
-        compare_bar.addStretch()
-        canvas_layout.addLayout(compare_bar)
+        self.comparison_baseline.addItem("左 · 原图（仅对齐、未融合）", "source")
+        self.comparison_baseline.setCurrentIndex(2)
+        for control in (self.comparison_baseline, self.quad_toggle, self.defect_preview, self.seam_preview):
+            controls.addWidget(control)
         self.canvas_stack = QStackedWidget()
         self.canvas_stack.addWidget(self.tabs)
         self.canvas_stack.addWidget(self.quad_view)
-        canvas_layout.addWidget(self.canvas_stack)
+        self.tabs.tabBar().hide()
+        self.viewer_page = ui.viewer(self)
+        self.welcome_page = ui.welcome(self)
+        self.stage = QStackedWidget()
+        self.stage.addWidget(self.welcome_page)
+        self.stage.addWidget(self.viewer_page)
         self.quad_toggle.toggled.connect(self._quad_changed)
         self.comparison_toggle.toggled.connect(self._refresh_comparison)
         self.comparison_baseline.currentIndexChanged.connect(self._refresh_comparison)
         self.tabs.currentChanged.connect(self._comparison_tab_changed)
-        split.addWidget(canvas)
+        self.tabs.currentChanged.connect(self._sync_viewer)
+        self.comparison_toggle.toggled.connect(self._sync_viewer)
+        self.quad_toggle.toggled.connect(self._sync_viewer)
+        split.addWidget(self.stage)
         split.setStretchFactor(1, 1)
-        split.setSizes([320, 1020])
+        split.setSizes([305, 929])
         self.editor_workspace = split
         self.workspace = QStackedWidget()
         self.workspace.addWidget(split)
@@ -871,129 +827,36 @@ class MainWindow(StudioActions, QMainWindow):
         batch.report.clicked.connect(self._open_batch_report)
         self.work_mode.currentIndexChanged.connect(self._change_mode)
         layout.addWidget(self.workspace, 1)
-        status_panel = QFrame()
-        status_panel.setObjectName("statusPanel")
-        status_layout = QVBoxLayout(status_panel)
-        status_layout.setContentsMargins(12, 8, 12, 8)
-        status_layout.setSpacing(6)
-        self.status_label = QLabel("就绪 · 原始分辨率导出")
-        self.status_label.setObjectName("statusLabel")
+        self.status_label = ui.label("就绪", "statusLabel")
         self.status_label.setWordWrap(True)
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setObjectName("taskProgress")
-        self.progress_bar.setRange(0, 100)
-        self.progress_bar.setTextVisible(False)
-        status_layout.addWidget(self.status_label)
-        status_layout.addWidget(self.progress_bar)
-        layout.addWidget(status_panel)
+        controls.addWidget(self.status_label)
         self.log = QPlainTextEdit()
         self.log.setObjectName("runLog")
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(60)
         self.log.setMaximumBlockCount(500)
         self.log.setPlaceholderText("运行记录与错误信息")
-        layout.addWidget(self.log)
+        controls.addWidget(self.log)
+        bottom = QHBoxLayout()
+        bottom.setContentsMargins(3, 0, 3, 0)
+        self.footer_note = ui.label("●   本机工作区     /     照片默认留在这台电脑", "materialLabel")
+        bottom.addWidget(self.footer_note)
+        bottom.addStretch()
+        bottom.addWidget(ui.label("LOOMA     /     DESKTOP      ·", "smallCaps"))
+        bottom.addWidget(ui.label(f"v{__version__}", "versionBadge"))
+        layout.addLayout(bottom)
         self.setCentralWidget(root)
+        # Editors/scroll-area viewports otherwise consume a file drop as text.
+        for child in root.findChildren(QWidget):
+            if child.acceptDrops():
+                child.setAcceptDrops(False)
         self.setStyleSheet(self._style_sheet())
+        self.demo_button.setFocus(Qt.OtherFocusReason)
         self._set_busy(False)
 
     @staticmethod
     def _style_sheet():
-        return """
-        QWidget#appRoot { background: #f4f7fa; color: #1d2a35; }
-        QMainWindow { background: #f4f7fa; }
-        QToolBar#mainToolbar {
-            background: #ffffff; border: 0; border-bottom: 1px solid #dce5eb;
-            padding: 5px 10px; spacing: 3px;
-        }
-        QToolBar#mainToolbar QToolButton {
-            color: #425466; background: transparent; border: 0; border-radius: 6px;
-            padding: 7px 9px;
-        }
-        QToolBar#mainToolbar QToolButton:hover { background: #e9f3f5; color: #0f6875; }
-        QFrame#heroHeader {
-            background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #133040, stop:0.57 #125064, stop:1 #156a70);
-            border-radius: 12px;
-        }
-        QLabel#eyebrow { color: #bce7e5; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
-        QLabel#heroTitle { color: white; font-size: 26px; font-weight: 700; }
-        QLabel#heroSubtitle { color: #d6eef0; font-size: 12px; }
-        QLabel#versionBadge {
-            background: rgba(255,255,255,0.16); color: white; border: 1px solid rgba(255,255,255,0.28);
-            border-radius: 10px; padding: 5px 10px; font-weight: 700;
-        }
-        QLabel#workflowHint {
-            background: #e8f5f4; color: #146873; border: 1px solid #cce8e6;
-            border-radius: 7px; padding: 8px 12px; font-weight: 600;
-        }
-        QLabel#pathSummary {
-            background: #ffffff; color: #536575; border: 1px solid #dce5eb;
-            border-radius: 7px; padding: 8px 12px;
-        }
-        QLabel#panelHeading { color: #123f50; font-size: 18px; font-weight: 700; padding: 2px 2px 6px; }
-        QLabel#sectionHeading { color: #728391; font-size: 10px; font-weight: 800; padding: 8px 2px 1px; }
-        QScrollArea { border: 0; background: transparent; }
-        QGroupBox {
-            background: #ffffff; border: 1px solid #dce5eb; border-radius: 9px;
-            margin-top: 10px; padding: 14px 10px 10px; font-weight: 700; color: #304553;
-        }
-        QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; color: #2e5c68; background: #f4f7fa; }
-        QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit {
-            background: #fbfdfe; color: #243746; border: 1px solid #cbd8df; border-radius: 5px; padding: 5px 7px;
-        }
-        QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {
-            border: 1px solid #3b9aa3; background: #ffffff;
-        }
-        QComboBox::drop-down { border: 0; width: 22px; }
-        QCheckBox { spacing: 7px; padding: 3px 1px; color: #324b59; }
-        QCheckBox#featureCheck { background: #edf8f6; border: 1px solid #c9e8e2; border-radius: 6px; padding: 7px; font-weight: 600; }
-        QCheckBox::indicator { width: 15px; height: 15px; }
-        QPushButton {
-            background: #ffffff; color: #31505e; border: 1px solid #c8d6de; border-radius: 6px;
-            padding: 7px 10px; min-height: 18px; font-weight: 600;
-        }
-        QPushButton:hover { background: #edf7f7; border-color: #56aab0; color: #155e68; }
-        QPushButton:pressed { background: #dff0ef; }
-        QPushButton:disabled { background: #eef1f3; color: #9aa8b1; border-color: #e0e6ea; }
-        QPushButton#primaryAction { background: #0f7581; color: white; border-color: #0f7581; }
-        QPushButton#primaryAction:hover { background: #0a6470; }
-        QPushButton#smartAutoPro { background: #185c70; color: white; border-color: #185c70; padding: 7px; font-weight: bold; }
-        QPushButton#smartAutoPro:checked { background: #16664f; }
-        QPushButton#accentAction { background: #d8744a; color: white; border-color: #d8744a; }
-        QPushButton#accentAction:hover { background: #bd5f38; }
-        QPushButton#cancelAction { color: #a85443; }
-        QPushButton#secondaryAction { background: #f3f8f9; color: #2c6770; border-color: #bdd9dc; }
-        QPushButton:checked { background: #d8eff0; border: 1px solid #26929b; color: #0b6973; }
-        QListWidget { background: #fbfdfe; border: 1px solid #cbd8df; border-radius: 5px; padding: 3px; }
-        QListWidget::item { padding: 5px; border-radius: 4px; }
-        QListWidget::item:selected { background: #dceff0; color: #155d66; }
-        QTabWidget#resultTabs::pane { background: #111a24; border: 1px solid #263743; border-radius: 9px; }
-        QTabWidget#resultTabs QTabBar::tab {
-            background: #e9eef2; color: #5e707d; border: 0; border-top-left-radius: 6px; border-top-right-radius: 6px;
-            padding: 8px 11px; margin-right: 2px;
-        }
-        QTabWidget#resultTabs QTabBar::tab:selected { background: #111a24; color: #e8f6f6; font-weight: 700; }
-        QTabWidget#resultTabs QTabBar::tab:hover:!selected { background: #d9e8eb; color: #275d67; }
-        QFrame#statusPanel { background: #ffffff; border: 1px solid #dce5eb; border-radius: 8px; }
-        QLabel#statusLabel { color: #3b5260; font-weight: 600; }
-        QProgressBar#taskProgress { background: #edf1f3; border: 0; border-radius: 4px; height: 7px; }
-        QProgressBar#taskProgress::chunk { background: #1b8b91; border-radius: 4px; }
-        QPlainTextEdit#runLog { background: #1c2832; color: #c1d0d6; border: 0; border-radius: 7px; padding: 7px; font-family: Consolas; font-size: 11px; }
-        QLabel#helpCard { background: #edf2f5; color: #657681; border: 1px solid #d9e3e8; border-radius: 7px; padding: 9px; line-height: 1.45; }
-        QFrame#proofCard {background: #11232f; border: 1px solid #294352; border-radius: 7px;}
-        QLabel#proofLabel {color:#e5f1f4; font-size: 13px; font-weight:700;}
-        QLabel#proofBadge {color:#8bd6c9; font-size:11px;}
-        QLabel#proofEmpty {background:#162530; color:#abc0c8; padding:14px;}
-        QComboBox#workspaceSelector {min-width:175px; background:#eef9f8; color:#0b4248; font-weight:700;}
-        QFrame#batchCard {background:white; border:1px solid #cbdde2; border-radius:9px;}
-        QTableWidget {background:white; alternate-background-color:#eef6f7; border:1px solid #cbdde2;
-                      selection-background-color:#d3e9e7; selection-color:#123742; color:#243f4c;}
-        QTableWidget::item {padding:6px;}
-        QHeaderView::section {background:#213f4b; color:#ecf6f6; padding:8px; border:0; text-align:left;}
-        QSplitter::handle { background: #dce5eb; width: 6px; }
-        QScrollBar:vertical { background: #edf1f3; width: 10px; margin: 2px; border-radius: 5px; }
-        QScrollBar::handle:vertical { background: #b7c8d0; border-radius: 5px; min-height: 30px; }
-        """
+        return STYLE
 
     def _load_controls(self):
         ai = self.config["inpainting"]
@@ -1184,6 +1047,18 @@ class MainWindow(StudioActions, QMainWindow):
         if not enabled:
             target.set_comparison(None)
             return
+        if self.comparison_baseline.currentData() == "source":
+            # Honest before/after: registered original pixels without blending;
+            # use B outside A's footprint so the full canvas is navigable.
+            reg = self.result.registration
+            if reg.canvas_a.shape != target._image.shape:
+                self.comparison_baseline.setCurrentIndex(0)
+                return
+            left = cv2.copyTo(reg.canvas_a, reg.mask_a, reg.canvas_b.copy())
+            target.set_comparison(left)
+            self.tabs.setCurrentWidget(target)
+            target.setFocus()
+            return
         left = self.result.traditional_image if self.comparison_baseline.currentData() == "feather" else self.result.poisson_image
         if left is None:  # Some early archives have only a feather baseline.
             self.comparison_baseline.setCurrentIndex(0)
@@ -1306,6 +1181,7 @@ class MainWindow(StudioActions, QMainWindow):
         except Exception as exc:
             self._on_error(str(exc))
             return
+        self._task_error = False
         self._pick_mode("multi")
         self.image_a_path, self.image_b_path = paths[0], paths[-1]
         self.source_a_view.set_image(first)
@@ -1318,6 +1194,7 @@ class MainWindow(StudioActions, QMainWindow):
             self.status_label.setText(self.status_label.text() + " 大图预览将在后台读取后显示。")
         self.tabs.setCurrentWidget(self.source_a_view)
         self._commit(reset=True)
+        return True
 
     def _sequence_reordered(self,*args):
         self.result=None
@@ -1330,43 +1207,179 @@ class MainWindow(StudioActions, QMainWindow):
         self._set_busy(False)
         self.status_label.setText("图片顺序已变更，请重新配准。")
 
-    def _dropped_pair(self, mime):
-        if self._is_busy() or self.work_mode.currentData() != "pair" or not mime.hasUrls():
+    def _set_advanced(self, expanded):
+        # The expert form needs space for labels and editors side-by-side.
+        # Keep it out of the beginner layout rather than clipping its right edge.
+        if expanded:
+            self._compact_sizes = self.editor_workspace.sizes()
+            self.side_scroll.setMaximumWidth(520)
+            self.side_scroll.setMinimumWidth(425)
+        else:
+            self.side_scroll.setMinimumWidth(305)
+            self.side_scroll.setMaximumWidth(365)
+            self.editor_workspace.setSizes(self._compact_sizes)
+        self.advanced_panel.setVisible(expanded)
+        self.advanced_toggle.setText("收起高级算法与人工修缝参数" if expanded else "展开高级算法与人工修缝参数")
+        self.advanced_toggle.setIcon(ui.icon("down" if expanded else "next"))
+        self.tabs.tabBar().setVisible(expanded)
+        if not expanded:
+            self.side_scroll.verticalScrollBar().setValue(0)
+
+    def _web_error(self, message):
+        self.footer_note.setText(message)
+        self.footer_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.log.appendPlainText(message)
+
+    def _try_demo(self):
+        if self._is_busy():
+            return
+        try:
+            if self._demo_dir is None:
+                self._demo_dir = TemporaryDirectory(prefix="looma-demo-")
+            if self._install_pair(make_demo_pair(Path(self._demo_dir.name))):
+                self.auto_pro.click()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._on_error(f"无法打开内置示例：{exc}")
+
+    def _pick_photos(self):
+        if self._is_busy():
+            return
+        if self.work_mode.currentData() == "multi":
+            self._choose_sequence()
+            return
+        paths, _ = QFileDialog.getOpenFileNames(self, "选中两张有重叠的照片", "",
+                                               "照片 (*.jpg *.jpeg *.png *.tif *.tiff *.bmp *.webp)")
+        if paths:
+            self._install_pair(paths)
+
+    def _install_pair(self, paths):
+        if len(paths) != 2:
+            self._on_error("请一次选中两张照片；三张或更多可切换到「多图全景」。")
+            return False
+        # Decode both before replacing either half of a user's document.
+        try:
+            images = [read_image(p) for p in paths]
+        except (OSError, RuntimeError, ValueError) as exc:
+            self._on_error(f"未替换照片：{exc}")
+            return False
+        for slot, path, image in zip(("a", "b"), paths, images):
+            self.set_input(slot, path, image=image)
+        self.tabs.setCurrentWidget(self.source_a_view)
+        return True
+
+    def _drop_paths(self, mime):
+        if self._is_busy() or not mime.hasUrls():
             return []
         urls = mime.urls()
-        if len(urls) != 2 or not all(url.isLocalFile() for url in urls):
+        if not 1 <= len(urls) <= 8 or not all(url.isLocalFile() for url in urls):
             return []
         paths = [Path(url.toLocalFile()) for url in urls]
-        extensions = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
-        return paths if all(p.suffix.lower() in extensions and p.is_file() for p in paths) else []
+        photos = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+        allowed = {".mp4"} if len(paths) == 1 else photos
+        return paths if all(p.suffix.lower() in allowed and p.is_file() for p in paths) else []
+
+    def _dropped_pair(self, mime):
+        # Legacy pair-only query; global drop routing also handles other modes.
+        paths = self._drop_paths(mime)
+        return paths if self.work_mode.currentData() == "pair" and len(paths) == 2 else []
 
     def dragEnterEvent(self, event):
-        if self._dropped_pair(event.mimeData()):
+        if self._drop_paths(event.mimeData()):
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
-        paths = self._dropped_pair(event.mimeData())
+        paths = self._drop_paths(event.mimeData())
         if not paths:
             event.ignore()
             return
-        try:
-            images = [read_image(p) for p in paths]
-        except (OSError, RuntimeError, ValueError):
-            self._on_error("未替换输入：请拖入两张可读取的本地照片。")
+        if len(paths) == 1:
+            accepted = self.open_video_panorama(paths[0], prompt=False) is not None
+        elif len(paths) == 2:
+            accepted = self._install_pair(paths)
+        else:
+            accepted = self.set_sequence(paths)
+        if accepted:
+            event.acceptProposedAction()
+        else:
             event.ignore()
-            return
-        # Decode both before replacing either half of the current document.
-        for slot, path, image in zip(("a", "b"), paths, images):
-            self.set_input(slot, path, image=image)
-        event.acceptProposedAction()
+
+    def _show_film(self, page):
+        self.quad_toggle.setChecked(False)
+        self.tabs.setCurrentWidget(page or (self.final_view if self.result and self.result.has_processed_output
+                                            else self.initial_view))
+        self._sync_viewer()
+
+    def _sync_viewer(self):
+        current = self.tabs.currentWidget()
+        idx = self.tabs.currentIndex()
+        is_output = current in (self.initial_view, self.final_view)
+        self.canvas_title.setText("全景成片" if is_output and self.result else
+                                  self.tabs.tabText(idx) if idx >= 0 else "素材预览")
+        if self.quad_toggle.isChecked():
+            self.canvas_title.setText("四宫格对比")
+        image = getattr(current, "_image", None)
+        self.canvas_meta.setText(f"{image.shape[1]} × {image.shape[0]}   PX" if image is not None else "")
+        ref = {"source": "原图", "feather": "羽化底图", "poisson": "泊松底图"}[self.comparison_baseline.currentData()]
+        self.compare_hint.setText(f"左：{ref}   /   右：成品     ·     拖动分界线" if self.comparison_toggle.isChecked()
+                                  else "滚轮缩放   ·   双击适应窗口")
+        for b, view in zip(self.film_buttons, (self.source_a_view, self.source_b_view,
+                                              self.final_view if self.result and self.result.has_processed_output
+                                              else self.initial_view)):
+            pm = view._image_item.pixmap() if view._image_item is not None else None
+            key = pm.cacheKey() if pm is not None else 0
+            if getattr(b, "_source_key", None) != key:
+                b.setIcon(QIcon(pm.scaled(68, 44, Qt.KeepAspectRatio, Qt.SmoothTransformation)) if pm else QIcon())
+                b._source_key = key
+            b.setEnabled(view._image is not None)
+            b.setChecked(current is view and not self.quad_toggle.isChecked())
+
+    def _sync_workspace(self, busy):
+        mode = self.work_mode.currentData()
+        pair, multi = mode == "pair", mode == "multi"
+        self.mode_buttons[mode].setChecked(True)
+        for btn in (*self.mode_buttons.values(), self.demo_button, self.choose_pair_button, self.pick_button,
+                    self.header_demo, self.side_demo):
+            btn.setEnabled(not busy)
+        self.cancel_button.setVisible(busy and (pair or multi))
+        self.multi_start.setVisible(multi)
+        self.multi_start.setEnabled(not busy and self.sequence_list.count() >= 3)
+        self.multi_projection.setVisible(multi)
+        self.straighten.setVisible(multi)
+        names = [Path(p).name for p in (self.image_a_path, self.image_b_path) if p]
+        count = self.sequence_list.count() if multi else len(names)
+        material = (f"已选 {count} 张 · " if count else "") + ("   /   ".join(names) or "未选择照片")
+        self.material_label.setText(self.material_label.fontMetrics().elidedText(material, Qt.ElideMiddle, 261))
+        self.material_label.setToolTip(material)
+        self.pick_button.setText("选择多张照片" if multi else "选择两张照片")
+        self.choose_pair_button.setText("选择 3–8 张照片" if multi else "选择两张照片开始拼接")
+        self.first_guide.setText("选 3–8 张有重叠的照片" if multi else "选两张有重叠的照片")
+        self.welcome_hero.title.setText("多图全景 · 连成一幅长卷" if multi else "欢迎使用 Looma Studio · 织幕")
+        self.welcome_hero.subtitle.setText("拖入 3–8 张有重叠的照片，无需排序，自动拼成长图" if multi else
+                                           "拖入两张有重叠的照片，或点下方按钮 3 秒体验无缝全景拼接")
+        self.stage.setCurrentWidget(self.viewer_page if names or self.result is not None else self.welcome_page)
+        self.auto_pro.setIcon(ui.icon("done" if self.auto_pro.isChecked() and not busy else "play", "#283e32"))
+        self.auto_pro.setText("已拼好 · 切换为手动模式" if self.auto_pro.isChecked() and not busy
+                              else "正在智能拼接…" if self.auto_pro.isChecked() else "一键智能拼接（推荐）")
+        if not busy:
+            if self.result is not None:
+                sec = self.result.metrics.get("total_seconds", 0)
+                self.task_hint.setText(f"已完成！耗时 {sec:.1f} 秒，可以保存成品。")
+            elif not self._task_error:
+                self.task_hint.setText("照片就绪，点击上方按钮开始。" if count >= 2 else
+                                       "再选一张有重叠的照片。" if count else "先选照片，或直接试玩示例。")
+                self.progress_bar.setValue(0)
+        self._sync_viewer()
 
     def set_input(self, slot, path, *, image=None):
         try:
             if image is None:
                 image = read_image(path)
+            self._task_error = False
             self._pick_mode("pair")
+            self.quad_toggle.setChecked(False)
+            self.comparison_toggle.setChecked(False)
             self.auto_pro.setChecked(False)  # new inputs require a fresh, explicit run
             self.sequence_list.clear()
             if slot == "a":
@@ -1452,6 +1465,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.sequence_group.setEnabled(not busy)
         for action in self.file_actions:
             action.setEnabled(not busy)
+        self._sync_workspace(busy)
 
     def _border_controls_changed(self):
         self.outpaint_button.setEnabled(not self._is_busy() and self.result is not None and self.outpaint_mode.currentData() != "off")
@@ -1554,15 +1568,25 @@ class MainWindow(StudioActions, QMainWindow):
             self.status_label.setText("正在取消，将在当前加载或计算步骤结束后停止。")
 
     def _on_progress(self, message, value):
+        self._task_error = False
+        self.task_hint.setText("正在自动对齐并融合照片…" if self.auto_pro.isChecked() else message)
         self.status_label.setText(message)
         self.progress_bar.setValue(value)
 
     def _on_result(self, result, *, edited_mask=None):
         self._derived_cache.clear()
+        self._task_error = False
         self.result = result
         multi = result.metrics.get("sequence_count", 2) > 2
         self.tabs.setTabEnabled(self.tabs.indexOf(self.poisson_view), result.poisson_image is not None)
         self.comparison_baseline.model().item(1).setEnabled(result.poisson_image is not None)
+        reg = result.registration
+        has_source = not multi and reg.canvas_a.shape == result.final_image.shape
+        self.comparison_baseline.model().item(2).setEnabled(has_source)
+        if not has_source and self.comparison_baseline.currentData() == "source":
+            self.comparison_baseline.blockSignals(True)
+            self.comparison_baseline.setCurrentIndex(0)
+            self.comparison_baseline.blockSignals(False)
         self.tabs.setTabText(self.tabs.indexOf(self.traditional_view), "多图传统羽化" if multi else "羽化融合")
         pro_report = result.metrics.get("auto_pro")
         self.tabs.setTabText(self.tabs.indexOf(self.initial_view), "多图全景" if multi else
@@ -1587,9 +1611,9 @@ class MainWindow(StudioActions, QMainWindow):
         self.final_view.set_image(result.final_image if result.has_processed_output else None)
         self.tabs.setCurrentWidget(self.final_view if result.has_processed_output else self.initial_view)
         self.comparison_toggle.setEnabled(True)
-        if multi and not result.has_processed_output and not self.quad_toggle.isChecked():
+        if (pro_report or multi and not result.has_processed_output) and not self.quad_toggle.isChecked():
             self.comparison_baseline.blockSignals(True)
-            self.comparison_baseline.setCurrentIndex(0)
+            self.comparison_baseline.setCurrentIndex(2 if pro_report and has_source else 0)
             self.comparison_baseline.blockSignals(False)
             self.comparison_toggle.blockSignals(True)
             self.comparison_toggle.setChecked(True)
@@ -1683,6 +1707,13 @@ class MainWindow(StudioActions, QMainWindow):
         self._render_quad()
 
     def _on_error(self, message):
+        self._task_error = True
+        if self._is_busy() and self.auto_pro.isChecked():
+            self.auto_pro.setChecked(False)
+        self.task_hint.setText(str(message)[:115])
+        self.task_hint.setToolTip(str(message))
+        if self.work_mode.currentData() == "batch":
+            self.batch_page.summary.setText(str(message)[:100])
         self.status_label.setText("处理未完成，详情见运行记录")
         self.progress_bar.setValue(0)
         self.log.appendPlainText(message)
@@ -1764,6 +1795,8 @@ class MainWindow(StudioActions, QMainWindow):
                     export_photo_sphere(image, path)
                 else:
                     write_image(path, image)
+                self.task_hint.setText(f"已保存：{Path(path).name}")
+                self.task_hint.setToolTip(str(path))
                 self.log.appendPlainText(f"已导出：{path}")
             except Exception as exc:
                 self._on_error(str(exc))
@@ -1888,9 +1921,14 @@ class MainWindow(StudioActions, QMainWindow):
             self._cancel()
             event.ignore()
         else:
+            self.web_launcher.close()
+            if self._demo_dir is not None:
+                self._demo_dir.cleanup()
+                self._demo_dir = None
             event.accept()
 
 
+StitchWindow = MainWindow
 LoomaStudio = MainWindow
 XiyuanStudio = MainWindow  # legacy Python API
 

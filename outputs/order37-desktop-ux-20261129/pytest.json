@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "environment": {
+    "QT_QPA_PLATFORM": "offscreen",
+    "PYTHONPATH": "worktree root"
+  },
+  "python": "3.12.10",
+  "pytest": "9.1.1",
+  "command": "python -X utf8 -m pytest -q --basetemp=.work/order37-test-tmp/final --junitxml=.work/order37-test-tmp/final.xml --color=no tests/test_order37_desktop_ux.py tests/test_order4_gui_v1.py tests/test_order11_v2_studio.py tests/test_order29_interfaces.py tests/test_order33_looma_brand.py tests/test_order33_portable.py",
+  "finished_utc": "2026-11-29T14:43:41+00:00",
+  "seconds": 10.461,
+  "tests": 52,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 52,
+  "suites": {
+    "tests/test_order37_desktop_ux.py": 5,
+    "tests/test_order4_gui_v1.py": 12,
+    "tests/test_order11_v2_studio.py": 12,
+    "tests/test_order29_interfaces.py": 10,
+    "tests/test_order33_looma_brand.py": 10,
+    "tests/test_order33_portable.py": 3
+  }
+}

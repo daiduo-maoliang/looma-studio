@@ -95,6 +95,7 @@ class StudioActions:
 
     def _change_mode(self):
         mode = self.work_mode.currentData()
+        self.mode_buttons[mode].setChecked(True)
         if mode == "video":
             # A separate window owns the video worker: never snapshot over the
             # current photo document or switch it to the multi-frame pipeline.
@@ -105,8 +106,8 @@ class StudioActions:
         if self.video_dialog is not None:
             self.video_dialog.close()
         self.workspace.setCurrentWidget(self.batch_page if mode == "batch" else self.editor_workspace)
-        self.workflow_hint.setText({"pair": "01  /  双图精修", "multi": "02  /  宽幅全景",
-                                    "batch": "03  /  批量生产"}[mode])
+        self.workflow_hint.setText({"pair": "WORKFLOW    /    PAIR", "multi": "WORKFLOW    /    MULTI",
+                                    "batch": "WORKFLOW    /    BATCH"}[mode])
         self.path_label.setVisible(mode != "batch")
         for i, action in enumerate(self.file_actions):
             action.setVisible(mode != "batch" and (i >= 3 or (i == 2) == (mode == "multi")))
@@ -310,6 +311,8 @@ class StudioActions:
             self._on_result(result)
 
         self.status_label.setText("Pro 正在诊断这两张照片 · 纯离线")
+        self._task_error = False
+        self.task_hint.setText("正在自动对齐并融合照片…")
         self._launch_task(lambda emit, stop: stitch_auto_pro_pair(a, b, output, emit, stop), complete)
 
     def _apply_clone_tool(self):

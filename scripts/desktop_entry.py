@@ -45,6 +45,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--self-check", action="store_true", help="Run offline studio and panorama checks")
+    parser.add_argument("--desktop-preview", type=Path, help="With --self-check, save the welcome/result preview PNG")
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--self-test-ai",action="store_true")
     parser.add_argument("--acceptance-data",help="Directory containing the three packaged demonstration pairs")
@@ -76,7 +77,7 @@ def main():
     window=MainWindow()
     if args.self_check:
         from xiyuan_mvp.studio_self_check import run_self_check
-        run_self_check(app, window, args.output)
+        run_self_check(app, window, args.output, preview=args.desktop_preview)
         return 0
     if args.acceptance_data:
         from xiyuan_mvp.acceptance import run_workflow

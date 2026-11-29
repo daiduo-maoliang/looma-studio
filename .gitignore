@@ -438,3 +438,11 @@ data/order23/*
 !/outputs/order36-demo-video-20261129/
 /outputs/order36-demo-video-20261129/*
 !/outputs/order36-demo-video-20261129/video_keyframes_audit.png
+
+# Order 37: detached binary acceptance and the actual two-state desktop capture.
+!/outputs/order37-desktop-ux-20261129/
+/outputs/order37-desktop-ux-20261129/*
+!/outputs/order37-desktop-ux-20261129/release_verification.json
+!/outputs/order37-desktop-ux-20261129/SHA256SUMS.txt
+!/outputs/order37-desktop-ux-20261129/desktop_ux_v31_preview.png
+!/outputs/order37-desktop-ux-20261129/pytest.json

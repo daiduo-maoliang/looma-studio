@@ -18,6 +18,9 @@ from .pipeline import StitchPipeline
 
 def _check_workspaces(app, window):
     """Exercise real selector signals, document restoration and the modal video editor."""
+    # Expert controls are intentionally collapsed in the beginner workspace.
+    window.advanced_toggle.click()
+    app.processEvents()
     modes = [window.work_mode.itemData(i) for i in range(window.work_mode.count())]
     if modes != ["pair", "multi", "batch", "video"] or len(window.quad_view.views) != 4:
         raise RuntimeError("Studio is missing a required workspace or quad comparison view")
@@ -73,7 +76,39 @@ def _check_workspaces(app, window):
     return modes
 
 
-def run_self_check(app, window, output):
+def _exercise_welcome(app, window, preview=None):
+    """Click the shipping CTA, not a test-only asset loader or a canned render."""
+    window.resize(1280, 800)
+    window.show()
+    app.processEvents()
+    if not window.demo_button.isVisible() or window.advanced_toggle.isChecked():
+        raise RuntimeError("The first-run workspace must show the demo CTA with advanced options collapsed")
+    welcome = window.grab() if preview is not None else None
+    window.demo_button.click()
+    deadline = time.monotonic() + 60
+    while window._is_busy() and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(.01)
+    app.processEvents()
+    result = window.result
+    if (window._is_busy() or window.demo_button.isVisible() or result is None
+            or not result.metrics.get("auto_pro") or not window.quick_export_button.isEnabled()):
+        raise RuntimeError("Welcome demo failed to deliver an exportable Auto-Pro panorama")
+    if preview is not None:
+        from PySide6.QtGui import QImage, QPainter
+        result_frame = window.grab()
+        if any((frame.width(), frame.height()) != (1280, 800) for frame in (welcome, result_frame)):
+            raise RuntimeError("For pixel-exact captures, use QT_QPA_PLATFORM=offscreen and QT_SCALE_FACTOR=1")
+        sheet = QImage(1280, 1600, QImage.Format_RGB32)
+        with QPainter(sheet) as paint:
+            paint.drawPixmap(0, 0, welcome)
+            paint.drawPixmap(0, 800, result_frame)
+        if not sheet.save(str(preview), "PNG"):
+            raise RuntimeError("Unable to write desktop preview")
+    return {"one_click": True, "auto_pro": True, "panorama_shape": list(result.final_image.shape)}
+
+
+def run_self_check(app, window, output, *, preview=None):
     # This is the CPU/offline acceptance path; do not let a vendor ICD or
     # its user-profile shader cache determine whether the Studio launches.
     cv2.ocl.setUseOpenCL(False)
@@ -105,6 +140,7 @@ def run_self_check(app, window, output):
         previous_root = window.output_root
         try:
             window.output_root = Path(tmp) / "pro"
+            demo = _exercise_welcome(app, window, preview)
             window.set_input("a", a)
             window.set_input("b", b)
             if not window.auto_pro.isEnabled() or window.auto_pro.isChecked():
@@ -164,6 +200,7 @@ def run_self_check(app, window, output):
                 else:
                     bundled.append(name)
     report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
+                  welcome_demo=demo,
                   qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
                   workspaces=modes, smart_auto_pro_pair_control=window.auto_pro.isVisible(),
                   smart_auto_pro_toggle_verified=True,
@@ -182,6 +219,7 @@ def run_self_check(app, window, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="studio-self-check.json", help="Destination for the JSON report")
+    parser.add_argument("--desktop-preview", type=Path, help="Optional PNG of the actual welcome and demo result windows")
     args = parser.parse_args(argv)
 
     def deny_network(event, _args):
@@ -197,7 +235,7 @@ def main(argv=None):
     app.setStyle("Fusion")
     window = XiyuanStudio()
     try:
-        run_self_check(app, window, args.output)
+        run_self_check(app, window, args.output, preview=args.desktop_preview)
     finally:
         window.close()
     return 0
