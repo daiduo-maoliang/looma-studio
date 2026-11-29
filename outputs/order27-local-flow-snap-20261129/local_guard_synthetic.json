@@ -1,0 +1,35 @@
+{
+  "fixture": "tests/test_order27_local_damping.py::test_singular_patch_does_not_damp_far_translation",
+  "results": [
+    {
+      "symmetric": false,
+      "far_roi_xyxy": [
+        280,
+        68,
+        380,
+        132
+      ],
+      "far_min_retained_fraction": 0.9999000430107117,
+      "far_median_retained_fraction": 0.9999000430107117,
+      "local_guard_passes": 1,
+      "global_damping": 1.0,
+      "min_detJ": 0.41499996185302734,
+      "folded_cells": 0
+    },
+    {
+      "symmetric": true,
+      "far_roi_xyxy": [
+        280,
+        68,
+        380,
+        132
+      ],
+      "far_min_retained_fraction": 0.9999000430107117,
+      "far_median_retained_fraction": 0.9999000430107117,
+      "local_guard_passes": 1,
+      "global_damping": 1.0,
+      "min_detJ": 0.41499996185302734,
+      "folded_cells": 0
+    }
+  ]
+}

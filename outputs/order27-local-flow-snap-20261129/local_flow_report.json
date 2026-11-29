@@ -1,0 +1,1934 @@
+{
+  "edition": "31b6d6d5c7f05514",
+  "answer_key_sha256": "e1832908660428a8c7cd16174527f6015aa289214b8498cc3626326e0f3ede0f",
+  "opencv": "5.0.0",
+  "implementation": "CPU; no AI calls. Frozen crops, no resize in metrics.",
+  "texture_metrics": "Whole blind crop; RGB SSIM Gaussian 11x11 valid centers; PSNR/MAE RGB; cross_seam_gradient_mae = MAE of horizontal first differences against GT in 32px nominal seam band (lower better).",
+  "real_metrics": "Common native-A overlap, eroded. No GT. Grad residual lower / structural NCC higher measure source-layer agreement, not the appearance of a single fused image.",
+  "control_protocol": "Known zero geometric offset with exposure and seeded read noise, not four independent stereo captures.",
+  "questions": {
+    "q05": {
+      "fixture": {
+        "builder": "scripts.order2_benchmark.hard_seam_fixture",
+        "sha256": {
+          "observation/a": "cec38b2513ecc07b51867caedbc363d312d04dd67cef270b99552dddcb50d255",
+          "observation/b": "0d5e439499b4aae10ae85dd1009586088357c2837d5f07270fa0ee7177adbb22",
+          "observation/base": "6c30490dce0b45ae74a9b7777786d9a0e1800552b9d6e31e3b036502ba79de58",
+          "evaluation/reference": "25137b18f17c936adc4b72da8456fff1380d7fd0e41f18dc14535b6cc86aa7be",
+          "evaluation/poisson": "19b0070c4f7887b3122ed2918de4ffdeae7a35ede01da15298d84e662462754c"
+        },
+        "source": "data/neural-validation/sources/brick_wall_003.jpg",
+        "source_sha256": "cb691df78201bd292c1004a796b76ef8ee9895548fb545a4a4d6d77903eeec01",
+        "matched_order8_hashes": [
+          "base",
+          "reference",
+          "poisson"
+        ]
+      },
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "new_arm": "symmetric original-overlapping-observations",
+      "single_arm_input": "verified original optimal-seam + multiband base, not Poisson or GT",
+      "overlap_px": 48,
+      "elapsed_s": 0.3040937000187114,
+      "diagnostics": {
+        "accepted": true,
+        "reason": "structure gain",
+        "symmetric": true,
+        "min_detJ": 0.3426933288574219,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 22.041152954101562,
+        "dy_px": 34.68328094482422,
+        "overlap_px": 48,
+        "measured_ncc_before": 0.015111140430508135,
+        "measured_ncc_after": 0.6037037223375055,
+        "accepted_tracks": 70,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 22,
+        "held_out_error_before_px": 42.71355438232422,
+        "proposed_held_out_error_px": 1.7380863428115845,
+        "proposed_ncc": 0.6037037223375055,
+        "paired_gradient_samples": 27648,
+        "measured_overlap_after": 37431
+      },
+      "accepted": true,
+      "min_detJ": 0.3426933288574219,
+      "folded_pixels": 0,
+      "single_diagnostics": {
+        "accepted": false,
+        "reason": "no significant structural improvement",
+        "symmetric": true,
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 0.0,
+        "dy_px": 0.0,
+        "overlap_px": 0,
+        "measured_ncc_before": 0.7871998695062357,
+        "measured_ncc_after": 0.7871998695062357,
+        "accepted_tracks": 14,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 7,
+        "held_out_error_before_px": 43.8292121887207,
+        "proposed_held_out_error_px": 25.267065048217773,
+        "proposed_ncc": -0.08720013171385875,
+        "paired_gradient_samples": 576
+      },
+      "single_elapsed_s": 0.13074039993807673,
+      "old_rerender_vs_blind_changed_pixels": 0,
+      "methods": {
+        "baseline": {
+          "ssim": 0.3766572819650982,
+          "psnr_db": 19.044794115605054,
+          "mae": 19.22997474747475,
+          "cross_seam_gradient_mae": 9.325868055555556
+        },
+        "candidate": {
+          "ssim": 0.39428555628307155,
+          "psnr_db": 20.404995704614844,
+          "mae": 16.630694444444444,
+          "cross_seam_gradient_mae": 9.90703125
+        },
+        "new": {
+          "ssim": 0.5248184966932071,
+          "psnr_db": 24.283285957587495,
+          "mae": 10.333699494949496,
+          "cross_seam_gradient_mae": 8.01384548611111
+        },
+        "flattened_only": {
+          "ssim": 0.3788366258875513,
+          "psnr_db": 19.66825282701085,
+          "mae": 18.286098484848484,
+          "cross_seam_gradient_mae": 9.339366319444444
+        },
+        "original_optimal": {
+          "ssim": 0.3788366258875513,
+          "psnr_db": 19.66825282701085,
+          "mae": 18.286098484848484,
+          "cross_seam_gradient_mae": 9.339366319444444
+        }
+      },
+      "case": "brick_wall_003",
+      "archived": {
+        "baseline": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/poisson.png",
+          "blind_png": "images/fa95c9d8bc6a1212.png",
+          "sha256": "fa95c9d8bc6a1212076d57c49496b09d58fea7a4eec84c83603bdf6619fcfb8f"
+        },
+        "candidate": {
+          "method": "GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_003/gpt26.png",
+          "blind_png": "images/6a6862cc0e97da26.png",
+          "sha256": "6a6862cc0e97da26c991148ddd7bae5565d61a2fd07b833e4fa4b6203d784341"
+        }
+      },
+      "crop_max_shift_px": 20.19481658935547
+    },
+    "q06": {
+      "fixture": {
+        "builder": "scripts.order2_benchmark.hard_seam_fixture",
+        "sha256": {
+          "observation/a": "d1ca9ab96aef443dba832c740e40a0279124412b387bbcfdd408f1f7544e6aed",
+          "observation/b": "70f46583a131a8995bf85fb80ec2238c565962004c24ee110d8b8b70a066348a",
+          "observation/base": "49db6e6d3f448ec0d21eac072819665d049b789b02ba643ff4810868da447861",
+          "evaluation/reference": "de4c74a56d1c02ff8670a7d83e66fb28b0099f1b2a2e6268ab574baeeace5c80",
+          "evaluation/poisson": "c0142276ba37f31c41b6be4820255ef748b266d83506909b3cfd51c32b28780d"
+        },
+        "source": "data/neural-validation/sources/brick_wall_005.jpg",
+        "source_sha256": "415017e21a9efc3ed5ab2a43a1c58855fadac8d4181c4bb84e4366a1cc0b687e",
+        "matched_order8_hashes": [
+          "base",
+          "reference",
+          "poisson"
+        ]
+      },
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "new_arm": "symmetric original-overlapping-observations",
+      "single_arm_input": "verified original optimal-seam + multiband base, not Poisson or GT",
+      "overlap_px": 48,
+      "elapsed_s": 0.4146762000164017,
+      "diagnostics": {
+        "accepted": true,
+        "reason": "structure gain",
+        "symmetric": true,
+        "min_detJ": 0.3964771330356598,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 20.42197036743164,
+        "dy_px": 32.791534423828125,
+        "overlap_px": 48,
+        "measured_ncc_before": -0.010345241730141204,
+        "measured_ncc_after": 0.636553177810995,
+        "accepted_tracks": 64,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 25,
+        "held_out_error_before_px": 42.54409408569336,
+        "proposed_held_out_error_px": 2.2585413455963135,
+        "proposed_ncc": 0.636553177810995,
+        "paired_gradient_samples": 27648,
+        "measured_overlap_after": 37111
+      },
+      "accepted": true,
+      "min_detJ": 0.3964771330356598,
+      "folded_pixels": 0,
+      "single_diagnostics": {
+        "accepted": false,
+        "reason": "no significant structural improvement",
+        "symmetric": true,
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 0.0,
+        "dy_px": 0.0,
+        "overlap_px": 0,
+        "measured_ncc_before": 0.8399125461125946,
+        "measured_ncc_after": 0.8399125461125946,
+        "accepted_tracks": 8,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 7,
+        "held_out_error_before_px": 42.8018684387207,
+        "proposed_held_out_error_px": 26.003385543823242,
+        "proposed_ncc": 0.3161987841770064,
+        "paired_gradient_samples": 576
+      },
+      "single_elapsed_s": 0.17167450010310858,
+      "old_rerender_vs_blind_changed_pixels": 0,
+      "methods": {
+        "baseline": {
+          "ssim": 0.45795840083379186,
+          "psnr_db": 19.31595160587673,
+          "mae": 18.197916666666668,
+          "cross_seam_gradient_mae": 8.063932291666667
+        },
+        "candidate": {
+          "ssim": 0.4594444141126064,
+          "psnr_db": 18.871223365297123,
+          "mae": 18.919135101010102,
+          "cross_seam_gradient_mae": 8.088758680555555
+        },
+        "new": {
+          "ssim": 0.6115974895299617,
+          "psnr_db": 24.380259944187323,
+          "mae": 9.457638888888889,
+          "cross_seam_gradient_mae": 7.153255208333333
+        },
+        "flattened_only": {
+          "ssim": 0.4538417220964979,
+          "psnr_db": 19.059368520004455,
+          "mae": 18.561489898989898,
+          "cross_seam_gradient_mae": 8.307421875
+        },
+        "original_optimal": {
+          "ssim": 0.4538417220964979,
+          "psnr_db": 19.059368520004455,
+          "mae": 18.561489898989898,
+          "cross_seam_gradient_mae": 8.307421875
+        }
+      },
+      "supplemental_gpt": {
+        "note": "Supplement only; not a blind option, top rows outside atlas are NOT filled.",
+        "source": "deliverables/final-showcase/assets/brick05-atlas.png",
+        "source_sha256": "243058f86c594dc28c74d441418cb55e54fac6bcddc3929c29a01e94708ab52b",
+        "crop_xyxy": [
+          306,
+          144,
+          526,
+          360
+        ],
+        "methods": {
+          "baseline": {
+            "ssim": 0.45998719595088366,
+            "psnr_db": 19.176233988726253,
+            "mae": 18.492073512906845,
+            "cross_seam_gradient_mae": 7.531539351851852
+          },
+          "candidate": {
+            "ssim": 0.46269329213571475,
+            "psnr_db": 18.84244017453127,
+            "mae": 18.9854797979798,
+            "cross_seam_gradient_mae": 7.5640432098765435
+          },
+          "new": {
+            "ssim": 0.6167256737911501,
+            "psnr_db": 24.300587904108962,
+            "mae": 9.47138047138047,
+            "cross_seam_gradient_mae": 6.620177469135802
+          },
+          "flattened_only": {
+            "ssim": 0.4548577048064148,
+            "psnr_db": 18.91507890352958,
+            "mae": 18.917283950617286,
+            "cross_seam_gradient_mae": 7.765914351851852
+          },
+          "original_optimal": {
+            "ssim": 0.4548577048064148,
+            "psnr_db": 18.91507890352958,
+            "mae": 18.917283950617286,
+            "cross_seam_gradient_mae": 7.765914351851852
+          },
+          "archived_gpt26": {
+            "ssim": 0.4651953758336771,
+            "psnr_db": 19.363080451183187,
+            "mae": 17.56851150392817,
+            "cross_seam_gradient_mae": 8.382908950617283
+          }
+        }
+      },
+      "case": "brick_wall_005",
+      "archived": {
+        "baseline": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/poisson.png",
+          "blind_png": "images/bba826f9b139c13e.png",
+          "sha256": "bba826f9b139c13e133d8e8c3e16bddb277bd4b27e3e1ab6d89373737e5dcf89"
+        },
+        "candidate": {
+          "method": "SD1.5＋Canny＋LCM8",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/brick_wall_005/sd15_canny_ctx_lcm8.png",
+          "blind_png": "images/61e80313f2a2211c.png",
+          "sha256": "61e80313f2a2211cb4f5ae40f4673c672b0bca09e0d4eb881bc17d9af4275b47"
+        }
+      },
+      "crop_max_shift_px": 20.965696334838867
+    },
+    "q07": {
+      "fixture": {
+        "builder": "scripts.order2_benchmark.hard_seam_fixture",
+        "sha256": {
+          "observation/a": "27f4b8c2391d87e5d4816ae7379f19ae109b0b8f59ed8487c0352cc068517619",
+          "observation/b": "0583d8786f3f32eadf9bf1cc2656acbb8a2fa247f14ffe705fd70749e1ee42da",
+          "observation/base": "efc2defa14ab582dd630351218d2d00ff1b074011ab1723455f8ebc076a9dcf5",
+          "evaluation/reference": "0051aae4393f1a1747ad3f30cb0e174ec1897b121f7679214ebab5b0d1fb0f2a",
+          "evaluation/poisson": "5234099afe2e90abf79394efdd6f42e86d9ec03de492e3d11d0e4d44229a037b"
+        },
+        "source": "data/neural-validation/sources/dark_wooden_planks.jpg",
+        "source_sha256": "e8216baa6b2d701b5523fcb904d45570acf7b96d160ef815e96e2dbfa82bdd9b",
+        "matched_order8_hashes": [
+          "base",
+          "reference",
+          "poisson"
+        ]
+      },
+      "crop_xyxy": [
+        306,
+        120,
+        526,
+        360
+      ],
+      "new_arm": "symmetric original-overlapping-observations",
+      "single_arm_input": "verified original optimal-seam + multiband base, not Poisson or GT",
+      "overlap_px": 48,
+      "elapsed_s": 0.3672222000313923,
+      "diagnostics": {
+        "accepted": true,
+        "reason": "structure gain",
+        "symmetric": true,
+        "min_detJ": 0.43791985511779785,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 19.041248321533203,
+        "dy_px": 34.72859191894531,
+        "overlap_px": 48,
+        "measured_ncc_before": 0.030245456573273814,
+        "measured_ncc_after": 0.7095136215502555,
+        "accepted_tracks": 53,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 24,
+        "held_out_error_before_px": 38.386070251464844,
+        "proposed_held_out_error_px": 1.3413078784942627,
+        "proposed_ncc": 0.7095136215502555,
+        "paired_gradient_samples": 27648,
+        "measured_overlap_after": 36800
+      },
+      "accepted": true,
+      "min_detJ": 0.43791985511779785,
+      "folded_pixels": 0,
+      "single_diagnostics": {
+        "accepted": false,
+        "reason": "no significant structural improvement",
+        "symmetric": true,
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "corridor_px": 96,
+        "changed_outside_corridor": 0,
+        "dx_px": 0.0,
+        "dy_px": 0.0,
+        "overlap_px": 0,
+        "measured_ncc_before": 0.6928546730438527,
+        "measured_ncc_after": 0.6928546730438527,
+        "accepted_tracks": 7,
+        "estimator": "mutual patch ZNCC + LK",
+        "held_out_tracks": 5,
+        "held_out_error_before_px": 39.69886779785156,
+        "proposed_held_out_error_px": 22.670164108276367,
+        "proposed_ncc": 0.2813839196373055,
+        "paired_gradient_samples": 576
+      },
+      "single_elapsed_s": 0.20050390006508678,
+      "old_rerender_vs_blind_changed_pixels": 0,
+      "methods": {
+        "baseline": {
+          "ssim": 0.6896951628296571,
+          "psnr_db": 27.9001661676783,
+          "mae": 7.0234217171717175,
+          "cross_seam_gradient_mae": 4.4171875
+        },
+        "candidate": {
+          "ssim": 0.6754922729478382,
+          "psnr_db": 28.401354852427524,
+          "mae": 6.481641414141414,
+          "cross_seam_gradient_mae": 5.452256944444445
+        },
+        "new": {
+          "ssim": 0.7477209641073504,
+          "psnr_db": 32.064180564403394,
+          "mae": 4.164210858585858,
+          "cross_seam_gradient_mae": 4.105598958333333
+        },
+        "flattened_only": {
+          "ssim": 0.6951448860353446,
+          "psnr_db": 28.250825036820537,
+          "mae": 6.62979797979798,
+          "cross_seam_gradient_mae": 4.449956597222222
+        },
+        "original_optimal": {
+          "ssim": 0.6951448860353446,
+          "psnr_db": 28.250825036820537,
+          "mae": 6.62979797979798,
+          "cross_seam_gradient_mae": 4.449956597222222
+        }
+      },
+      "case": "dark_wooden_planks",
+      "archived": {
+        "baseline": {
+          "method": "传统泊松",
+          "role": "baseline",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/poisson.png",
+          "blind_png": "images/db996a57618161dc.png",
+          "sha256": "db996a57618161dc25984efc3cfe4d89b1ec81e27647e63954ba01d645e44579"
+        },
+        "candidate": {
+          "method": "GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order3-full-eval-20261128/kaggle-out/results/images/dark_wooden_planks/gpt26.png",
+          "blind_png": "images/b5670055627a341c.png",
+          "sha256": "b5670055627a341cebb9e0b4ecaa94867b52a7eb7484a4103fe75222eb2e0f6d"
+        }
+      },
+      "crop_max_shift_px": 23.64990997314453
+    },
+    "q09": {
+      "sources": [
+        {
+          "path": ".work/order27-public/05.jpg",
+          "origin": "flowerDuo/GES-GSP-Stitching@21e5e8889abce3872e97baf1310382e3d3306cf8",
+          "sha256": "a008fc69a954e75d2d8c419e81106d11c501e53808f08072475df16cc9bc9c12",
+          "verified_archived_input_png_sha256": "76a0f3f71761784d912646e1c702257305c73f8292f3b2f9f37f1dd531f64acc"
+        },
+        {
+          "path": ".work/order27-public/06.jpg",
+          "origin": "flowerDuo/GES-GSP-Stitching@21e5e8889abce3872e97baf1310382e3d3306cf8",
+          "sha256": "9464c0d2ce18044801f8879ca14fde7cd8ffba816e16f429e92e67578ce6001c",
+          "verified_archived_input_png_sha256": "79d41d8059cbc890f0d69c1e9e3a685deabb393576b50ded22aa15db27e3e65d"
+        }
+      ],
+      "crop_xyxy": [
+        1741,
+        2244,
+        2129,
+        2524
+      ],
+      "method_note": "Primary uses historical CPU LoFTR@640 then APAP + flow. The SIFT sensitivity run uses both cases, never the better matcher per case. Both estimate from original A/B. Old H is evaluated independently from frozen Order5A geometry, checked against blind pixels.",
+      "ncc_and_residual_support": "For each matcher: same old/new acquisition-mask intersection in exact blind crop; 3px metric erosion. Source-layer metrics, not scores on the merged AI image.",
+      "old_gpt_metrics": null,
+      "old_gpt_note": "Single archived RGB crop, no post-GPT source layers or independent truth; structural NCC/gradient residual not defined.",
+      "weights_sha256": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+      "old_warp_and_blend_rerun_s": 1.1944372999714687,
+      "old_crop_valid_union_pixels": 108640,
+      "crop_total_pixels": 108640,
+      "old_rerender_vs_blind_changed_pixels": 0,
+      "old_rerender_vs_blind_mae_dn": 0.0,
+      "old_h_flow": {
+        "accepted": true,
+        "diagnostics": {
+          "before": {
+            "gradient_residual": 1.3465139865875244,
+            "structure_ncc": 0.09523307665218565,
+            "evaluated_pixels": 4521633
+          },
+          "after": {
+            "gradient_residual": 0.7019371390342712,
+            "structure_ncc": 0.6895739415826814,
+            "evaluated_pixels": 4521633
+          },
+          "backend": "dis",
+          "min_detJ": 0.2505973279476166,
+          "folded_pixels": 0,
+          "confidence_fraction": 0.4292274569051759,
+          "candidate": {
+            "gradient_residual": 0.7019371390342712,
+            "structure_ncc": 0.6895739415826814,
+            "evaluated_pixels": 4521633
+          },
+          "candidate_damping": 1.0,
+          "candidate_local_guard_passes": 1,
+          "accepted": true,
+          "reason": "improved"
+        },
+        "min_detJ": 0.2505973279476166,
+        "folded_pixels": 0,
+        "timing_s": {
+          "flow": 4.592720100074075,
+          "seam_multiband": 0.8762079000007361
+        }
+      },
+      "sift_sensitivity": {
+        "accepted": true,
+        "diagnostics": {
+          "before": {
+            "gradient_residual": 0.902109682559967,
+            "structure_ncc": 0.41153458100859586,
+            "evaluated_pixels": 4566758
+          },
+          "after": {
+            "gradient_residual": 0.5311211347579956,
+            "structure_ncc": 0.7521793674630511,
+            "evaluated_pixels": 4566758
+          },
+          "backend": "dis",
+          "min_detJ": 0.28732722997665405,
+          "folded_pixels": 0,
+          "confidence_fraction": 0.5631882618979431,
+          "candidate": {
+            "gradient_residual": 0.5311211347579956,
+            "structure_ncc": 0.7521793674630511,
+            "evaluated_pixels": 4566758
+          },
+          "candidate_damping": 1.0,
+          "candidate_local_guard_passes": 1,
+          "accepted": true,
+          "reason": "improved"
+        },
+        "min_detJ": 0.28732722997665405,
+        "folded_pixels": 0,
+        "timing_s": {
+          "flow": 3.589050400070846,
+          "seam_multiband": 0.9890790999634191,
+          "registration_apap": 1.980695099919103
+        },
+        "platform_lip": {
+          "median_vertical_gap_px": {
+            "global_h_flow": 9.0,
+            "local_flow": 0.0,
+            "apap": 1.0,
+            "global_h": 9.0
+          },
+          "samples": [
+            {
+              "native_a_x": 320,
+              "anchor_a": 2270,
+              "global_h": 2279,
+              "global_h_flow": 2279,
+              "apap": 2270,
+              "local_flow": 2270
+            },
+            {
+              "native_a_x": 325,
+              "anchor_a": 2271,
+              "global_h": 2280,
+              "global_h_flow": 2280,
+              "apap": 2272,
+              "local_flow": 2271
+            },
+            {
+              "native_a_x": 330,
+              "anchor_a": 2273,
+              "global_h": 2282,
+              "global_h_flow": 2282,
+              "apap": 2273,
+              "local_flow": 2273
+            },
+            {
+              "native_a_x": 335,
+              "anchor_a": 2274,
+              "global_h": 2283,
+              "global_h_flow": 2283,
+              "apap": 2274,
+              "local_flow": 2274
+            },
+            {
+              "native_a_x": 340,
+              "anchor_a": 2275,
+              "global_h": 2284,
+              "global_h_flow": 2284,
+              "apap": 2275,
+              "local_flow": 2275
+            },
+            {
+              "native_a_x": 345,
+              "anchor_a": 2276,
+              "global_h": 2285,
+              "global_h_flow": 2285,
+              "apap": 2277,
+              "local_flow": 2277
+            },
+            {
+              "native_a_x": 350,
+              "anchor_a": 2278,
+              "global_h": 2287,
+              "global_h_flow": 2287,
+              "apap": 2278,
+              "local_flow": 2278
+            },
+            {
+              "native_a_x": 355,
+              "anchor_a": 2279,
+              "global_h": 2288,
+              "global_h_flow": 2288,
+              "apap": 2279,
+              "local_flow": 2279
+            },
+            {
+              "native_a_x": 360,
+              "anchor_a": 2280,
+              "global_h": 2289,
+              "global_h_flow": 2289,
+              "apap": 2281,
+              "local_flow": 2280
+            },
+            {
+              "native_a_x": 365,
+              "anchor_a": 2282,
+              "global_h": 2290,
+              "global_h_flow": 2290,
+              "apap": 2282,
+              "local_flow": 2282
+            },
+            {
+              "native_a_x": 370,
+              "anchor_a": 2283,
+              "global_h": 2292,
+              "global_h_flow": 2292,
+              "apap": 2283,
+              "local_flow": 2283
+            },
+            {
+              "native_a_x": 375,
+              "anchor_a": 2284,
+              "global_h": 2293,
+              "global_h_flow": 2293,
+              "apap": 2285,
+              "local_flow": 2284
+            },
+            {
+              "native_a_x": 380,
+              "anchor_a": 2285,
+              "global_h": 2294,
+              "global_h_flow": 2294,
+              "apap": 2286,
+              "local_flow": 2286
+            },
+            {
+              "native_a_x": 385,
+              "anchor_a": 2287,
+              "global_h": 2296,
+              "global_h_flow": 2295,
+              "apap": 2287,
+              "local_flow": 2287
+            },
+            {
+              "native_a_x": 390,
+              "anchor_a": 2288,
+              "global_h": 2297,
+              "global_h_flow": 2296,
+              "apap": 2289,
+              "local_flow": 2288
+            },
+            {
+              "native_a_x": 395,
+              "anchor_a": 2289,
+              "global_h": 2298,
+              "global_h_flow": 2297,
+              "apap": 2290,
+              "local_flow": 2289
+            },
+            {
+              "native_a_x": 400,
+              "anchor_a": 2290,
+              "global_h": 2300,
+              "global_h_flow": 2299,
+              "apap": 2291,
+              "local_flow": 2291
+            },
+            {
+              "native_a_x": 405,
+              "anchor_a": 2292,
+              "global_h": 2301,
+              "global_h_flow": 2301,
+              "apap": 2293,
+              "local_flow": 2292
+            },
+            {
+              "native_a_x": 410,
+              "anchor_a": 2293,
+              "global_h": 2302,
+              "global_h_flow": 2302,
+              "apap": 2294,
+              "local_flow": 2293
+            },
+            {
+              "native_a_x": 415,
+              "anchor_a": 2294,
+              "global_h": 2303,
+              "global_h_flow": 2303,
+              "apap": 2295,
+              "local_flow": 2294
+            },
+            {
+              "native_a_x": 420,
+              "anchor_a": 2296,
+              "global_h": 2305,
+              "global_h_flow": 2305,
+              "apap": 2296,
+              "local_flow": 2296
+            },
+            {
+              "native_a_x": 425,
+              "anchor_a": 2297,
+              "global_h": 2306,
+              "global_h_flow": 2306,
+              "apap": 2298,
+              "local_flow": 2297
+            },
+            {
+              "native_a_x": 430,
+              "anchor_a": 2298,
+              "global_h": 2307,
+              "global_h_flow": 2307,
+              "apap": 2299,
+              "local_flow": 2298
+            },
+            {
+              "native_a_x": 435,
+              "anchor_a": 2299,
+              "global_h": 2309,
+              "global_h_flow": 2309,
+              "apap": 2301,
+              "local_flow": 2300
+            },
+            {
+              "native_a_x": 440,
+              "anchor_a": 2301,
+              "global_h": 2310,
+              "global_h_flow": 2310,
+              "apap": 2302,
+              "local_flow": 2301
+            },
+            {
+              "native_a_x": 445,
+              "anchor_a": 2302,
+              "global_h": 2311,
+              "global_h_flow": 2311,
+              "apap": 2303,
+              "local_flow": 2302
+            },
+            {
+              "native_a_x": 450,
+              "anchor_a": 2303,
+              "global_h": 2312,
+              "global_h_flow": 2312,
+              "apap": 2304,
+              "local_flow": 2303
+            },
+            {
+              "native_a_x": 455,
+              "anchor_a": 2305,
+              "global_h": 2314,
+              "global_h_flow": 2314,
+              "apap": 2306,
+              "local_flow": 2305
+            },
+            {
+              "native_a_x": 460,
+              "anchor_a": 2306,
+              "global_h": 2315,
+              "global_h_flow": 2315,
+              "apap": 2307,
+              "local_flow": 2306
+            },
+            {
+              "native_a_x": 465,
+              "anchor_a": 2307,
+              "global_h": 2316,
+              "global_h_flow": 2316,
+              "apap": 2308,
+              "local_flow": 2307
+            },
+            {
+              "native_a_x": 470,
+              "anchor_a": 2308,
+              "global_h": 2318,
+              "global_h_flow": 2318,
+              "apap": 2310,
+              "local_flow": 2308
+            },
+            {
+              "native_a_x": 475,
+              "anchor_a": 2310,
+              "global_h": 2319,
+              "global_h_flow": 2319,
+              "apap": 2311,
+              "local_flow": 2310
+            },
+            {
+              "native_a_x": 480,
+              "anchor_a": 2311,
+              "global_h": 2320,
+              "global_h_flow": 2320,
+              "apap": 2312,
+              "local_flow": 2311
+            },
+            {
+              "native_a_x": 485,
+              "anchor_a": 2312,
+              "global_h": 2322,
+              "global_h_flow": 2322,
+              "apap": 2314,
+              "local_flow": 2312
+            },
+            {
+              "native_a_x": 490,
+              "anchor_a": 2314,
+              "global_h": 2323,
+              "global_h_flow": 2323,
+              "apap": 2315,
+              "local_flow": 2313
+            },
+            {
+              "native_a_x": 495,
+              "anchor_a": 2315,
+              "global_h": 2324,
+              "global_h_flow": 2324,
+              "apap": 2316,
+              "local_flow": 2315
+            },
+            {
+              "native_a_x": 500,
+              "anchor_a": 2316,
+              "global_h": 2325,
+              "global_h_flow": 2325,
+              "apap": 2318,
+              "local_flow": 2316
+            }
+          ],
+          "protocol": "Order5A platform_edge_audit: x=320..500 step 5, y=round(2195+.25*x) +/-28 native A px, strongest 4px gray drop, 7px profile width, >=60 DN contrast in every layer."
+        },
+        "methods": {
+          "global_h": {
+            "gradient_residual": 1.6015774011611938,
+            "structure_ncc": 0.008922216124579194,
+            "evaluated_pixels": 104668
+          },
+          "global_h_flow": {
+            "gradient_residual": 1.595067024230957,
+            "structure_ncc": 0.018867854038394822,
+            "evaluated_pixels": 104668
+          },
+          "apap": {
+            "gradient_residual": 1.3596336841583252,
+            "structure_ncc": 0.040638546009788896,
+            "evaluated_pixels": 104668
+          },
+          "local_flow": {
+            "gradient_residual": 0.9073550701141357,
+            "structure_ncc": 0.5052175683632001,
+            "evaluated_pixels": 104668
+          }
+        },
+        "elapsed_s": 6.558824599953368,
+        "matcher": "sift",
+        "archive_A_translation": [
+          1534,
+          101
+        ],
+        "new_A_translation": [
+          1581,
+          196
+        ],
+        "new_crop_xyxy": [
+          1788,
+          2339,
+          2176,
+          2619
+        ],
+        "apap_mode": "apap",
+        "apap_folded_cells": 0,
+        "new_crop_valid_union_pixels": 108640,
+        "crop_imputed_pixels": 0,
+        "apap_meta": {
+          "feature_method": "SIFT",
+          "raw_keypoints_a": 8001,
+          "raw_keypoints_b": 8000,
+          "good_matches": 1631,
+          "inliers": 1188,
+          "inlier_ratio": 0.7283874923359902,
+          "warp_inliers": 1452,
+          "secondary_plane_inliers": 264,
+          "warp_mode_applied": "apap",
+          "global_rmse_px": 14.986600301840667,
+          "apap_rmse_px": 8.108265421166868,
+          "folded_cells": 0,
+          "rmse_point_count": 1452,
+          "apap_grid_rows": 20,
+          "apap_grid_cols": 20,
+          "apap_support_points": 1074,
+          "apap_coverage_ratio": 0.35563298379498837,
+          "apap_sigma_px": 124.54,
+          "proposed_folded_cells": 0,
+          "min_jacobian_ratio": 0.7956564913576494,
+          "mesh_lipschitz": 0.24315191262906768,
+          "displacement_limit_px": 70.25310663932164,
+          "max_displacement_px": 51.95021591819377,
+          "candidate_rmse_px": 8.108265421166868,
+          "elapsed_s": 0.8484518999466673,
+          "warp_mode_requested": "apap",
+          "warp_seconds": 0.9647469000192359,
+          "overlap_ratio": 0.5105052175843694,
+          "canvas_width": 3833,
+          "canvas_height": 4965
+        },
+        "homography_b_to_a": [
+          [
+            1.346141075875079,
+            0.07220368361236885,
+            -1580.7814130770191
+          ],
+          [
+            0.16564580445685217,
+            1.2412811820216378,
+            -195.58298516308707
+          ],
+          [
+            0.00015620548828711975,
+            6.614683000300352e-08,
+            1.0
+          ]
+        ],
+        "archived_H_reproduced": false,
+        "apap_only_vs_flow_render_changed_pixels": 100006
+      },
+      "accepted": true,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 1.1243442296981812,
+          "structure_ncc": 0.2326000395035973,
+          "evaluated_pixels": 4544126
+        },
+        "after": {
+          "gradient_residual": 0.5413095355033875,
+          "structure_ncc": 0.7324236789196038,
+          "evaluated_pixels": 4544126
+        },
+        "backend": "dis",
+        "min_detJ": 0.25085940957069397,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.5678818512580491,
+        "candidate": {
+          "gradient_residual": 0.5413095355033875,
+          "structure_ncc": 0.7324236789196038,
+          "evaluated_pixels": 4544126
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 1,
+        "accepted": true,
+        "reason": "improved"
+      },
+      "min_detJ": 0.25085940957069397,
+      "folded_pixels": 0,
+      "timing_s": {
+        "flow": 4.092971900012344,
+        "seam_multiband": 0.8440490999491885,
+        "registration_apap": 6.385833499953151
+      },
+      "platform_lip": {
+        "median_vertical_gap_px": {
+          "global_h_flow": 9.0,
+          "local_flow": 0.0,
+          "apap": 2.0,
+          "global_h": 9.0
+        },
+        "samples": [
+          {
+            "native_a_x": 320,
+            "anchor_a": 2270,
+            "global_h": 2279,
+            "global_h_flow": 2279,
+            "apap": 2272,
+            "local_flow": 2270
+          },
+          {
+            "native_a_x": 325,
+            "anchor_a": 2271,
+            "global_h": 2280,
+            "global_h_flow": 2280,
+            "apap": 2274,
+            "local_flow": 2271
+          },
+          {
+            "native_a_x": 330,
+            "anchor_a": 2273,
+            "global_h": 2282,
+            "global_h_flow": 2282,
+            "apap": 2275,
+            "local_flow": 2273
+          },
+          {
+            "native_a_x": 335,
+            "anchor_a": 2274,
+            "global_h": 2283,
+            "global_h_flow": 2283,
+            "apap": 2276,
+            "local_flow": 2274
+          },
+          {
+            "native_a_x": 340,
+            "anchor_a": 2275,
+            "global_h": 2284,
+            "global_h_flow": 2284,
+            "apap": 2278,
+            "local_flow": 2275
+          },
+          {
+            "native_a_x": 345,
+            "anchor_a": 2276,
+            "global_h": 2285,
+            "global_h_flow": 2285,
+            "apap": 2279,
+            "local_flow": 2277
+          },
+          {
+            "native_a_x": 350,
+            "anchor_a": 2278,
+            "global_h": 2287,
+            "global_h_flow": 2287,
+            "apap": 2280,
+            "local_flow": 2278
+          },
+          {
+            "native_a_x": 355,
+            "anchor_a": 2279,
+            "global_h": 2288,
+            "global_h_flow": 2288,
+            "apap": 2282,
+            "local_flow": 2279
+          },
+          {
+            "native_a_x": 360,
+            "anchor_a": 2280,
+            "global_h": 2289,
+            "global_h_flow": 2289,
+            "apap": 2283,
+            "local_flow": 2280
+          },
+          {
+            "native_a_x": 365,
+            "anchor_a": 2282,
+            "global_h": 2290,
+            "global_h_flow": 2290,
+            "apap": 2284,
+            "local_flow": 2282
+          },
+          {
+            "native_a_x": 370,
+            "anchor_a": 2283,
+            "global_h": 2292,
+            "global_h_flow": 2292,
+            "apap": 2285,
+            "local_flow": 2283
+          },
+          {
+            "native_a_x": 375,
+            "anchor_a": 2284,
+            "global_h": 2293,
+            "global_h_flow": 2293,
+            "apap": 2287,
+            "local_flow": 2284
+          },
+          {
+            "native_a_x": 380,
+            "anchor_a": 2285,
+            "global_h": 2294,
+            "global_h_flow": 2294,
+            "apap": 2288,
+            "local_flow": 2285
+          },
+          {
+            "native_a_x": 385,
+            "anchor_a": 2287,
+            "global_h": 2296,
+            "global_h_flow": 2295,
+            "apap": 2289,
+            "local_flow": 2287
+          },
+          {
+            "native_a_x": 390,
+            "anchor_a": 2288,
+            "global_h": 2297,
+            "global_h_flow": 2296,
+            "apap": 2290,
+            "local_flow": 2288
+          },
+          {
+            "native_a_x": 395,
+            "anchor_a": 2289,
+            "global_h": 2298,
+            "global_h_flow": 2297,
+            "apap": 2292,
+            "local_flow": 2289
+          },
+          {
+            "native_a_x": 400,
+            "anchor_a": 2290,
+            "global_h": 2300,
+            "global_h_flow": 2299,
+            "apap": 2293,
+            "local_flow": 2291
+          },
+          {
+            "native_a_x": 405,
+            "anchor_a": 2292,
+            "global_h": 2301,
+            "global_h_flow": 2301,
+            "apap": 2294,
+            "local_flow": 2292
+          },
+          {
+            "native_a_x": 410,
+            "anchor_a": 2293,
+            "global_h": 2302,
+            "global_h_flow": 2302,
+            "apap": 2296,
+            "local_flow": 2293
+          },
+          {
+            "native_a_x": 415,
+            "anchor_a": 2294,
+            "global_h": 2303,
+            "global_h_flow": 2303,
+            "apap": 2297,
+            "local_flow": 2294
+          },
+          {
+            "native_a_x": 420,
+            "anchor_a": 2296,
+            "global_h": 2305,
+            "global_h_flow": 2305,
+            "apap": 2298,
+            "local_flow": 2296
+          },
+          {
+            "native_a_x": 425,
+            "anchor_a": 2297,
+            "global_h": 2306,
+            "global_h_flow": 2306,
+            "apap": 2299,
+            "local_flow": 2297
+          },
+          {
+            "native_a_x": 430,
+            "anchor_a": 2298,
+            "global_h": 2307,
+            "global_h_flow": 2307,
+            "apap": 2301,
+            "local_flow": 2298
+          },
+          {
+            "native_a_x": 435,
+            "anchor_a": 2299,
+            "global_h": 2309,
+            "global_h_flow": 2309,
+            "apap": 2302,
+            "local_flow": 2300
+          },
+          {
+            "native_a_x": 440,
+            "anchor_a": 2301,
+            "global_h": 2310,
+            "global_h_flow": 2310,
+            "apap": 2303,
+            "local_flow": 2301
+          },
+          {
+            "native_a_x": 445,
+            "anchor_a": 2302,
+            "global_h": 2311,
+            "global_h_flow": 2311,
+            "apap": 2304,
+            "local_flow": 2302
+          },
+          {
+            "native_a_x": 450,
+            "anchor_a": 2303,
+            "global_h": 2312,
+            "global_h_flow": 2312,
+            "apap": 2306,
+            "local_flow": 2303
+          },
+          {
+            "native_a_x": 455,
+            "anchor_a": 2305,
+            "global_h": 2314,
+            "global_h_flow": 2314,
+            "apap": 2307,
+            "local_flow": 2305
+          },
+          {
+            "native_a_x": 460,
+            "anchor_a": 2306,
+            "global_h": 2315,
+            "global_h_flow": 2315,
+            "apap": 2308,
+            "local_flow": 2306
+          },
+          {
+            "native_a_x": 465,
+            "anchor_a": 2307,
+            "global_h": 2316,
+            "global_h_flow": 2316,
+            "apap": 2309,
+            "local_flow": 2307
+          },
+          {
+            "native_a_x": 470,
+            "anchor_a": 2308,
+            "global_h": 2318,
+            "global_h_flow": 2318,
+            "apap": 2311,
+            "local_flow": 2308
+          },
+          {
+            "native_a_x": 475,
+            "anchor_a": 2310,
+            "global_h": 2319,
+            "global_h_flow": 2319,
+            "apap": 2312,
+            "local_flow": 2310
+          },
+          {
+            "native_a_x": 480,
+            "anchor_a": 2311,
+            "global_h": 2320,
+            "global_h_flow": 2320,
+            "apap": 2313,
+            "local_flow": 2311
+          },
+          {
+            "native_a_x": 485,
+            "anchor_a": 2312,
+            "global_h": 2322,
+            "global_h_flow": 2322,
+            "apap": 2315,
+            "local_flow": 2312
+          },
+          {
+            "native_a_x": 490,
+            "anchor_a": 2314,
+            "global_h": 2323,
+            "global_h_flow": 2323,
+            "apap": 2316,
+            "local_flow": 2313
+          },
+          {
+            "native_a_x": 495,
+            "anchor_a": 2315,
+            "global_h": 2324,
+            "global_h_flow": 2324,
+            "apap": 2317,
+            "local_flow": 2315
+          },
+          {
+            "native_a_x": 500,
+            "anchor_a": 2316,
+            "global_h": 2325,
+            "global_h_flow": 2325,
+            "apap": 2318,
+            "local_flow": 2316
+          }
+        ],
+        "protocol": "Order5A platform_edge_audit: x=320..500 step 5, y=round(2195+.25*x) +/-28 native A px, strongest 4px gray drop, 7px profile width, >=60 DN contrast in every layer."
+      },
+      "methods": {
+        "global_h": {
+          "gradient_residual": 1.6015774011611938,
+          "structure_ncc": 0.008922216124579194,
+          "evaluated_pixels": 104668
+        },
+        "global_h_flow": {
+          "gradient_residual": 1.595067024230957,
+          "structure_ncc": 0.018867854038394822,
+          "evaluated_pixels": 104668
+        },
+        "apap": {
+          "gradient_residual": 1.560987114906311,
+          "structure_ncc": -0.12754796878047475,
+          "evaluated_pixels": 104668
+        },
+        "local_flow": {
+          "gradient_residual": 0.9616485834121704,
+          "structure_ncc": 0.4536664135315047,
+          "evaluated_pixels": 104668
+        }
+      },
+      "elapsed_s": 11.322854499914683,
+      "matcher": "loftr",
+      "archive_A_translation": [
+        1534,
+        101
+      ],
+      "new_A_translation": [
+        1534,
+        101
+      ],
+      "new_crop_xyxy": [
+        1741,
+        2244,
+        2129,
+        2524
+      ],
+      "apap_mode": "apap",
+      "apap_folded_cells": 0,
+      "new_crop_valid_union_pixels": 108640,
+      "crop_imputed_pixels": 0,
+      "apap_meta": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 1068,
+        "raw_keypoints_b": 1068,
+        "good_matches": 1068,
+        "inliers": 405,
+        "inlier_ratio": 0.3792134831460674,
+        "warp_inliers": 909,
+        "secondary_plane_inliers": 504,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 22.26758844521697,
+        "apap_rmse_px": 6.716121252308583,
+        "folded_cells": 0,
+        "rmse_point_count": 909,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 908,
+        "apap_coverage_ratio": 0.35935996200473685,
+        "apap_sigma_px": 123.0125,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.8350081695212848,
+        "mesh_lipschitz": 0.22623001667512094,
+        "displacement_limit_px": 76.94122068146011,
+        "max_displacement_px": 54.523857189608584,
+        "candidate_rmse_px": 6.716121252308583,
+        "elapsed_s": 1.1076314001111314,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 1.250412099994719,
+        "overlap_ratio": 0.5079547069271758,
+        "canvas_width": 3786,
+        "canvas_height": 4812
+      },
+      "homography_b_to_a": [
+        [
+          1.286422895507658,
+          0.07983306703637227,
+          -1533.0519271567143
+        ],
+        [
+          0.1143744349266015,
+          1.2017034777730964,
+          -100.59643118228038
+        ],
+        [
+          0.00013512772864330996,
+          -2.0758267989153483e-07,
+          1.0
+        ]
+      ],
+      "archived_H_reproduced": true,
+      "apap_only_vs_flow_render_changed_pixels": 103773,
+      "case": "ges-ges-18-railstation-1-3afa9293",
+      "archived": {
+        "baseline": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/ges-ges-18-railstation-1-3afa9293/08_optimal_multiband.png",
+          "blind_png": "images/7bb7f7bbcaa04598.png",
+          "sha256": "7bb7f7bbcaa04598c2cd89a03682538928fbdeaf1f5d5b05de99a01cfb27422d"
+        },
+        "candidate": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/ges-ges-18-railstation-1-3afa9293/gpt26_repaired.png",
+          "blind_png": "images/6cf7835ab705d954.png",
+          "sha256": "6cf7835ab705d954cfd923c15a90c7e77423f3710383d49a081fa33d0e9f35d5"
+        }
+      },
+      "crop_max_shift_px": 16.96158218383789
+    },
+    "q12": {
+      "sources": [
+        {
+          "path": ".work/order27-public/medium00.jpg",
+          "origin": "ppwwyyxx/OpenPano release 0.1 / example-data.tgz / CMU0",
+          "sha256": "147f42f320abbecfdbeb9776a0ce392bac38442345fc7a39840c4c45aecdb680",
+          "verified_archived_input_png_sha256": "ed7379c58b525800fca70183a18859e7d4eda024a803acf5f6e81f3d5e6dd881"
+        },
+        {
+          "path": ".work/order27-public/medium01.jpg",
+          "origin": "ppwwyyxx/OpenPano release 0.1 / example-data.tgz / CMU0",
+          "sha256": "dc9ca7b7ddbab36fb9e927f34eda2148febd1aa93a0003b186abd6c496af5f5d",
+          "verified_archived_input_png_sha256": "76586b15594d3142eaa39994ce4e7b49a2796e45f253e2d37bcf6508997d6a57"
+        }
+      ],
+      "crop_xyxy": [
+        965,
+        55,
+        1595,
+        705
+      ],
+      "method_note": "Primary uses historical CPU LoFTR@640 then APAP + flow. The SIFT sensitivity run uses both cases, never the better matcher per case. Both estimate from original A/B. Old H is evaluated independently from frozen Order5A geometry, checked against blind pixels.",
+      "ncc_and_residual_support": "For each matcher: same old/new acquisition-mask intersection in exact blind crop; 3px metric erosion. Source-layer metrics, not scores on the merged AI image.",
+      "old_gpt_metrics": null,
+      "old_gpt_note": "Single archived RGB crop, no post-GPT source layers or independent truth; structural NCC/gradient residual not defined.",
+      "weights_sha256": "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec",
+      "old_warp_and_blend_rerun_s": 0.3218724000034854,
+      "old_crop_valid_union_pixels": 400865,
+      "crop_total_pixels": 409500,
+      "old_rerender_vs_blind_changed_pixels": 0,
+      "old_rerender_vs_blind_mae_dn": 0.0,
+      "old_h_flow": {
+        "accepted": true,
+        "diagnostics": {
+          "before": {
+            "gradient_residual": 1.1981960535049438,
+            "structure_ncc": 0.18867692133236272,
+            "evaluated_pixels": 808626
+          },
+          "after": {
+            "gradient_residual": 0.6481299996376038,
+            "structure_ncc": 0.6690471735134527,
+            "evaluated_pixels": 808626
+          },
+          "backend": "dis",
+          "min_detJ": 0.4112398326396942,
+          "folded_pixels": 0,
+          "confidence_fraction": 0.49397772600300077,
+          "candidate": {
+            "gradient_residual": 0.6481299996376038,
+            "structure_ncc": 0.6690471735134527,
+            "evaluated_pixels": 808626
+          },
+          "candidate_damping": 1.0,
+          "candidate_local_guard_passes": 1,
+          "accepted": true,
+          "reason": "improved"
+        },
+        "min_detJ": 0.4112398326396942,
+        "folded_pixels": 0,
+        "timing_s": {
+          "flow": 0.6507633000146598,
+          "seam_multiband": 0.38488860009238124
+        }
+      },
+      "sift_sensitivity": {
+        "accepted": true,
+        "diagnostics": {
+          "before": {
+            "gradient_residual": 0.5381402969360352,
+            "structure_ncc": 0.7169059813317444,
+            "evaluated_pixels": 809453
+          },
+          "after": {
+            "gradient_residual": 0.4321698546409607,
+            "structure_ncc": 0.8133184071804573,
+            "evaluated_pixels": 809453
+          },
+          "backend": "dis",
+          "min_detJ": 0.4085172712802887,
+          "folded_pixels": 0,
+          "confidence_fraction": 0.5162563629472647,
+          "candidate": {
+            "gradient_residual": 0.4321698546409607,
+            "structure_ncc": 0.8133184071804573,
+            "evaluated_pixels": 809453
+          },
+          "candidate_damping": 1.0,
+          "candidate_local_guard_passes": 1,
+          "accepted": true,
+          "reason": "improved"
+        },
+        "min_detJ": 0.4085172712802887,
+        "folded_pixels": 0,
+        "timing_s": {
+          "flow": 0.7173933000303805,
+          "seam_multiband": 0.4294173000380397,
+          "registration_apap": 1.093045800109394
+        },
+        "methods": {
+          "global_h": {
+            "gradient_residual": 1.0099340677261353,
+            "structure_ncc": 0.3643164760950084,
+            "evaluated_pixels": 182595
+          },
+          "global_h_flow": {
+            "gradient_residual": 0.8062894344329834,
+            "structure_ncc": 0.5953761772230829,
+            "evaluated_pixels": 182595
+          },
+          "apap": {
+            "gradient_residual": 1.2281973361968994,
+            "structure_ncc": 0.18892464940171041,
+            "evaluated_pixels": 182595
+          },
+          "local_flow": {
+            "gradient_residual": 0.833318293094635,
+            "structure_ncc": 0.5491209981706617,
+            "evaluated_pixels": 182595
+          }
+        },
+        "elapsed_s": 2.239856400177814,
+        "matcher": "sift",
+        "archive_A_translation": [
+          0,
+          144
+        ],
+        "new_A_translation": [
+          0,
+          123
+        ],
+        "new_crop_xyxy": [
+          965,
+          34,
+          1595,
+          684
+        ],
+        "apap_mode": "apap",
+        "apap_folded_cells": 0,
+        "new_crop_valid_union_pixels": 394924,
+        "crop_imputed_pixels": 0,
+        "apap_meta": {
+          "feature_method": "SIFT",
+          "raw_keypoints_a": 6280,
+          "raw_keypoints_b": 5636,
+          "good_matches": 1773,
+          "inliers": 1597,
+          "inlier_ratio": 0.9007332205301748,
+          "warp_inliers": 1743,
+          "secondary_plane_inliers": 146,
+          "warp_mode_applied": "apap",
+          "global_rmse_px": 3.4122541903109442,
+          "apap_rmse_px": 0.7079224775746416,
+          "folded_cells": 0,
+          "rmse_point_count": 1743,
+          "apap_grid_rows": 20,
+          "apap_grid_cols": 20,
+          "apap_support_points": 1550,
+          "apap_coverage_ratio": 0.481062397920348,
+          "apap_sigma_px": 39.015,
+          "proposed_folded_cells": 0,
+          "min_jacobian_ratio": 0.8567397766086605,
+          "mesh_lipschitz": 0.2843673428174905,
+          "displacement_limit_px": 26.556896652888085,
+          "max_displacement_px": 18.73462997779496,
+          "candidate_rmse_px": 0.7079224775746416,
+          "elapsed_s": 0.19289609999395907,
+          "warp_mode_requested": "apap",
+          "warp_seconds": 0.21042740007396787,
+          "overlap_ratio": 0.7280374412208322,
+          "canvas_width": 1801,
+          "canvas_height": 1105
+        },
+        "homography_b_to_a": [
+          [
+            0.6766281349831509,
+            0.027926585422093607,
+            307.7158435929611
+          ],
+          [
+            -0.10309855564064077,
+            0.8589309032503746,
+            49.972330635687655
+          ],
+          [
+            -0.00024287760875305755,
+            -1.3173110270564846e-05,
+            1.0
+          ]
+        ],
+        "archived_H_reproduced": false,
+        "apap_only_vs_flow_render_changed_pixels": 185604
+      },
+      "accepted": true,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 1.0046476125717163,
+          "structure_ncc": 0.33181506106344744,
+          "evaluated_pixels": 809950
+        },
+        "after": {
+          "gradient_residual": 0.5733489394187927,
+          "structure_ncc": 0.6971586119324734,
+          "evaluated_pixels": 809950
+        },
+        "backend": "dis",
+        "min_detJ": 0.4134294390678406,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.4969985933760801,
+        "candidate": {
+          "gradient_residual": 0.5733489394187927,
+          "structure_ncc": 0.6971586119324734,
+          "evaluated_pixels": 809950
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 1,
+        "accepted": true,
+        "reason": "improved"
+      },
+      "min_detJ": 0.4134294390678406,
+      "folded_pixels": 0,
+      "timing_s": {
+        "flow": 0.7417587999952957,
+        "seam_multiband": 0.3863533999538049,
+        "registration_apap": 5.767734599998221
+      },
+      "methods": {
+        "global_h": {
+          "gradient_residual": 1.0099340677261353,
+          "structure_ncc": 0.3643164760950084,
+          "evaluated_pixels": 182595
+        },
+        "global_h_flow": {
+          "gradient_residual": 0.8062894344329834,
+          "structure_ncc": 0.5953761772230829,
+          "evaluated_pixels": 182595
+        },
+        "apap": {
+          "gradient_residual": 0.9065233469009399,
+          "structure_ncc": 0.5073366299918673,
+          "evaluated_pixels": 182595
+        },
+        "local_flow": {
+          "gradient_residual": 0.794791042804718,
+          "structure_ncc": 0.5933865546548145,
+          "evaluated_pixels": 182595
+        }
+      },
+      "elapsed_s": 6.895846799947321,
+      "matcher": "loftr",
+      "archive_A_translation": [
+        0,
+        144
+      ],
+      "new_A_translation": [
+        0,
+        144
+      ],
+      "new_crop_xyxy": [
+        965,
+        55,
+        1595,
+        705
+      ],
+      "apap_mode": "apap",
+      "apap_folded_cells": 0,
+      "new_crop_valid_union_pixels": 400865,
+      "crop_imputed_pixels": 0,
+      "apap_meta": {
+        "feature_method": "LoFTR",
+        "raw_keypoints_a": 902,
+        "raw_keypoints_b": 902,
+        "good_matches": 902,
+        "inliers": 743,
+        "inlier_ratio": 0.8237250554323725,
+        "warp_inliers": 839,
+        "secondary_plane_inliers": 96,
+        "warp_mode_applied": "apap",
+        "global_rmse_px": 2.8902937616135524,
+        "apap_rmse_px": 1.5327459444197928,
+        "folded_cells": 0,
+        "rmse_point_count": 839,
+        "apap_grid_rows": 20,
+        "apap_grid_cols": 20,
+        "apap_support_points": 839,
+        "apap_coverage_ratio": 0.40528670442102166,
+        "apap_sigma_px": 39.015,
+        "proposed_folded_cells": 0,
+        "min_jacobian_ratio": 0.8521143514452523,
+        "mesh_lipschitz": 0.20919201928259465,
+        "displacement_limit_px": 16.731945877511052,
+        "max_displacement_px": 12.967471751389644,
+        "candidate_rmse_px": 1.5327459444197928,
+        "elapsed_s": 0.1528030999470502,
+        "warp_mode_requested": "apap",
+        "warp_seconds": 0.16860029997769743,
+        "overlap_ratio": 0.7285200958211339,
+        "canvas_width": 1785,
+        "canvas_height": 1087
+      },
+      "homography_b_to_a": [
+        [
+          0.7153364738925668,
+          0.06234541425014608,
+          300.2178525676337
+        ],
+        [
+          -0.10557471713388175,
+          0.9211221384981291,
+          38.416136789733
+        ],
+        [
+          -0.0002391020967246746,
+          6.141186686603262e-05,
+          1.0
+        ]
+      ],
+      "archived_H_reproduced": true,
+      "apap_only_vs_flow_render_changed_pixels": 182372,
+      "case": "openpano-example-data-cmu0-ca577bf1",
+      "archived": {
+        "baseline": {
+          "method": "避障切缝＋多频段",
+          "role": "baseline",
+          "source": "outputs/order1-seam-cut-20261127/cases/openpano-example-data-cmu0-ca577bf1/08_optimal_multiband.png",
+          "blind_png": "images/56780e35d55c4ac9.png",
+          "sha256": "56780e35d55c4ac96ff494e9d45389f55148820445e22cbca5078fd112ff6d93"
+        },
+        "candidate": {
+          "method": "切缝＋GPT-Image-2.6",
+          "role": "candidate",
+          "source": "outputs/order2-gpt26-seam-20261127/cases/openpano-example-data-cmu0-ca577bf1/gpt26_repaired.png",
+          "blind_png": "images/7656d3a5845753b6.png",
+          "sha256": "7656d3a5845753b6f232425ca6f03a3faeb33dce3f79a33d63374b94235742d1"
+        }
+      },
+      "crop_max_shift_px": 4.465489864349365
+    }
+  },
+  "regression": [
+    {
+      "case": "grass_hard",
+      "source": "data/benchmark/sources/grass.png",
+      "sha256": "b18dae4c68bf850a7a7b28a29d1846c76be890665117b57fd125fe29c4d4ede6",
+      "scope": "aligned controlled views of Order8 scene",
+      "elapsed_s": 0.09239420003723353,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 0.0472000390291214,
+          "structure_ncc": 0.9994631676943408,
+          "evaluated_pixels": 126500
+        },
+        "after": {
+          "gradient_residual": 0.0472000390291214,
+          "structure_ncc": 0.9994631676943408,
+          "evaluated_pixels": 126500
+        },
+        "backend": "dis",
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.9567642211914062,
+        "candidate": {
+          "gradient_residual": 0.047587987035512924,
+          "structure_ncc": 0.9994528753868761,
+          "evaluated_pixels": 126500
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 0,
+        "reason": "no_significant_structural_gain",
+        "accepted": false
+      },
+      "accepted": false,
+      "folded_pixels": 0,
+      "changed_source_pixels": 0,
+      "changed_fused_pixels": 0
+    },
+    {
+      "case": "gravel_hard",
+      "source": "data/benchmark/sources/gravel.png",
+      "sha256": "3d51ad45f789cd8b98534b7af6bce774e499ead45421135afd757358c7230009",
+      "scope": "aligned controlled views of Order8 scene",
+      "elapsed_s": 0.08421499992255121,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 0.04949241504073143,
+          "structure_ncc": 0.9990096467521759,
+          "evaluated_pixels": 126500
+        },
+        "after": {
+          "gradient_residual": 0.04949241504073143,
+          "structure_ncc": 0.9990096467521759,
+          "evaluated_pixels": 126500
+        },
+        "backend": "dis",
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.957366943359375,
+        "candidate": {
+          "gradient_residual": 0.0496937558054924,
+          "structure_ncc": 0.999002213165481,
+          "evaluated_pixels": 126500
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 0,
+        "reason": "no_significant_structural_gain",
+        "accepted": false
+      },
+      "accepted": false,
+      "folded_pixels": 0,
+      "changed_source_pixels": 0,
+      "changed_fused_pixels": 0
+    },
+    {
+      "case": "rew-apap-railtracks-76259972",
+      "source": "deliverables/final-showcase/assets/rail-seam.png",
+      "sha256": "c025b258f17603ce5a2e869651e5c88953f8e244a69a21f3fba1394ad0a8e01b",
+      "scope": "aligned controlled views of Order8 scene",
+      "elapsed_s": 0.1037548000458628,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 0.067427858710289,
+          "structure_ncc": 0.9989557389406987,
+          "evaluated_pixels": 148836
+        },
+        "after": {
+          "gradient_residual": 0.067427858710289,
+          "structure_ncc": 0.9989557389406987,
+          "evaluated_pixels": 148836
+        },
+        "backend": "dis",
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.62087890625,
+        "candidate": {
+          "gradient_residual": 0.06982668489217758,
+          "structure_ncc": 0.9988950776840704,
+          "evaluated_pixels": 148836
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 0,
+        "reason": "no_significant_structural_gain",
+        "accepted": false
+      },
+      "accepted": false,
+      "folded_pixels": 0,
+      "changed_source_pixels": 0,
+      "changed_fused_pixels": 0
+    },
+    {
+      "case": "ges-apap-01-garden-b6f9916a",
+      "source": "deliverables/final-showcase/assets/garden-seam.png",
+      "sha256": "0adaa19785da84b0394d8a5f6d0a04593edbb970f1fee6f1961b4916c7b38937",
+      "scope": "aligned controlled views of Order8 scene",
+      "elapsed_s": 0.039439699961803854,
+      "diagnostics": {
+        "before": {
+          "gradient_residual": 0.11381537467241287,
+          "structure_ncc": 0.9897402387143042,
+          "evaluated_pixels": 46898
+        },
+        "after": {
+          "gradient_residual": 0.11381537467241287,
+          "structure_ncc": 0.9897402387143042,
+          "evaluated_pixels": 46898
+        },
+        "backend": "dis",
+        "min_detJ": 1.0,
+        "folded_pixels": 0,
+        "confidence_fraction": 0.6243848325937879,
+        "candidate": {
+          "gradient_residual": 0.11530595272779465,
+          "structure_ncc": 0.9895862731001314,
+          "evaluated_pixels": 46898
+        },
+        "candidate_damping": 1.0,
+        "candidate_local_guard_passes": 0,
+        "reason": "no_significant_structural_gain",
+        "accepted": false
+      },
+      "accepted": false,
+      "folded_pixels": 0,
+      "changed_source_pixels": 0,
+      "changed_fused_pixels": 0
+    }
+  ],
+  "review": {
+    "q05": {
+      "inset_crop_relative_xyxy": [
+        32,
+        89,
+        188,
+        151
+      ],
+      "inset_scale": 4,
+      "full_crop_scale": 1,
+      "detail_plate": "detail/q05_full_4x.png"
+    },
+    "q06": {
+      "inset_crop_relative_xyxy": [
+        32,
+        89,
+        188,
+        151
+      ],
+      "inset_scale": 4,
+      "full_crop_scale": 1,
+      "detail_plate": "detail/q06_full_4x.png"
+    },
+    "q07": {
+      "inset_crop_relative_xyxy": [
+        32,
+        89,
+        188,
+        151
+      ],
+      "inset_scale": 4,
+      "full_crop_scale": 1,
+      "detail_plate": "detail/q07_full_4x.png"
+    },
+    "q09": {
+      "inset_crop_relative_xyxy": [
+        116,
+        109,
+        272,
+        171
+      ],
+      "inset_scale": 4,
+      "full_crop_scale": 1,
+      "detail_plate": "detail/q09_full_4x.png"
+    },
+    "q12": {
+      "inset_crop_relative_xyxy": [
+        237,
+        294,
+        393,
+        356
+      ],
+      "inset_scale": 4,
+      "full_crop_scale": 1,
+      "detail_plate": "detail/q12_full_4x.png"
+    }
+  }
+}

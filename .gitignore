@@ -333,3 +333,16 @@ data/order23/*
 !/outputs/v24-grand-release-20261128/*.json
 !/outputs/v24-grand-release-20261128/SHA256SUMS.txt
 !/outputs/v24-grand-release-20261128/pytest.log
+
+# Order 27: publish exact derived windows, charts and numeric receipts only.
+!/outputs/order27-local-flow-snap-20261129/
+/outputs/order27-local-flow-snap-20261129/*
+!/outputs/order27-local-flow-snap-20261129/blind_5_failures_fixed_overview.png
+!/outputs/order27-local-flow-snap-20261129/local_flow_metrics.csv
+!/outputs/order27-local-flow-snap-20261129/local_flow_report.json
+!/outputs/order27-local-flow-snap-20261129/local_guard_synthetic.json
+!/outputs/order27-local-flow-snap-20261129/pytest.json
+!/outputs/order27-local-flow-snap-20261129/README.md
+!/outputs/order27-local-flow-snap-20261129/native/
+!/outputs/order27-local-flow-snap-20261129/detail/
+!/outputs/order27-local-flow-snap-20261129/ablations/

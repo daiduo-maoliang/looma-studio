@@ -45,6 +45,11 @@ def load_config(path: str | Path | None = None, *, overrides: dict | None = None
 
 def validate_config(config: dict) -> None:
     from .pano_postprocess import COLOR_PRESETS
+    snap = config.get("local_flow_align", False)
+    if type(snap) is not bool:
+        raise ValueError("local_flow_align must be a boolean")
+    if snap and config.get("refinement", {}).get("enabled"):
+        raise ValueError("local_flow_align requires seam-guided fusion, not legacy refinement")
     mosaic = config.get("mosaic_2d", {})
     if not isinstance(mosaic, dict) or mosaic.get("model", "auto") not in (
             "auto", "similarity", "affine", "homography"):
@@ -196,7 +201,7 @@ def validate_config(config: dict) -> None:
     if not isinstance(ai.get("controlnet_edge_floor", 0.15), (int, float)) or not 0 <= ai.get("controlnet_edge_floor", 0.15) <= 1:
         raise ValueError("inpainting.controlnet_edge_floor 必须在 0 到 1 之间。")
     clear=config.get('clear_fusion',{})
-    if (clear.get("mode") == "optimal_multiband" or hdr or force_optimal or router.get("enabled")
+    if (clear.get("mode") == "optimal_multiband" or hdr or snap or force_optimal or router.get("enabled")
             or dynamic.get("motion_aware_seam") or registration.get("warp_mode") == "layered_parallax"):
         levels = clear.get("multiband_levels", 5)
         if type(levels) is not int or not 4 <= levels <= 6:

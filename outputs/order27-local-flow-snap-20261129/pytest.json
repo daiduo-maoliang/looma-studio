@@ -1,0 +1,45 @@
+{
+  "command": "python -m pytest -q --basetemp=.work/pytest-order27-sealed --junitxml=.work/pytest-order27-sealed.xml",
+  "QT_QPA_PLATFORM": "offscreen",
+  "PYTHONPATH": "worktree root",
+  "exit_code": 0,
+  "python": "3.12.10",
+  "opencv": "5.0.0",
+  "pytest": "9.1.1",
+  "tests": 769,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 769,
+  "order27_tests": 29,
+  "preexisting_tests": 740,
+  "elapsed_s": 159.62,
+  "terminal_summary": "769 passed in 159.62s (0:02:39)",
+  "verified_4x_panels_pixel_identical_to_nearest_repeat": {
+    "q05": [
+      "baseline",
+      "candidate",
+      "new"
+    ],
+    "q06": [
+      "baseline",
+      "candidate",
+      "new"
+    ],
+    "q07": [
+      "baseline",
+      "candidate",
+      "new"
+    ],
+    "q09": [
+      "baseline",
+      "candidate",
+      "new"
+    ],
+    "q12": [
+      "baseline",
+      "candidate",
+      "new"
+    ]
+  }
+}
