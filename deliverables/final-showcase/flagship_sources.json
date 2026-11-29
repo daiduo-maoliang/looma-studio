@@ -115,6 +115,15 @@
       2300
     ]
   },
+  "assets/v30-order28.webp": {
+    "source": "outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v1_vs_v2_overview.png",
+    "source_sha256": "20a6fed0be8309e58948526c4de995a4058e88fa9bee66dc5b9908603e76d31f",
+    "sha256": "7523c4f2bac638368a89519a8ae24d3e8ec18d97ef55f498d0159e9caa209f2b",
+    "display_wh": [
+      2300,
+      1515
+    ]
+  },
   "assets/v30-order29.webp": {
     "source": "outputs/order29-smart-auto-pro-20261129/smart_auto_pro_overview.png",
     "source_sha256": "1579ac86b3082c6b310809dfd34776fe8c0bdaa0e530505ff8d0792df8174595",

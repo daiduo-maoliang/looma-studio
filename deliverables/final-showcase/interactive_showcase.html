@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>曦源 v3.0 · 全景计算摄影观察室</title>
+<meta name="color-scheme" content="dark"><title>曦源 v3.0.0 · 全景计算摄影观察室</title>
 <style>
 :root{--bg:#0c151c;--panel:#14212b;--edge:#30404b;--hi:#75e4ca;--sub:#b5c5ce;--muted:#92a8b5;--amber:#f4bf77;--ink:#f3f8f8;--mono:Consolas,"Cascadia Mono",monospace}
 *{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font:16px/1.55 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#19322f88,transparent 40rem),var(--bg);min-height:100vh}
@@ -33,13 +33,13 @@ dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;bo
 .exhibit-tag{display:block;font:600 .72rem var(--mono);color:var(--amber);letter-spacing:.14em;margin-bottom:5px}
 .classic-heading{margin:0 0 12px;font-size:1.3rem}
 .engine .figure-button{background:#101923}
-@media(min-width:840px){#current .matrix{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:840px){#current .matrix{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <header><div class="top"><div class="brand">
 <svg class="mark" width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M2 21L12 4h8L10 21H2Z" fill="currentColor"/><path d="M11 27l10-17h8L19 27h-8Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
 <strong>曦源</strong><span class="divider"></span><span class="lab">计算摄影实验室</span></div><div class="flags"><span class="flag">离线展板</span><span class="ver">V3.0.0</span></div></div></header>
-<main><section class="hero"><div><div class="eyebrow" lang="en">PANORAMA FIELD NOTES &nbsp;/&nbsp; VOL. 03</div><h1>接缝观察室</h1><p>从一处错位的站台边缘，看懂一幅全景是怎样拼成的。</p></div><div class="heroaside"><div><b>14</b>引擎图版</div><div><b id="nviews">15</b>对比视窗</div><div><b id="ncharts"></b>实验图表</div></div></section>
+<main><section class="hero"><div><div class="eyebrow" lang="en">PANORAMA FIELD NOTES &nbsp;/&nbsp; VOL. 03</div><h1>接缝观察室</h1><p>从一处错位的站台边缘，看懂一幅全景是怎样拼成的。</p></div><div class="heroaside"><div><b>15</b>实验图版</div><div><b id="nviews">15</b>对比视窗</div><div><b id="ncharts"></b>实验图表</div></div></section>
 <div class="portal"><span><b class="folio">FIELD GUIDE</b> &nbsp; 点图细读实测，拖动滑块检查同一处像素。</span><div class="jump"><a href="#classic">进入对比台 ↓</a><a href="#flagship">浏览历代图版 ↓</a></div></div>
 <section id="current" aria-labelledby="currenttitle"><span class="exhibit-tag">01 &nbsp;/&nbsp; NEW IN V3.0</span>
 <h2 id="currenttitle">本期特展：从像素到工作台</h2>
@@ -54,8 +54,18 @@ dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;bo
   <p>三道受控纹理从双观测重拼，两道实拍在历史视窗重放。光流网格无翻折；这是几何复核，不是第二轮用户投票。</p></div>
 </article>
 
+<article class="engine" data-order="28">
+  <header><span class="engine-index">13</span><span>ORDER 28 &nbsp;/&nbsp; OFFLINE SDXL V2</span></header>
+  <button class="figure-button" data-full="assets/v30-order28.webp" aria-label="放大实验图：补亮黑楔，再看透视" type="button">
+    <img src="assets/v30-order28.webp" width="2300" height="1515" alt="补亮黑楔，再看透视实验图版">
+    <span aria-hidden="true">放大图版 ↗</span>
+  </button>
+  <div class="engine-body"><h3>补亮黑楔，再看透视</h3><strong class="engine-stat">T4 峰值分配 5442.9 MiB &lt; 8 GiB · 原有效区变化 0 px</strong>
+  <p>原空洞内近黑率（RGB 最大通道 ≤16），v1 → v2：intersection_apap 83.36% → 0.0001%；building 78.84% → 0.04%；santamaria 41.51% → 2.42%。CPU 纹理先验在扩散前已补亮大部分空洞。对比第三、四列：离线版在深角处仍拉伸路面、折断钟楼；建筑透视不及云端 GPT-2.6，云端也不是真值。</p></div>
+</article>
+
 <article class="engine" data-order="29">
-  <header><span class="engine-index">13</span><span>ORDER 29 &nbsp;/&nbsp; SMART AUTO-PRO</span></header>
+  <header><span class="engine-index">14</span><span>ORDER 29 &nbsp;/&nbsp; SMART AUTO-PRO</span></header>
   <button class="figure-button" data-full="assets/v30-order29.webp" aria-label="放大实验图：看懂自动模式的取舍" type="button">
     <img src="assets/v30-order29.webp" width="2300" height="1761" alt="看懂自动模式的取舍实验图版">
     <span aria-hidden="true">放大图版 ↗</span>
@@ -65,7 +75,7 @@ dialog{position:fixed;color:var(--ink);width:min(95vw,1600px);max-height:94vh;bo
 </article>
 
 <article class="engine" data-order="30">
-  <header><span class="engine-index">14</span><span>ORDER 30 &nbsp;/&nbsp; WEB STUDIO</span></header>
+  <header><span class="engine-index">15</span><span>ORDER 30 &nbsp;/&nbsp; WEB STUDIO</span></header>
   <button class="figure-button" data-full="assets/v30-order30.webp" aria-label="放大实验图：走读四个工作空间" type="button">
     <img src="assets/v30-order30.webp" width="2300" height="1679" alt="走读四个工作空间实验图版">
     <span aria-hidden="true">放大图版 ↗</span>

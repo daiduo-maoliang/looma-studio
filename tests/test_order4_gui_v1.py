@@ -197,7 +197,7 @@ def test_acceptance_cpu_dry_run(tmp_path, branch):
 
 
 def test_offline_resources_and_blinding():
-    assert validate_page(*PAGES[0]) == 39 + 14  # classic artifacts + flagship web previews
+    assert validate_page(*PAGES[0]) == 39 + 15  # classic artifacts + flagship web previews
     assert validate_page(*PAGES[1]) == 24
     html = PAGES[1][0].read_text(encoding="utf-8")
     assert not any(s in html.lower() for s in ("answer_key", "gpt", "lcm", "poisson", "candidate", "baseline"))

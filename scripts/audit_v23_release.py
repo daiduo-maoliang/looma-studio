@@ -18,6 +18,7 @@ import json
 import marshal
 import re
 import subprocess
+import sys
 import tempfile
 import types
 import xml.etree.ElementTree as ET
@@ -76,7 +77,7 @@ def classification(name, rule, match, text):
 
 
 class Audit:
-    def __init__(self, reviewed_dependency_groups=None):
+    def __init__(self, reviewed_dependency_groups=None, *, build_roots=()):
         if reviewed_dependency_groups is None:
             reviewed_dependency_groups = json.loads(Path(__file__).with_name(
                 "v23_privacy_dependency_review.json").read_text(encoding="utf-8"))
@@ -88,16 +89,43 @@ class Audit:
         self.reviewed = Counter()
         self.hits = []
         self.finding_count = 0
+        self.violations_by_rule = Counter()
+        # Only the shipped ZIP is gated against the actual checkout/interpreter
+        # prefixes. Never serialize their values, even in a failed receipt.
+        spellings = {s for root in build_roots for s in (str(root), Path(root).as_posix())}
+        spellings |= {json.dumps(s, ensure_ascii=esc)[1:-1] for s in spellings for esc in (False, True)}
+        self.path_strings = tuple(s.casefold() for s in spellings)
+        self.path_bytes = set()
+        for s in spellings:
+            for enc in ("utf-8", "utf-16le", "utf-16be", "gb18030"):
+                self.path_bytes.add(s.encode(enc).lower())
+        self.path_hits = set()
+
+    def build_path(self, name, value):
+        if not self.path_strings or name in self.path_hits:
+            return
+        if isinstance(value, str):
+            value = value.casefold()
+            markers = self.path_strings
+        else:
+            value = value.lower()
+            markers = self.path_bytes
+        if any(marker in value for marker in markers):
+            self.path_hits.add(name)
+            self.hit(name, "local_build_path")
 
     def hit(self, name, rule, line=None):
         self.finding_count += 1
+        self.violations_by_rule[rule] += 1
         # Even an archive member or source filename might itself hold a secret.
-        if any(pattern.search(name) for pattern in COMPILED.values()):
+        if any(pattern.search(name) for pattern in COMPILED.values()) or any(
+                s in name.casefold() for s in self.path_strings):
             name = "redacted-location:" + digest(name)[:16]
         if len(self.hits) < 60:
             self.hits.append({"location": name, "rule": rule, "line": line})
 
     def text(self, name, text):
+        self.build_path(name, text)
         for rule, pattern in COMPILED.items():
             for match in pattern.finditer(text):
                 reason = classification(name, rule, match, text)
@@ -115,6 +143,7 @@ class Audit:
 
     def code(self, name, obj):
         if isinstance(obj, types.CodeType):
+            self.build_path(name, obj.co_filename)
             self.code(name, obj.co_consts)
         elif isinstance(obj, (tuple, frozenset)):
             for item in obj:
@@ -122,6 +151,7 @@ class Audit:
         elif isinstance(obj, str):
             self.text(name, obj)
         elif isinstance(obj, bytes):
+            self.build_path(name, obj)
             self.binary(name, obj)
 
     def binary(self, name, data):
@@ -167,6 +197,8 @@ class Audit:
         if depth > 6:
             raise ValueError("unexpected archive nesting")
         part = PurePosixPath(name.split("!")[-1])
+        self.build_path(name, name)
+        self.build_path(name, data)
         if name in self.pinned_members:
             self.member_hashes[name] = hashlib.sha256(data).hexdigest()
         suffix = part.suffix.lower()
@@ -268,6 +300,8 @@ class Audit:
                     self.hit(name, rule, line)
         self.pending.clear()
         return {"counts": dict(self.counts), "reviewed_nonsecrets": dict(self.reviewed),
+                "violations_by_rule": {rule: self.violations_by_rule[rule] for rule in
+                                       sorted(set(RULES) | {"credential_filename"} | self.violations_by_rule.keys())},
                 "violation_count": self.finding_count, "violations": self.hits}
 
 
@@ -280,9 +314,9 @@ BINARY_GATE = re.compile(rb"(?i:sk-|gh[pousr]_|github_pat_|KGAT_|AKIA|ASIA|AIza|
 def repository_files():
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT)
     files = {name.decode("utf-8") for name in raw.split(b"\0") if name}
-    # Include generated logs/receipts under outputs even before staging.
+    # Include every output, even an ignored image/archive awaiting release review.
     files.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "outputs").rglob("*")
-                 if p.is_file() and p.suffix.lower() in TEXT_SUFFIX)
+                 if p.is_file())
     return sorted(files)
 
 
@@ -304,11 +338,15 @@ def main(argv=None):
         audit.counts["repository_bytes"] += len(data)
         corpus.update(name.encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
         audit.content(name, data)
-    result = {"rules": sorted(RULES), "scope": "Tracked and nonignored worktree files plus outputs text/logs (except this receipt); ZIP members, nested archives, frozen Python literals and native printable strings. No OCR or Git history scan.",
+    result = {"rules": sorted(RULES), "scope": (
+        "All tracked and nonignored worktree files plus every file under outputs (except this receipt). "
+        "Release ZIP members, nested archives, decoded inline media, PNG metadata, frozen Python literals "
+        "and native printable strings. Git object history and ignored build/test scratch outside outputs "
+        "are not release inputs. Signature-based; no OCR or steganography analysis."),
               "repository": {**audit.result(), "corpus_sha256": corpus.hexdigest()}}
     violations = audit.finding_count
     if args.zip:
-        audit = Audit()
+        audit = Audit(build_roots=(ROOT, Path(sys.prefix).resolve()))
         archive = args.zip.resolve()
         with archive.open("rb") as src:
             checksum = hashlib.file_digest(src, "sha256").hexdigest()
@@ -319,7 +357,12 @@ def main(argv=None):
                     audit.content(item.filename, z.read(item))
         if not audit.counts["pyz_modules"] or not audit.counts["pyc_members"]:
             raise ValueError("missing frozen archives")
-        result["portable_zip"] = {"sha256": checksum, **audit.result()}
+        result["portable_zip"] = {"sha256": checksum, **audit.result(), "local_build_paths": {
+            "checked": ["worktree root", "build interpreter prefix"],
+            "scope": "Decompressed member paths/bytes, native binaries, frozen code filenames and constants. "
+                     "Current absolute paths in native/forward-slash and JSON-escaped spellings; "
+                     "UTF-8, UTF-16LE/BE and GB18030. Not a scan for arbitrary vendor debug paths.",
+            "matching_members": len(audit.path_hits)}}
         violations += audit.finding_count
     result["status"] = "failed" if violations else "passed"
     body = json.dumps(result, indent=2, ensure_ascii=False)

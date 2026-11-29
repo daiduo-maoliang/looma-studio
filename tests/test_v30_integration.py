@@ -1,4 +1,4 @@
-"""Order 31: public surfaces and the two opt-in pair routes in the merged RC."""
+"""Public release surfaces and the two opt-in pair routes introduced in Order 31."""
 from base64 import b64decode, b64encode
 from http.client import HTTPConnection
 import json
@@ -58,7 +58,8 @@ def test_public_version_and_probes(api):
     health = api("/api/health")
     assert health["version"] == __version__ == "3.0.0"
     assert health["studio_version"] == "3.0"
-    assert all(health["modules"][k] for k in ("web_studio", "smart_auto_pro", "local_flow_align"))
+    assert all(health["modules"][k] for k in (
+        "web_studio", "smart_auto_pro", "local_flow_align", "offline_sdxl_outpaint_v2"))
     assert subprocess.check_output([sys.executable, "-m", "xiyuan_mvp", "--version"],
                                    text=True, cwd=ROOT).strip() == __version__
 

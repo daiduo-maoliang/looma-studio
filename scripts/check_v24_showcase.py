@@ -79,6 +79,12 @@ EXERCISE = r"""
  for(const url of urls){
    const im=new Image();
    await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error(url));im.src=url});
+   // Materialize a decoded bitmap, independently of viewport visibility.
+   // Off-DOM HTMLImageElement.decode() in Qt can reject an already loaded
+   // image when Chromium declines to predecode it for a future paint.
+   const bitmap=await createImageBitmap(im);
+   if(bitmap.width!==im.naturalWidth || bitmap.height!==im.naturalHeight)throw Error('bitmap: '+url);
+   bitmap.close();
    if(!im.naturalWidth)throw Error('zero natural width: '+url);
    minWidth=Math.min(minWidth,im.naturalWidth);
  }
@@ -86,6 +92,22 @@ EXERCISE = r"""
    browser_decoded_assets:urls.size,min_natural_width:minWidth});
 })().catch(e=>window.done=JSON.stringify({error:e.message}));
 """
+
+
+def decode_embedded_images(page):
+    """Decode companion-page images too; these data URLs are not in assets/."""
+    evaluate(page, """(async () => {
+      const sizes=[];
+      for(const img of document.images){
+        if(!img.src.startsWith('data:image/')) throw Error('expected an embedded image');
+        const bitmap=await createImageBitmap(img);
+        sizes.push([bitmap.width,bitmap.height]); bitmap.close();
+      }
+      window.companion=JSON.stringify(sizes);
+    })().catch(e=>window.companion=JSON.stringify({error:e.message}))""")
+    sizes = read_when(page, "window.companion")
+    assert isinstance(sizes, list) and sizes and all(w > 0 and h > 0 for w, h in sizes), sizes
+    return sizes
 
 
 def main():
@@ -104,7 +126,7 @@ def main():
     evaluate(page, EXERCISE)
     evidence = read_when(page, "window.done")
     assert "error" not in evidence, evidence
-    assert (evidence["slider_combinations"], evidence["charts"], evidence["flagship_plates"]) == (57, 5, 14), evidence
+    assert (evidence["slider_combinations"], evidence["charts"], evidence["flagship_plates"]) == (57, 5, 15), evidence
     assert evidence["min_natural_width"] > 0, evidence
     view.resize(375, 750)
     layout = read_when(page, """innerWidth < 500 && JSON.stringify({
@@ -113,6 +135,7 @@ def main():
     evaluate(page, "document.querySelector('[href=\"viewer_360.html\"]').click()")
     evidence["viewer_renderer"] = read_when(page, """document.querySelector('#hud')?.textContent.includes('FOV')
       && JSON.stringify(document.querySelector('#hud').textContent.split('  ·  ')[0])""")
+    evidence["viewer_embedded_image_sizes"] = decode_embedded_images(page)
     evaluate(page, """document.querySelector('[data-mode="1"]').click()""")
     assert evaluate(page, """document.querySelector('[data-mode="1"]').getAttribute('aria-pressed')==='true'""")
     page.load(QUrl.fromLocalFile(str(SITE / "interactive_showcase.html")))
@@ -120,6 +143,7 @@ def main():
     evaluate(page, "document.querySelector('[href=\"quality_certificate.html\"]').click()")
     read_when(page, """location.pathname.endsWith('/quality_certificate.html') && document.images.length>0 &&
       Array.from(document.images).every(im=>im.complete && im.naturalWidth>0) && 'true'""")
+    evidence["certificate_embedded_image_sizes"] = decode_embedded_images(page)
     assert not page.errors, page.errors
     assert not gate.blocked, gate.blocked
     size = sum(p.stat().st_size for p in SITE.rglob("*") if p.is_file())
@@ -129,7 +153,7 @@ def main():
                     certificate_decoded=True, site_bytes=size,
                     decoded_local_images=validate_page(SITE / "interactive_showcase.html", "assets"))
     assert evidence["browser_decoded_assets"] == evidence["decoded_local_images"], evidence
-    dest = ROOT / "outputs/v30-homepage-merge-20261129/showcase-check.json"
+    dest = ROOT / "outputs/v30-final-release-20261129/gallery-check.json"
     dest.parent.mkdir(exist_ok=True)
     dest.write_text(json.dumps(evidence, indent=2) + "\n", "utf8")
     print(dest.name, evidence)

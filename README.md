@@ -6,19 +6,19 @@
 
 <p>
 <a href="https://patimaheira283-hash.github.io/xiyuan-stitch/"><img alt="在线交互展厅" src="https://img.shields.io/badge/Live-Showcase-176966?style=flat-square"></a>
-<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/tag/v2.4.0"><img alt="下载已发布的 v2.4.0" src="https://img.shields.io/badge/Release-v2.4.0-293b49?style=flat-square"></a>
-<a href="outputs/v30-homepage-merge-20261129/verification.json"><img alt="872 项离屏测试通过，查看本次验收记录" src="https://img.shields.io/badge/Tests-872_passed-176966?style=flat-square"></a>
+<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/tag/v3.0.0"><img alt="v3.0.0 正式版" src="https://img.shields.io/badge/Release-v3.0.0-293b49?style=flat-square"></a>
+<a href="outputs/v30-final-release-20261129/release_verification.json"><img alt="891 项离屏测试通过，查看本次验收记录" src="https://img.shields.io/badge/Tests-891_passed-176966?style=flat-square"></a>
 <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-293b49?style=flat-square"></a>
-<a href="outputs/v24-grand-release-20261128/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
-<a href="outputs/order12-offline-sdxl-pro-20261128/summary.json"><img alt="离线 GPU 实测：T4" src="https://img.shields.io/badge/Offline_GPU-T4-293b49?style=flat-square"></a>
+<a href="outputs/v30-final-release-20261129/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
+<a href="outputs/order28-offline-sdxl-outpaint-v2-20261129/summary.json"><img alt="离线 GPU 实测：T4" src="https://img.shields.io/badge/Offline_GPU-T4-293b49?style=flat-square"></a>
 </p>
 
-<a href="https://patimaheira283-hash.github.io/xiyuan-stitch/"><b>在线交互展厅 ↗</b></a>　·　<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/download/v2.4.0/XiyuanStudio-v2.4.0-win64.zip"><b>下载 Windows 免安装包</b></a>　·　<a href="#quick-start"><b>5 分钟快速上手</b></a>　·　<a href="#evidence"><b>诚实实测与边界</b></a>
+<a href="https://patimaheira283-hash.github.io/xiyuan-stitch/"><b>在线交互展厅 ↗</b></a>　·　<a href="https://github.com/patimaheira283-hash/xiyuan-stitch/releases/download/v3.0.0/XiyuanStudio-v3.0.0-win64.zip"><b>下载 Windows 免安装包</b></a>　·　<a href="#quick-start"><b>5 分钟快速上手</b></a>　·　<a href="#evidence"><b>诚实实测与边界</b></a>
 </div>
 
 **先把照片对齐，再决定哪里值得修。** 曦源把有重叠的照片或一次视频扫拍拼成全景。你可以沿着一条砖缝检查配准、用一笔改变接缝走向，也可以让 Smart Auto-Pro 交付成片，并解释哪些处理开启了、哪些没有。几何拼接不需要 GPU；生成式修复是可选项。
 
-本页介绍 **v3.0.0-rc1 候选源码**（包版本 `3.0.0`）。Windows 下载对应已发布的 **v2.4.0**；线上展厅展示已部署版本。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
+**v3.0.0 正式版**同时提供 Windows 免安装包与可复现的源码。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
 
 ## 一眼看懂效果
 
@@ -50,7 +50,7 @@
 
 | ① Windows 桌面 | ② Web Studio v3 | ③ Smart Auto-Pro CLI |
 |---|---|---|
-| [下载 v2.4.0 ZIP](https://github.com/patimaheira283-hash/xiyuan-stitch/releases/tag/v2.4.0)，[核对 SHA-256](outputs/v24-grand-release-20261128/SHA256SUMS.txt)，完整解压后双击 `XiyuanStudio/XiyuanStudio.exe`。不装 Python，不移动单个 EXE。 | 从源码启动本地服务，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
+| [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/xiyuan-stitch/releases/download/v3.0.0/XiyuanStudio-v3.0.0-win64.zip)，[核对 SHA-256](outputs/v30-final-release-20261129/SHA256SUMS.txt)，完整解压后双击 `XiyuanStudio/XiyuanStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `XiyuanStudio/` 打开终端，运行 `.\XiyuanStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
 
 **第一次运行 v3 源码**：在本仓库根目录打开 PowerShell（Python 3.12；首次安装依赖需联网）。激活环境后，以下 `python` 都指向同一解释器。
 
@@ -61,7 +61,7 @@ python -m pip install -e ".[gui]"
 python -m xiyuan_mvp serve --port 8765
 ```
 
-打开 **<http://127.0.0.1:8765/>**。Tab 1 可以选择局部光流再用画笔，或单独运行离线 Auto-Pro；其余页依次处理宽幅 / 360°、视频、网格 / 体检。要使用 v3 **桌面**一键模式而非旧包，运行 `python -m xiyuan_mvp.gui`。按 Ctrl+C 停止服务。
+打开 **<http://127.0.0.1:8765/>**。Tab 1 可以选择局部光流再用画笔，或单独运行离线 Auto-Pro；其余页依次处理宽幅 / 360°、视频、网格 / 体检。如需从源码启动同版桌面工作室，运行 `python -m xiyuan_mvp.gui`。按 Ctrl+C 停止服务。
 
 **或直接拼第一张图**（自带两张示例；再次运行请换一个空输出目录）：
 
@@ -104,10 +104,11 @@ flowchart TD
 | [用户匿名反馈 → 五题重放](outputs/order27-local-flow-snap-20261129/README.md) | 历史盲测的五个「都不好」定位了失败点。三道受控硬缝题从双观测重拼；两道实拍题回到原照片。站台沿口固定剖面的中位垂直边缘差 **9 → 0 px**，五题网格均无折叠。 | 不是对新版的第二轮盲投，也不是全画面零误差。校园树叶的改善远弱于站台；没有公开的整轮新胜率。 |
 | [十场景 Auto-Pro](outputs/order29-smart-auto-pro-20261129/auto_pro_report.json) | 4 组独立曝光对 + 6 组实拍素材受控构造；**10/10** 返回有效配准。按预定义标签算，引擎选择精确率 **57.1%**、召回率 **88.9%**。 | 成功返回不等于几何真值正确。配准成功率不是选引擎的准确率；两帧下遮挡显露与运动仍可能混淆。 |
 | [离线 SDXL 消融 · Tesla T4](outputs/order12-offline-sdxl-pro-20261128/summary.json) | 8 个冻结硬缝窗口，平均 LPIPS（低为好）旧版 **0.5096**、双程 **0.4986**、云端 **0.3981**。54 次本地 GPU 推理峰值分配 **5,499.5 MiB**，相对各自底图，保护区内有任一通道变化的像素数为 **0**。 | 峰值分配不是整卡占用，也不是原生 8 GiB 显卡验收。双程更慢，SSIM、PSNR 和 MAE 没有同步提高。 |
+| [离线 SDXL v2 补边 · Tesla T4](outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v2_metrics.csv) | 同三幅实拍全景、同一掩膜。原空洞内的近黑率（RGB 最大通道 ≤16）从 v1 到 v2：intersection_apap **83.36% → 0.0001%**；building **78.84% → 0.04%**；santamaria **41.51% → 2.42%**。三图原有效区均为 **0 px** 漂移；v2 峰值已分配显存 **5442.9 MiB < 8 GiB**。 | CPU 纹理先验在扩散前已补亮大部分黑楔，收益不能全归于 SDXL。深角建筑透视仍弱于云端 GPT-2.6；T4 上的峰值分配不等于原生 8 GiB 整卡验收。 |
 | [12 个有真值的受控例 · 配对检验](outputs/order8-mega-benchmark-20261128/statistical_tests.csv) | GPT 相对 SDXL-25 在主要指标 LPIPS 上 **12/12** 更低；双侧 Wilcoxon 原始 p=0.000488，组内 15 对 Holm 校正后 **p=0.0073**。 | 指定评分掩膜上的结论，非独立材质的大样本推断。另有 [8 组实拍](outputs/order8-mega-benchmark-20261128/mega_real_8.csv) 没有真值，不混算、不排名。 |
 | [8K 内核基准 · CPU](docs/order17-perf-superres.md) | 固定 8192×4096 输入，寻缝与融合合计 **3.24×**；峰值 RSS **2,073 → 445 MiB（−78.5%）**。 | 独立进程的两段内核计时，对照为同代价的全分辨率寻缝与单块融合；不含解码、配准或写盘。 |
 
-**“不改原像素”与“补得像真的”是两种验收。** 生成模块按掩膜贴回，保护的是该步底图而非未配准的相机原片。空白楔形区域没有真值，且上下文有限；单靠保护区锁定不能约束它该是什么颜色。离线 SDXL 在三组冻结空洞上仍留下约 **42%–83%** 的近黑像素（RGB 最大通道 ≤16），即使不再是纯黑也不算补好了。[看逐窗非盲检查 →](outputs/order12-offline-sdxl-pro-20261128/visual_review.json)
+**“不改原像素”与“补得像真的”是两种验收。** 生成模块按掩膜贴回，保护的是该步底图而非未配准的相机原片。空白楔形区域没有真值，且上下文有限；单靠保护区锁定不能约束它该是什么颜色。v2 已明显压低黑楔，但 building 屋檐向上翘，santamaria 钟楼仍有折断、重影；云端也不是真值。请保留原覆盖掩膜，把补出的内容当作推测，而不是实拍或测量依据。[看三组固定视窗的非盲检查 →](outputs/order28-offline-sdxl-outpaint-v2-20261129/VISUAL_REVIEW.md)
 
 **数据与授权。** 默认拼接在本机完成；本地 SDXL 需另备权重，云端局部修复需显式授权、可能计费。Web Studio 的示例使用授权实拍素材，但视频是模拟扫拍，球面示例是实拍全景的受控重投影；[拍摄与许可清单](xiyuan_mvp/web_demo/SOURCES.md)列有构造方法。六维体检能圈出疑点，不能代替人工判断。
 
@@ -126,7 +127,7 @@ flowchart TD
 | 一键双图 | `--auto-pro` 只与输出目录及可选的本次 `--allow-cloud` 同用；不接收手动引擎或配置文件。[如何读决策账单](docs/smart_auto_pro.md) |
 | 手动双图几何 | `--warp-mode {homography,apap,layered_parallax}`、`--auto-lens-undistort`、`--extreme-matching`。配方中设置顶层 `local_flow_align: true` 开启局部对齐；更改配准后重建工程底图。 |
 | 切缝与融合 | `--optimal-seam`、`--[no-]motion-aware-seam`、`--clone-mask`、`--[no-]hdr-color-harmony`、`--[no-]fast-hierarchical-seam`、`--[no-]tiled-multiband`、`--[no-]detail-enhance-warped`；避开人物不等于抹去人物。 |
-| 修缝与边缘 | `--ai`、`--mask`、`--seed`、`--auto-router`、`--router-policy {local_only,hybrid_auto}`、`--defect-overlay`、`--allow-cloud`、`--outpaint {off,fast_local,local_sdxl,cloud_gpt26}`。[离线双程配方](configs/sdxl-inpaint-pro.yaml) |
+| 修缝与边缘 | `--ai`、`--mask`、`--seed`、`--auto-router`、`--router-policy {local_only,hybrid_auto}`、`--defect-overlay`、`--allow-cloud`、`--outpaint {off,fast_local,local_sdxl,local_sdxl_v2,cloud_gpt26}`。[离线双程配方](configs/sdxl-inpaint-pro.yaml) |
 | 多图与视频 | `--projection {auto,planar,cylindrical}`、`--[no-]straighten`；视频另用 `--video`、`--target-overlap`、`--[no-]reject-blur`（别名 `--[no-]deblur`）。[选帧记录](outputs/order14-video-pano-20261128/summary.csv) |
 | 球面与网格 | `--spherical-360` 配 `--fov-deg`、`--pano-width`、`--export-viewer-html`、`--export-tiny-planet`、`--export-gpano-jpeg`；近似平面的打乱图块则用 `--mosaic-2d`、`--mosaic-model {auto,similarity,affine,homography}`。 |
 | 成片子命令 | `audit IMAGE`：`--valid-mask`、`--seam-mask`、`--output-dir`。[六维体检](docs/order25_quality_audit.md)；`postprocess IMAGE`：`--output-dir`、`--config`、`--upright-mode`、`--color-preset`、`--erase-mask`、`--eraser-backend`、`--allow-cloud`。[后期指南](docs/order23-postprocess.md) |
@@ -150,6 +151,7 @@ flowchart TD
 ```powershell
 $env:PYTHONPATH = (Get-Location).Path
 $env:QT_QPA_PLATFORM = 'offscreen'
+$env:OPENCV_OPENCL_RUNTIME = 'disabled'  # Windows 回归固定使用 CPU OpenCV；不影响独立的 CUDA / SDXL 实验
 python -m pytest -q
 python -m xiyuan_mvp.studio_self_check
 ```
@@ -158,6 +160,7 @@ python -m xiyuan_mvp.studio_self_check
 |---|---|---|
 | 有真值统计 | [analyze_order8_mega.py](scripts/analyze_order8_mega.py) | 需要冻结评分数据，不在本机重新推理。 |
 | 本地 SDXL | [build_order12_kaggle.py](scripts/build_order12_kaggle.py) → [build_order12_report.py](scripts/build_order12_report.py) | 准备对应权重与 GPU 后执行；不是离线 CPU 冒烟。 |
+| 离线 SDXL v2 补边 | [三图冻结协议与复跑步骤](scripts/order28/README.md) | 同一原图、掩膜及 v1 / 云端对照；实测路径需要本地权重与 CUDA，CPU 先验不是完整 GPU 推理。 |
 | 8K 分块 | [run_order17_perf_superres.py](scripts/run_order17_perf_superres.py) | 对照定义和进程计时见上表链接。 |
 | 局部光流 | [run_order27_local_flow_snap.py](scripts/run_order27_local_flow_snap.py) | 首次备好公开照片与历史 LoFTR 权重后可离线复跑。 |
 | 自动决策 | [run_order29_smart_auto_pro.py](scripts/run_order29_smart_auto_pro.py) | 缺素材时先 `--fetch`，用 `--output-dir` 指定新目录；`--verify` 同时检查代码摘要。原冻结报告须用 `684e063` 复核。 |
@@ -182,7 +185,7 @@ python -m xiyuan_mvp.studio_self_check
 | 10 | [保留视野的补边](outputs/order10-outpaint-20261128/) | 25 | [六维无参考体检](outputs/order25-quality-audit-20261128/) |
 | 11 | [v2.0 桌面与免安装包](outputs/order11-v2-release/) | 26 | [v2.4 统一交付](outputs/v24-grand-release-20261128/) |
 | 12 | [离线 SDXL Pro 消融](outputs/order12-offline-sdxl-pro-20261128/) | 27 | [局部光流与五题回放](outputs/order27-local-flow-snap-20261129/) |
-| 13 | [动态消除与分层视差](outputs/order13-dynamic-parallax-20261128/) | 28 | 离线 SDXL 补边 v2，独立开发线；**本候选版未合并**。 |
+| 13 | [动态消除与分层视差](outputs/order13-dynamic-parallax-20261128/) | 28 | [离线 SDXL v2 补边 · T4 实测与逐图复核](outputs/order28-offline-sdxl-outpaint-v2-20261129/)：三图近黑率由 83.36% / 78.84% / 41.51% 降至 0.0001% / 0.04% / 2.42%。 |
 | 14 | [视频扫拍](outputs/order14-video-pano-20261128/) | 29 | [Smart Auto-Pro](outputs/order29-smart-auto-pro-20261129/) |
 | 15 | [HDR 曝光融合](outputs/order15-hdr-exposure-20261128/) | 30 | [Web Studio 四页实测](outputs/order30-web-studio-v3-20261129/) |
 

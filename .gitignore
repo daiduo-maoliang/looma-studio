@@ -393,3 +393,15 @@ data/order23/*
 !/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/
 /outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*
 !/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*.png
+
+# v3.0.0 release receipts only; never publish the executable, uploads or Qt profiles.
+!/outputs/v30-final-release-20261129/
+/outputs/v30-final-release-20261129/*
+!/outputs/v30-final-release-20261129/release_verification.json
+!/outputs/v30-final-release-20261129/merge_preservation.json
+!/outputs/v30-final-release-20261129/gallery-check.json
+!/outputs/v30-final-release-20261129/package_verification.json
+!/outputs/v30-final-release-20261129/studio-self-check.png
+!/outputs/v30-final-release-20261129/privacy.json
+!/outputs/v30-final-release-20261129/pytest.log
+!/outputs/v30-final-release-20261129/SHA256SUMS.txt

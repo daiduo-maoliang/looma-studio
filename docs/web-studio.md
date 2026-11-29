@@ -2,7 +2,7 @@
 
 在现有项目环境运行 `python -m xiyuan_mvp serve --port 8765`，打开 <http://127.0.0.1:8765/>。页面、HTTP 框架和工程封装都不需要额外安装依赖，不需要云服务、API 密钥或 CDN。图像计算仍使用项目已有的 OpenCV、NumPy、Pillow 等库。按 Ctrl+C 关闭，`--port 0` 可自动分配端口。
 
-**发给没有 Python 的 Windows 同学：** 在准备好 PyInstaller 的项目环境运行 `python -m scripts.build_v2_release`。它构建并校验 Windows x64 便携 ZIP，不覆盖旧版本发布物。将 ZIP 完整解压（不能只取出 EXE），在解压后的 `XiyuanStudio` 目录运行 `.\XiyuanStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。本候选源码的包版本和 `/api/health.version` 为 `3.0.0`，`studio_version` 为 `3.0`。已发布的 v2.4.0 Windows ZIP 不会自动更新到此候选源码。
+**没有 Python 的 Windows 用户：** 将 `XiyuanStudio-v3.0.0-win64.zip` 完整解压（不能只取出 EXE），在解压后的 `XiyuanStudio` 目录运行 `.\XiyuanStudio.exe serve --port 8765`，然后用浏览器打开上面的地址。`/api/health` 中的 `version` 为 `3.0.0`，`studio_version` 为 `3.0`。模块探针验证代码可加载，不表示已安装离线 SDXL 的模型权重或 GPU 环境。从源码构建并校验该 ZIP 可运行 `python -m scripts.build_v2_release`。
 
 ## 从示例开始
 

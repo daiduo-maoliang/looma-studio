@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import sys
+import time
 
 import cv2
 import numpy as np
@@ -99,6 +100,30 @@ def run_self_check(app, window, output):
         write_image(a, scene[:228, :490])
         write_image(b, second)
         result = StitchPipeline(config).run(a, b)
+        # Use the actual click handler, worker, and completion signal. A visible
+        # checkbox alone doesn't prove the one-click workflow works when frozen.
+        previous_root = window.output_root
+        try:
+            window.output_root = Path(tmp) / "pro"
+            window.set_input("a", a)
+            window.set_input("b", b)
+            if not window.auto_pro.isEnabled() or window.auto_pro.isChecked():
+                raise RuntimeError("Smart Auto-Pro must be enabled but opt-in for a loaded pair")
+            window.auto_pro.click()
+            deadline = time.monotonic() + 60
+            while window._is_busy() and time.monotonic() < deadline:
+                app.processEvents()
+                time.sleep(.01)
+            if (window._is_busy() or not window.auto_pro.isChecked() or window.result is None
+                    or not window.result.metrics.get("auto_pro") or not window.last_output
+                    or not (window.last_output / "auto_pro_report.json").is_file()):
+                raise RuntimeError("One-click Smart Auto-Pro didn't deliver an offline result")
+            pro_result = window.result
+            window.auto_pro.click()
+            if window.auto_pro.isChecked() or window.result is not pro_result:
+                raise RuntimeError("Returning to manual mode lost the Pro result")
+        finally:
+            window.output_root = previous_root
     m = result.metrics
     seam_pixels = int(np.count_nonzero(result.seam_mask))
     borders = m["outpainting"]
@@ -141,6 +166,7 @@ def run_self_check(app, window, output):
     report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
                   qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
                   workspaces=modes, smart_auto_pro_pair_control=window.auto_pro.isVisible(),
+                  smart_auto_pro_toggle_verified=True,
                   quad_views=len(window.quad_view.views), virtual_modules=virtual,
                   pair_registration={key: window.config["registration"][key]
                                      for key in ("auto_lens_undistort", "extreme_matching")},

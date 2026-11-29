@@ -219,5 +219,5 @@ def test_all_classic_comparisons_and_flagship_engines_are_exhibited():
               for group, options in zip(groups, pairs, strict=True)]
     assert counts == [10, 32, 13, 0, 2] and sum(counts) == 57
     cards = re.findall(r'<article\b[^>]*\bdata-order="(\d+)"[^>]*>(.*?)</article>', page, re.S)
-    assert [int(n) for n, _ in cards] == [27, 29, 30, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 25]
+    assert [int(n) for n, _ in cards] == [27, 28, 29, 30, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 25]
     assert all(re.search(r'<img\b[^>]*src="assets/', body) for _, body in cards)

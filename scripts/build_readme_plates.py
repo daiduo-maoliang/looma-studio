@@ -6,6 +6,7 @@ synthesis, retouching or AI super-resolution is used to make these plates.
 """
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 from functools import lru_cache
@@ -80,13 +81,13 @@ def fit(im, src, box, contain=False):
         im.paste(ImageOps.fit(src,(w,h), Image.Resampling.LANCZOS), (x,y))
 
 
-def save(im, name):
+def save(im, name, limit=1_200_000):
     DEST.mkdir(parents=True, exist_ok=True)
     path = DEST / (name+".png")
     im.save(path, optimize=True)
-    if path.stat().st_size >= 1_200_000:
+    if path.stat().st_size >= limit:
         im.quantize(colors=256, method=Image.Quantize.MEDIANCUT).save(path, optimize=True)
-    assert path.stat().st_size < 1_200_000, (name, path.stat().st_size)
+    assert path.stat().st_size < limit, (name, path.stat().st_size)
     print(f"{path.name}: {im.width} x {im.height}, {path.stat().st_size:,} bytes")
 
 
@@ -190,23 +191,49 @@ def brush():
 
 
 def outpaint():
-    im=plate(4,"Restore the border, not the building.","Outpaint adds missing canvas. HDR harmonises existing observations. These are separate operations.",806)
-    fig=rgb(10,"figures/building.png")
-    out=rgb(10,"results/building_full_outpainted.png")
-    before=fig.crop((44,232,948,232+round(904*out.height/out.width)))
-    for x,a,label in [(40,before,"01   /   SOURCE + CROP GUIDE"),(711,out,"02   /   CLOUD OUTPAINT")]:
-        cap(im,x,202,label)
-        fit(im,a,(x,235,648,314),contain=True)
-    txt(im,42,566,"Valid source pixels changed: 0. Filled pixels are inferred, not recovered observations.",23,SANS,INK)
-    line(im,(40,613,1360,613),"#A1AEA6")
+    im=plate(4,"Lighter borders, not straighter lines.",
+             "Offline SDXL v2   /   Three registered detail windows. Rates are measured over the entire original void, not these crops.",1240)
+    # Order 28's four-column overview uses one registered 1100-pixel-wide
+    # thumbnail per arm. Use the first preselected Order 12 window for every
+    # arm, never a crop picked separately to flatter an individual method.
+    overview=rgb(28,"offline_outpaint_v1_vs_v2_overview.png")
+    review=json.loads(source(12,"visual_review.json").read_text("utf-8"))
+    windows={r["scene"]:r["viewed_boxes_native_xyxy"][0] for r in review["scenes"]}
+    with source(28,"offline_outpaint_v2_metrics.csv").open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    labels=(("01  /  OFFLINE","SDXL v1"),("02  /  OFFLINE","SDXL v2"),("03  /  CLOUD","GPT-2.6"))
+    for j,(tag,lab) in enumerate(labels):
+        y=246+j*201
+        txt(im,41,y+62,tag,18,MONO,"#42574D",219)
+        txt(im,40,y+93,lab,32,SERIF,INK,219)
+    src_y=215+65
+    for i,row in enumerate(rows):
+        scene=row["scene"]
+        x=234+381*i
+        cap(im,x,208,scene.upper(),x+363)
+        w,h=int(row["width"]),int(row["height"])
+        thumb_h=round(1100*h/w)
+        l,t,r,b=windows[scene]
+        for j in range(3):
+            src_x=44+(j+1)*(1100+18)
+            region=(src_x+round(l*1100/w),src_y+round(t*thumb_h/h),
+                    src_x+round(r*1100/w),src_y+round(b*thumb_h/h))
+            fit(im,overview.crop(region),(x,246+j*201,363,188),contain=True)
+        src_y+=thumb_h+96+18+65
+        v1,v2=map(float,(row["v1_void_near_black_pct"],row["v2_void_near_black_pct"]))
+        txt(im,x,865,f"{v1:.2f}% → {v2:.{4 if v2<.01 else 2}f}%",29,BOLD,INK,x+363)
+    cap(im,40,870,"v1 → v2",220)
+    rect(im,(40,930,1359,1028),INK)
+    txt(im,57,943,"Near-black: max(R,G,B) ≤ 16   /   T4 peak allocated: 5442.9 MiB < 8 GiB   /   Valid pixels changed: 0",22,MONO,LIME)
+    txt(im,57,988,"The CPU texture prior already fills most dark wedges. Deep corners still bend more than in the cloud result; neither is ground truth.",22,SANS,PAPER)
     hdr=rgb(15,"hdr_exposure_6_overview.png")
     y=191+3*368+218
     for x,ox,lab in ((40,326,"FEATHER"),(370,1598,"HDR + HARMONY")):
-        cap(im,x,631,lab)
-        fit(im,hdr.crop((ox,y,ox+288,y+127)),(x,661,308,120))
-    txt(im,724,659,"A controlled exposure pair",34,SERIF,INK)
-    txt(im,727,717,"Same brick texture, fixed geometry, different white balance.",21,SANS,"#42574D",1360)
-    save(im,"showcase-outpaint-hdr")
+        cap(im,x,1057,lab)
+        fit(im,hdr.crop((ox,y,ox+288,y+127)),(x,1087,308,120))
+    txt(im,724,1089,"HDR is a different operation.",34,SERIF,INK)
+    txt(im,726,1141,"The same observed brickwork; only its white balance differs.",21,SANS,"#42574D",1360)
+    save(im,"showcase-outpaint-hdr",limit=1_000_000)
 
 
 def formats():

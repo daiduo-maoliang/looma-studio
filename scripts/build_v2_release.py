@@ -8,6 +8,7 @@ are release inputs. Only the freezer's output may enter the distribution.
 """
 from __future__ import annotations
 
+import argparse
 import ast
 import hashlib
 import http.client
@@ -56,14 +57,14 @@ ENGINE_MODULES = (
     "project_io", "lens_undistort", "lens_geometry", "lens_evidence", "extreme_matching",
     "_extreme_features", "registration_enhancements", "mosaic_2d", "mosaic_2d_compose",
     "mosaic_2d_geometry", "pano_postprocess", "smart_eraser", "upright_geometry",
-    "optimal_seam", "apap_registration", "cloud_seam_repair", "sdxl_inpainting",
+    "optimal_seam", "apap_registration", "cloud_seam_repair", "sdxl_inpainting", "offline_sdxl_outpaint_v2",
     "multi_stitch", "auto_seam_router", "outpaint_borders", "pano_quality_audit", "pano_quality_report",
 )
 # Independently assert presence as well as truth: a removed probe is a failure.
 HEALTH_REQUIRED = {
     "sdxl_inpainting", "dynamic_ghost_cleaner", "layered_parallax", "video_panorama",
     "hdr_exposure_fusion", "spherical_pano", "perf_engine", "seam_detail_enhancer",
-    "local_flow_align", "smart_auto_pro",
+    "local_flow_align", "smart_auto_pro", "offline_sdxl_outpaint_v2", "pipeline", "project_io",
     "interactive_seam", "web_studio", "lens_undistort", "extreme_matching",
     "mosaic_2d", "upright_geometry", "smart_eraser", "pano_postprocess", "pano_quality_audit",
 }
@@ -80,7 +81,7 @@ def public_resources():
 
 
 def require_flagship_resources(resources):
-    required = {"configs/sdxl-inpaint-pro.yaml", *(f"deliverables/final-showcase/{name}.html"
+    required = {"configs/default.yaml", "configs/sdxl-inpaint-pro.yaml", *(f"deliverables/final-showcase/{name}.html"
                 for name in ("interactive_showcase", "viewer_360", "quality_certificate"))}
     if not required <= set(resources):
         raise ValueError(f"Missing tracked release resources: {sorted(required - set(resources))}")
@@ -389,6 +390,9 @@ def verify_web(exe, cwd, env):
                 html = response.read()
                 if response.status != 200 or html != (ROOT / "xiyuan_mvp/web_studio.html").read_bytes():
                     raise RuntimeError("Standalone Web Studio did not serve the packaged page")
+                tabs = re.findall(rb'<button role="tab" id="tab-([a-z]+)"', html)
+                if tabs != [b"pair", b"multi", b"video", b"quality"]:
+                    raise RuntimeError("Standalone Web Studio must expose all four workspaces")
                 # Exercise packaged capture assets and native engines, not just
                 # module availability. Keep only measurements, never session IDs.
                 measured = {}
@@ -414,7 +418,9 @@ def verify_web(exe, cwd, env):
                         raise RuntimeError("Packaged offline HTML artifact is incomplete")
             finally:
                 conn.close()
-            return {"loopback_only": True, "health": health, "web_html_bytes": len(html),
+            return {"command": f"{NAME}.exe serve --host 127.0.0.1 --port 0",
+                    "loopback_only": True, "health_http_status": 200, "health": health,
+                    "web_tabs": [t.decode("ascii") for t in tabs], "web_html_bytes": len(html),
                     "workflow_milliseconds": measured}
         finally:
             process.terminate()
@@ -447,7 +453,7 @@ def verify_mosaic_and_grade(run, cwd, panorama_png):
             "grade": {**grade, "png_sha256": sha256(cwd / "grade/finished.png")}}
 
 
-def verify_independent(archive):
+def verify_independent(archive, evidence=EVIDENCE):
     """Run only extracted files, with a new home, a clean CWD and OS-only PATH."""
     system = Path(os.environ["SystemRoot"])
     with tempfile.TemporaryDirectory(prefix="xiyuan-studio-accept-",
@@ -487,11 +493,12 @@ def verify_independent(archive):
         if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
                 or result["qt_platform"] != "offscreen" or not result["network_guard"]):
             raise RuntimeError("Incomplete standalone self-check")
-        if result["workspaces"] != ["pair", "multi", "batch", "video"] or result["quad_views"] != 4:
-            raise RuntimeError("Not all detached desktop workspaces passed")
+        if (result["workspaces"] != ["pair", "multi", "batch", "video"] or result["quad_views"] != 4
+                or not result["smart_auto_pro_pair_control"] or not result["smart_auto_pro_toggle_verified"]):
+            raise RuntimeError("Not all detached desktop workspaces and Smart Auto-Pro passed")
         cli = run("--cli", "--help")
         flags = ("--auto-lens-undistort", "--extreme-matching", "--video", "--spherical-360",
-                 "--mosaic-2d", "--export-viewer-html", "--export-tiny-planet")
+                 "--mosaic-2d", "--export-viewer-html", "--export-tiny-planet", "--auto-pro", "local_sdxl_v2")
         if not all(flag in cli["stdout"] for flag in flags):
             raise RuntimeError("Standalone CLI is missing release flags")
         del cli["stdout"]
@@ -512,16 +519,17 @@ def verify_independent(archive):
                 or "data:image/" not in certificate.read_text("utf-8")):
             raise RuntimeError("Standalone audit card/certificate incomplete")
         audit.update(scores=scores, card_sha256=sha256(card), certificate_sha256=sha256(certificate))
-        EVIDENCE.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(png, EVIDENCE / png.name)
+        evidence.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(png, evidence / png.name)
         check.update(result=result, png_sha256=sha256(png), png_bytes=png.stat().st_size)
         return dict(extracted_in_new_temp_dir=True, outside_source_tree=True,
                     separate_volume=root.drive.casefold() != ROOT.drive.casefold(), venv_activated=False,
-                    path="System32;Windows", isolated_user_profile=True, version=version, self_check=check,
+                    path="System32;Windows", isolated_user_profile=True, pythonpath_inherited=False,
+                    version=version, self_check=check,
                     cli=cli, web=web, audit=audit, **rendered, exe_sha256=sha256(exe), exe_bytes=exe.stat().st_size)
 
 
-def main():
+def main(evidence=EVIDENCE):
     freeze()
     provenance = check_provenance()
     archive = DELIVERY / ZIP_NAME
@@ -530,16 +538,18 @@ def main():
         candidate = Path(temp) / ZIP_NAME
         listing = pack(candidate)
         audit = audit_zip(candidate, app_sources=provenance["application_sources"])
-        acceptance = verify_independent(candidate)
+        acceptance = verify_independent(candidate, evidence)
         digest = sha256(candidate)
         candidate.replace(archive)
     (DELIVERY / "members.txt").write_text("".join(listing), encoding="utf-8")
     (DELIVERY / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
-    shutil.copyfile(DELIVERY / "SHA256SUMS.txt", EVIDENCE / "SHA256SUMS.txt")
+    shutil.copyfile(DELIVERY / "SHA256SUMS.txt", evidence / "SHA256SUMS.txt")
     report = dict(status="passed", version=VERSION, verified_utc=datetime.now(timezone.utc).isoformat(),
                   zip=archive.relative_to(ROOT).as_posix(), zip_bytes=archive.stat().st_size, sha256=digest,
                   audit={**audit, **provenance}, independent=acceptance)
-    (EVIDENCE / "portable_verification.json").write_text(
+    # Keep the existing no-argument builder's receipt path for older automation.
+    receipt = "portable_verification.json" if evidence == EVIDENCE else "package_verification.json"
+    (evidence / receipt).write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Verified {archive.name}: {archive.stat().st_size:,} bytes; SHA-256 {digest}")
 
@@ -595,4 +605,7 @@ def freeze():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence-dir", type=Path, default=EVIDENCE,
+                        help="Destination for smoke-test evidence, checksum and package_verification.json")
+    main(parser.parse_args().evidence_dir)

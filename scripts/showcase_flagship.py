@@ -39,11 +39,14 @@ GALLERY = [
     (25, "六维无参考质量体检", "PANORAMA QUALITY AUDIT", "6 个维度 · 106 条实测记录",
      "分别检查结构、重影、光度、清晰度、垂直度与边界。雷达图与热点解释评分，离线证书可分享给没有原图的读者。", "quality_audit_showcase.png"),
 ]
-# Three new catalogue entries keep their release numbers; the original eleven
+# Current catalogue entries keep their release numbers; the original eleven
 # continue to use their stable asset URLs and folios.
 CURRENT = [
     (27, "重看五道盲测难题", "LOCAL FLOW", "站台边缘台阶 9 → 0 px",
      "三道受控纹理从双观测重拼，两道实拍在历史视窗重放。光流网格无翻折；这是几何复核，不是第二轮用户投票。", "blind_5_failures_fixed_overview.png"),
+    (28, "补亮黑楔，再看透视", "OFFLINE SDXL V2", "T4 峰值分配 5442.9 MiB < 8 GiB · 原有效区变化 0 px",
+     "原空洞内近黑率（RGB 最大通道 ≤16），v1 → v2：intersection_apap 83.36% → 0.0001%；building 78.84% → 0.04%；santamaria 41.51% → 2.42%。CPU 纹理先验在扩散前已补亮大部分空洞。对比第三、四列：离线版在深角处仍拉伸路面、折断钟楼；建筑透视不及云端 GPT-2.6，云端也不是真值。",
+     "offline_outpaint_v1_vs_v2_overview.png"),
     (29, "看懂自动模式的取舍", "SMART AUTO-PRO", "10 / 10 场景通过配准",
      "四组独立曝光、六组受控照片对：阅读逐项启用矩阵。配准不等于路由全对，预设任务标签完全命中为 6 / 10。", "smart_auto_pro_overview.png"),
     (30, "走读四个工作空间", "WEB STUDIO", "4 个标签页 · 本机 Chromium",
@@ -96,7 +99,8 @@ def render(template, data):
 </article>''')
     (OUT / "flagship_sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
     html = (template.replace("__FLAGSHIP_CARDS__", "\n".join(archive))
-            .replace("__CURRENT_CARDS__", "\n".join(current)).replace("__EXHIBIT_DATA__", data))
+            .replace("__CURRENT_CARDS__", "\n".join(current))
+            .replace("__PLATE_COUNT__", str(len(archive) + len(current))).replace("__EXHIBIT_DATA__", data))
     (OUT / "interactive_showcase.html").write_text(html, "utf-8", newline="\n")
 
 

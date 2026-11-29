@@ -51,7 +51,7 @@ def test_bundled_sources_run_without_repository_files(tmp_path):
         "from importlib import import_module; from pathlib import Path; "
         "assert all(Path(import_module('xiyuan_mvp.'+mod).__file__).resolve().is_relative_to(Path.cwd()) "
         "for mod in ('video_panorama','_video_keyframes','multi_stitch','multi_geometry','multi_input',"
-        "'multi_photometry','auto_seam_router','hdr_exposure_fusion','spherical_pano',"
+        "'multi_photometry','auto_seam_router','hdr_exposure_fusion','spherical_pano','offline_sdxl_outpaint_v2',"
         "'pano_viewer_export','perf_engine','seam_detail_enhancer','web_server','lens_undistort',"
         "'extreme_matching','mosaic_2d','upright_geometry','smart_eraser','pano_postprocess')); "
         "c['hdr_color_harmony']=True; c['auto_router']['preview_overlay']=True; "
