@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from . import __version__
-from .config import PERF_FLAGS, load_config
+from .config import OUTPAINT_MODES, PERF_FLAGS, load_config
 from .image_io import read_image, write_image
 from .pipeline import StitchPipeline
 from .run_io import save_failure, save_run, write_json
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="扫描接缝并输出 defect_overlay.png；单独使用不调用 AI")
     parser.add_argument("--allow-cloud", action="store_true",
                         help="仅本次智能路由、云端去黑边或显式分身消除允许发送局部裁窗至付费云服务")
-    parser.add_argument("--outpaint", choices=("off", "fast_local", "local_sdxl", "cloud_gpt26"),
+    parser.add_argument("--outpaint", choices=OUTPAINT_MODES,
                         help="全景一键去黑边；cloud_gpt26 还需 --allow-cloud，不需要启用接缝 --ai")
     parser.add_argument("--straighten", action=argparse.BooleanOptionalAction, default=None,
                         help="对多图或视频全景估计并校正倾斜和拱弯（视频默认开启）")

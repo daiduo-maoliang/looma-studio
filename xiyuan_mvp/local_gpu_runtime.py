@@ -93,7 +93,10 @@ def _run(folder):
                                        request_grid=grid, **options)
     elif job["operation"] == "outpaint":
         from .outpaint_borders import outpaint_borders
-        result, metrics = outpaint_borders(load("base"), load("mask"), "local_sdxl", **options)
+        mode = options.pop("mode", "local_sdxl")
+        if mode not in ("local_sdxl", "local_sdxl_v2"):
+            raise ValueError("External outpainting requires a local SDXL mode")
+        result, metrics = outpaint_borders(load("base"), load("mask"), mode, **options)
     elif job["operation"] == "clone":
         from .dynamic_ghost_cleaner import erase_dynamic_clone
         result, metrics = erase_dynamic_clone(load("base"), load("mask"), "local_sdxl", **options)

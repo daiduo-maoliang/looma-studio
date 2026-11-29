@@ -333,3 +333,17 @@ data/order23/*
 !/outputs/v24-grand-release-20261128/*.json
 !/outputs/v24-grand-release-20261128/SHA256SUMS.txt
 !/outputs/v24-grand-release-20261128/pytest.log
+
+# Order 28: verified native predictions, metrics, comparison and run receipt only.
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/
+/outputs/order28-offline-sdxl-outpaint-v2-20261129/*
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/run.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/summary.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/review.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/VISUAL_REVIEW.md
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v2_metrics.csv
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/offline_outpaint_v1_vs_v2_overview.png
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/pytest.json
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/
+/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*
+!/outputs/order28-offline-sdxl-outpaint-v2-20261129/results/*.png

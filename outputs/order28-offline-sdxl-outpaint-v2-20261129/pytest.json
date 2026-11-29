@@ -1,0 +1,12 @@
+{
+  "command": "python -m pytest -q --basetemp .work/pytest-order28-verified --junitxml=.work/order28/pytest-verified.xml",
+  "QT_QPA_PLATFORM": "offscreen",
+  "PYTHONPATH": "<worktree-root>",
+  "passed": 759,
+  "new_order28_tests": 19,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 91.77,
+  "exit_code": 0
+}
