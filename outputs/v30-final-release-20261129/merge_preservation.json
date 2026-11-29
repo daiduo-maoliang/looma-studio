@@ -1,0 +1,52 @@
+{
+  "status": "passed",
+  "merge_base": "5ccf067b8739dcc47ff5adbd4ea93319bfa63687",
+  "first_parent": "9120f7adb7f2825475b3f387f4f42e3de3134e66",
+  "order28_parent": "02381554ffeb89d1a55d80cb28470d9b30f754fd",
+  "no_ff_merge": "880fbf7b981cff66b0c20bad241d32eb84bbd0bf",
+  "final_source": "10b2fcd98f44c16aa62703adca981d38c421834b",
+  "union_paths": 1299,
+  "paths_unique_to_order28": 18,
+  "unchanged_or_single_sided_blobs_at_merge": 1291,
+  "reviewed_three_way_integrations": [
+    ".gitignore",
+    "configs/default.yaml",
+    "xiyuan_mvp/cli.py",
+    "xiyuan_mvp/config.py",
+    "xiyuan_mvp/default.yaml",
+    "xiyuan_mvp/gui.py",
+    "xiyuan_mvp/pipeline.py",
+    "xiyuan_mvp/video_panorama.py"
+  ],
+  "archived_output_files_unchanged": 444,
+  "archived_manifest_sha256": "b6e8eabcee1a8f7ba650c1cd7b26881a4517443c7c823997137376643ca362c0",
+  "yaml_leaf_counts": {
+    "configs/clear-cpu.yaml": 2,
+    "configs/clear-loftr.yaml": 3,
+    "configs/default.yaml": 140,
+    "configs/model.lock.yaml": 27,
+    "configs/neural-cpu.yaml": 5,
+    "configs/sdxl-inpaint-pro.yaml": 11,
+    "configs/sdxl-inpaint.yaml": 6,
+    "xiyuan_mvp/default.yaml": 140
+  },
+  "packaged_defaults_identical": true,
+  "inherited_test_modules": 86,
+  "inherited_test_modules_updated": [
+    "tests/test_kaggle_notebook.py",
+    "tests/test_order4_gui_v1.py",
+    "tests/test_v24_grand_release.py",
+    "tests/test_v30_integration.py"
+  ],
+  "test_updates": "Extended exact gallery count/order, standalone Kaggle module origins, and live health checks.",
+  "order28_test_and_tool_files_identical": [
+    "scripts/order28/README.md",
+    "scripts/order28/fetch.py",
+    "scripts/order28/gpu.py",
+    "scripts/order28/kaggle.py",
+    "scripts/order28/report.py",
+    "scripts/order28/review.py",
+    "tests/test_order28_offline_outpaint_v2.py"
+  ],
+  "prior_orders_receipt": "outputs/v30-homepage-merge-20261129/preservation.json"
+}

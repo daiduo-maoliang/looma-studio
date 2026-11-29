@@ -1,0 +1,29 @@
+{
+  "slider_combinations": 57,
+  "charts": 5,
+  "flagship_plates": 15,
+  "browser_decoded_assets": 54,
+  "min_natural_width": 362,
+  "viewer_renderer": "WebGL",
+  "viewer_embedded_image_sizes": [
+    [
+      3072,
+      1536
+    ]
+  ],
+  "certificate_embedded_image_sizes": [
+    [
+      1440,
+      1008
+    ]
+  ],
+  "chromium": "140.0.7339.225",
+  "scheme": "file",
+  "console_errors": [],
+  "non_site_requests": [],
+  "mobile_viewport_px": 360,
+  "planet_mode": true,
+  "certificate_decoded": true,
+  "site_bytes": 20682192,
+  "decoded_local_images": 54
+}

@@ -1,0 +1,90 @@
+{
+  "rules": [
+    "bare_11_digit_id",
+    "bearer",
+    "cn_mobile",
+    "labelled_phone",
+    "labelled_student_id",
+    "legacy_kaggle_key",
+    "private_key",
+    "provider_key",
+    "secret_assignment"
+  ],
+  "scope": "All tracked and nonignored worktree files plus every file under outputs (except this receipt). Release ZIP members, nested archives, decoded inline media, PNG metadata, frozen Python literals and native printable strings. Git object history and ignored build/test scratch outside outputs are not release inputs. Signature-based; no OCR or steganography analysis.",
+  "repository": {
+    "counts": {
+      "repository_files": 1308,
+      "repository_bytes": 474122903,
+      "text_members": 1058,
+      "png_metadata_scans": 375,
+      "binary_members": 123,
+      "inline_assets": 7,
+      "archive_members": 270
+    },
+    "reviewed_nonsecrets": {
+      "runtime provider property reference": 1,
+      "public Flickr image identifier": 2,
+      "offline provider fixture": 7
+    },
+    "violations_by_rule": {
+      "bare_11_digit_id": 0,
+      "bearer": 0,
+      "cn_mobile": 0,
+      "credential_filename": 0,
+      "labelled_phone": 0,
+      "labelled_student_id": 0,
+      "legacy_kaggle_key": 0,
+      "private_key": 0,
+      "provider_key": 0,
+      "secret_assignment": 0
+    },
+    "violation_count": 0,
+    "violations": [],
+    "corpus_sha256": "c640270639ea75b7e92cd0ea9bf4938e2a6918f293629d0df9ea0dcf713af73a"
+  },
+  "portable_zip": {
+    "sha256": "041d57356c4c85b67cb7db4d13489ed32a1b5d8d3d16edddd8b2833bf98ea95d",
+    "counts": {
+      "outer_zip_members": 451,
+      "binary_members": 305,
+      "archive_members": 155,
+      "pyc_members": 155,
+      "text_members": 107,
+      "png_metadata_scans": 40,
+      "inline_assets": 2,
+      "exe_entries": 12,
+      "pyz_modules": 1128
+    },
+    "reviewed_nonsecrets": {
+      "public CA subject/issuer organization identifier": 2,
+      "digit runs in native lookup tables, numeric format templates or codec data": 178,
+      "Pillow 12.3.0 font renderer: three printable digit runs among native numeric tables at byte offsets 1854203, 1936815, 1938939 (one ASCII, two UTF-16BE). File matched both the installed extension and its wheel RECORD.": 3,
+      "mangled native HiGHS optimization symbol": 1,
+      "Pillow 12.3.0: base64-encoded Aileron Regular font in load_default; source verified against wheel RECORD": 1,
+      "public numerical examples in scientific library docstrings": 3
+    },
+    "violations_by_rule": {
+      "bare_11_digit_id": 0,
+      "bearer": 0,
+      "cn_mobile": 0,
+      "credential_filename": 0,
+      "labelled_phone": 0,
+      "labelled_student_id": 0,
+      "legacy_kaggle_key": 0,
+      "private_key": 0,
+      "provider_key": 0,
+      "secret_assignment": 0
+    },
+    "violation_count": 0,
+    "violations": [],
+    "local_build_paths": {
+      "checked": [
+        "worktree root",
+        "build interpreter prefix"
+      ],
+      "scope": "Decompressed member paths/bytes, native binaries, frozen code filenames and constants. Current absolute paths in native/forward-slash and JSON-escaped spellings; UTF-8, UTF-16LE/BE and GB18030. Not a scan for arbitrary vendor debug paths.",
+      "matching_members": 0
+    }
+  },
+  "status": "passed"
+}

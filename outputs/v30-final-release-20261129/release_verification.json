@@ -1,0 +1,215 @@
+{
+  "status": "passed",
+  "version": "3.0.0",
+  "verified_utc": "2026-11-29T04:58:43.804233+00:00",
+  "branch": "feat/v30-grand-homepage",
+  "source_commit": "10b2fcd98f44c16aa62703adca981d38c421834b",
+  "merge_commit": "880fbf7b981cff66b0c20bad241d32eb84bbd0bf",
+  "order28_commit": "02381554ffeb89d1a55d80cb28470d9b30f754fd",
+  "preservation": {
+    "receipt": "merge_preservation.json",
+    "parent_path_union": 1299,
+    "original_output_blobs_unchanged": 444
+  },
+  "pytest": {
+    "tests": 891,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 891,
+    "exit_code": 0,
+    "order28_tests": 19,
+    "seconds": 117.6,
+    "junit_seconds": 117.563,
+    "stdout_log": "pytest.log",
+    "command": "python -X utf8 -m pytest -q --basetemp=.work/order32/pytest-final --junitxml=.work/order32/pytest-final.xml --color=no",
+    "python": "3.12.10",
+    "pytest_version": "9.1.1",
+    "QT_QPA_PLATFORM": "offscreen",
+    "PYTHONPATH": "worktree root",
+    "OPENCV_OPENCL_RUNTIME": "disabled",
+    "prior_runs": [
+      "Cold profile with vendor OpenCL enabled: native AMD compiler amd_comgr_3.dll exited 0xc0000409; not counted as a pass.",
+      "Full CPU/OpenCV rerun before source commit: 891 passed in 123.21 s. The final run above is against the release source commit."
+    ],
+    "test_ids_sha256": "31c47c1dde4adc998b4b5ed8f02920bacc9456ed0fa1aeeb314cd22be54638aa"
+  },
+  "order28": {
+    "metric": "Near-black = max(R,G,B) <= 16, denominator = all pixels originally outside acquisition mask.",
+    "basis": "Archived, internet-disabled Kaggle Tesla T4 run from Order 28, not a GPU rerun of this release.",
+    "experiment": "outputs/order28-offline-sdxl-outpaint-v2-20261129",
+    "scenes": {
+      "intersection_apap": {
+        "original_void_px": 724017,
+        "v1_near_black_pct": 83.36365030102884,
+        "v2_near_black_pct": 0.00013811830385198137,
+        "v2_valid_changed_px": 0,
+        "v2_peak_allocated_MiB": 5422.13330078125
+      },
+      "building": {
+        "original_void_px": 481806,
+        "v1_near_black_pct": 78.83920084017218,
+        "v2_near_black_pct": 0.03985006413369697,
+        "v2_valid_changed_px": 0,
+        "v2_peak_allocated_MiB": 5354.5
+      },
+      "santamaria": {
+        "original_void_px": 499872,
+        "v1_near_black_pct": 41.50582549132578,
+        "v2_near_black_pct": 2.419419371359068,
+        "v2_valid_changed_px": 0,
+        "v2_peak_allocated_MiB": 5442.90576171875
+      }
+    },
+    "visual_review": "VISUAL_REVIEW.md",
+    "limits": "CPU prior already removes most dark wedges before SDXL. Deep-corner architecture still looks worse than the cloud GPT-2.6 comparison; neither predicts measured geometry. Peak allocated memory is not whole-board memory."
+  },
+  "homepage": {
+    "test_badge": 891,
+    "outpaint_hdr_plate": {
+      "bytes": 969134,
+      "dimensions": [
+        1400,
+        1240
+      ],
+      "sha256": "9a6fe63faf800a41c256a9b52ed38b83c63683ddb1c7d3c5da69c6199fbbe414"
+    }
+  },
+  "gallery": {
+    "receipt": "gallery-check.json",
+    "slider_combinations": 57,
+    "charts": 5,
+    "flagship_plates": 15,
+    "browser_decoded_assets": 54,
+    "min_natural_width": 362,
+    "viewer_renderer": "WebGL",
+    "viewer_embedded_image_sizes": [
+      [
+        3072,
+        1536
+      ]
+    ],
+    "certificate_embedded_image_sizes": [
+      [
+        1440,
+        1008
+      ]
+    ],
+    "chromium": "140.0.7339.225",
+    "scheme": "file",
+    "console_errors": [],
+    "non_site_requests": [],
+    "mobile_viewport_px": 360,
+    "planet_mode": true,
+    "certificate_decoded": true,
+    "site_bytes": 20682192,
+    "decoded_local_images": 54
+  },
+  "zip": "deliverables/v3.0.0/XiyuanStudio-v3.0.0-win64.zip",
+  "zip_bytes": 162502301,
+  "sha256": "041d57356c4c85b67cb7db4d13489ed32a1b5d8d3d16edddd8b2833bf98ea95d",
+  "checksum_file": "SHA256SUMS.txt",
+  "packaging": {
+    "receipt": "package_verification.json",
+    "builder": "scripts/build_v2_release.py",
+    "ignored_by_git": true,
+    "tracked": false,
+    "zip_members": 451,
+    "verified_resources": 79,
+    "verified_application_bytecode": 93,
+    "required_v3_application_files": [
+      "local_flow_align.py",
+      "offline_sdxl_outpaint_v2.py",
+      "smart_auto_pro.py",
+      "web_workflows.py",
+      "web_finish.py",
+      "web_studio.html",
+      "spherical_viewer.html",
+      "default.yaml"
+    ]
+  },
+  "detached": {
+    "isolation": "Fresh NTFS filesystem on a 2 GiB disposable VHDX (backing file in worktree scratch). Extraction, blank profile and child CWD on a separate volume outside repository; same Windows installation, not a VM. Volume detached after acceptance.",
+    "path": "System32;Windows",
+    "pythonpath_inherited": false,
+    "venv_activated": false,
+    "version": {
+      "command": "XiyuanStudio.exe --version",
+      "exit_code": 0,
+      "seconds": 0.252,
+      "stdout": "3.0.0"
+    },
+    "self_check_exit": 0,
+    "self_check_platform": "offscreen",
+    "workspaces": [
+      "pair",
+      "multi",
+      "batch",
+      "video"
+    ],
+    "actual_pro_toggle": true,
+    "health_command": "XiyuanStudio.exe serve --host 127.0.0.1 --port 0",
+    "health_http": 200,
+    "health": {
+      "version": "3.0.0",
+      "active_sessions": 0,
+      "studio_version": "3.0",
+      "status": "ok",
+      "modules": {
+        "pipeline": true,
+        "local_flow_align": true,
+        "smart_auto_pro": true,
+        "sdxl_inpainting": true,
+        "offline_sdxl_outpaint_v2": true,
+        "pano_quality_audit": true,
+        "dynamic_ghost_cleaner": true,
+        "layered_parallax": true,
+        "video_panorama": true,
+        "hdr_exposure_fusion": true,
+        "spherical_pano": true,
+        "perf_engine": true,
+        "seam_detail_enhancer": true,
+        "interactive_seam": true,
+        "project_io": true,
+        "lens_undistort": true,
+        "extreme_matching": true,
+        "mosaic_2d": true,
+        "upright_geometry": true,
+        "smart_eraser": true,
+        "pano_postprocess": true,
+        "web_studio": true
+      }
+    },
+    "web_tabs": [
+      "pair",
+      "multi",
+      "video",
+      "quality"
+    ]
+  },
+  "privacy": {
+    "receipt": "privacy.json",
+    "method": "Release worktree + outputs and decompressed portable ZIP, including frozen Python and nested archives. See scope / reviewed nonsecret matches in privacy.json.",
+    "repository_violations": 0,
+    "zip_violations": 0,
+    "zip_build_path_matching_members": 0,
+    "detected_leaks": {
+      "api_keys": 0,
+      "kaggle_tokens": 0,
+      "phone_numbers": 0,
+      "student_ids": 0
+    }
+  },
+  "receipt_sha256": {
+    "merge_preservation.json": "3bab6c6d8c639e42775c3b4e685e83398b951127d6305d1dd809dd1bfaa68781",
+    "gallery-check.json": "ddec2ba9628d997540cd6c3b781f148ca428b26bc423a62cedb3083b4638704f",
+    "package_verification.json": "0ea89a81d02107a291424e27071a278366ec17114e0de896e28fc0968e7c331e",
+    "pytest.log": "ec752d69093dc7e1a511065279975c05816ca00b7287c40fdff94dee684ea074"
+  },
+  "publication": {
+    "locally_release_ready": true,
+    "git_push_performed": false,
+    "archive_committed": false,
+    "remote_release_or_pages_deployment_performed": false
+  }
+}
