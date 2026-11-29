@@ -419,3 +419,8 @@ data/order23/*
 !/outputs/order33-looma-rebrand-20261129/pytest.json
 !/outputs/order33-looma-rebrand-20261129/pytest.log
 !/outputs/order33-looma-rebrand-20261129/wheel-check.json
+
+# Order 34: publish the PDF contact sheet, not individual review renders or scratch HTML.
+!/outputs/order34-cpcc-copyright-20261129/
+/outputs/order34-cpcc-copyright-20261129/*
+!/outputs/order34-cpcc-copyright-20261129/pdf_visual_audit.png

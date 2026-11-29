@@ -1,0 +1,934 @@
+{
+  "software": "织幕全景图像拼接软件 V3.0",
+  "passed": true,
+  "source_inventory": {
+    "file_count": 93,
+    "effective_lines": 18754,
+    "per_file": [
+      {
+        "module": "__main__.py",
+        "physical_lines": 12,
+        "effective_lines": 7,
+        "first_ordinal": 1,
+        "last_ordinal": 7,
+        "sha256_utf8_lf": "04627be449e8ffccf704fe660d7e1473847bc7ad12e4378795126dca851d476d"
+      },
+      {
+        "module": "__init__.py",
+        "physical_lines": 11,
+        "effective_lines": 7,
+        "first_ordinal": 8,
+        "last_ordinal": 14,
+        "sha256_utf8_lf": "f5fb969ed08ca8afc5578a02103a95ed7c232350f1c79b259d0d7052b840f623"
+      },
+      {
+        "module": "auto_pro_geometry.py",
+        "physical_lines": 302,
+        "effective_lines": 244,
+        "first_ordinal": 15,
+        "last_ordinal": 258,
+        "sha256_utf8_lf": "f090e040cd29faff5418da86d2a3553d77edc918c353ba6cd072f3b5214b2743"
+      },
+      {
+        "module": "_auto_pro_lens_guard.py",
+        "physical_lines": 93,
+        "effective_lines": 68,
+        "first_ordinal": 259,
+        "last_ordinal": 326,
+        "sha256_utf8_lf": "226b8f29b15aae93c22f48a0cfdf3c594a65142c84e2772dc4f1137fe26273a6"
+      },
+      {
+        "module": "apap_registration.py",
+        "physical_lines": 558,
+        "effective_lines": 445,
+        "first_ordinal": 327,
+        "last_ordinal": 771,
+        "sha256_utf8_lf": "b6d851a2b854488679d0141d17b206f560effd5aca0ce458914ea57a5391e994"
+      },
+      {
+        "module": "local_flow_align.py",
+        "physical_lines": 419,
+        "effective_lines": 308,
+        "first_ordinal": 772,
+        "last_ordinal": 1079,
+        "sha256_utf8_lf": "5de7dbd877d880010d22023c2eaefaa45abec1782871656ba3cb1938d4c3b508"
+      },
+      {
+        "module": "_flow_geometry.py",
+        "physical_lines": 35,
+        "effective_lines": 22,
+        "first_ordinal": 1080,
+        "last_ordinal": 1101,
+        "sha256_utf8_lf": "d64d32541e08839f700bf965fe27f19401fcc845181aa23b2b28e3446f44d313"
+      },
+      {
+        "module": "hard_seam_snap.py",
+        "physical_lines": 381,
+        "effective_lines": 296,
+        "first_ordinal": 1102,
+        "last_ordinal": 1397,
+        "sha256_utf8_lf": "ab67f21a41ac2c3deb170ddee1eb1ae5803b4f3371b9df0f6c6486ecaad7fbc9"
+      },
+      {
+        "module": "auto_pro_appearance.py",
+        "physical_lines": 114,
+        "effective_lines": 85,
+        "first_ordinal": 1398,
+        "last_ordinal": 1482,
+        "sha256_utf8_lf": "46d611e74ff2c259fe3af1603bbc1591d80e5e891a2f7cc153ad07ae58f0058d"
+      },
+      {
+        "module": "hdr_exposure_fusion.py",
+        "physical_lines": 468,
+        "effective_lines": 340,
+        "first_ordinal": 1483,
+        "last_ordinal": 1822,
+        "sha256_utf8_lf": "4adcd9541fa5dd5ba30fc954b40b8177e5cf05dd3024d012c763acecae332b77"
+      },
+      {
+        "module": "_extreme_features.py",
+        "physical_lines": 179,
+        "effective_lines": 133,
+        "first_ordinal": 1823,
+        "last_ordinal": 1955,
+        "sha256_utf8_lf": "44ad45dbb69d9b03c944a73d26d81bd98e88a3da2a841750f9f345d88e27fb81"
+      },
+      {
+        "module": "_video_keyframes.py",
+        "physical_lines": 356,
+        "effective_lines": 281,
+        "first_ordinal": 1956,
+        "last_ordinal": 2236,
+        "sha256_utf8_lf": "62ff84eac81eb89387b438e0c93c2ff4c8e884701251677ff355cfa4fddd1a84"
+      },
+      {
+        "module": "acceptance.py",
+        "physical_lines": 126,
+        "effective_lines": 122,
+        "first_ordinal": 2237,
+        "last_ordinal": 2358,
+        "sha256_utf8_lf": "bce32df34f9a9773703e4f3287cd43263ec37a7a1fdff4d9bf4e2d4ad0ca8efe"
+      },
+      {
+        "module": "ai_guard.py",
+        "physical_lines": 63,
+        "effective_lines": 43,
+        "first_ordinal": 2359,
+        "last_ordinal": 2401,
+        "sha256_utf8_lf": "1b494835df5e081582a5a0f7df3107984cf6c7e9f06fb767a9a58355c984a370"
+      },
+      {
+        "module": "auto_seam_router.py",
+        "physical_lines": 765,
+        "effective_lines": 585,
+        "first_ordinal": 2402,
+        "last_ordinal": 2986,
+        "sha256_utf8_lf": "3deed7521dded5cbb8089bcefc32f1ae281d371347e7cc4e0a88a4f294697d2b"
+      },
+      {
+        "module": "batch_queue.py",
+        "physical_lines": 289,
+        "effective_lines": 237,
+        "first_ordinal": 2987,
+        "last_ordinal": 3223,
+        "sha256_utf8_lf": "994d6a2c18cf02dfb6f9198380aa244113ad47b0590769abf09a84ad32caacb8"
+      },
+      {
+        "module": "benchmark.py",
+        "physical_lines": 224,
+        "effective_lines": 204,
+        "first_ordinal": 3224,
+        "last_ordinal": 3427,
+        "sha256_utf8_lf": "4037bdf120f336cc8156d1e5d050de1dd973483e8ad0d407fbb65941c2ab62c8"
+      },
+      {
+        "module": "blending.py",
+        "physical_lines": 93,
+        "effective_lines": 78,
+        "first_ordinal": 3428,
+        "last_ordinal": 3505,
+        "sha256_utf8_lf": "ca52301578c77dca715fa87c9ea02130c699ee45f8c7ce4d64765f47ceeb1e6a"
+      },
+      {
+        "module": "clear_fusion.py",
+        "physical_lines": 293,
+        "effective_lines": 244,
+        "first_ordinal": 3506,
+        "last_ordinal": 3749,
+        "sha256_utf8_lf": "d51390184b465c2777732acbfc8f7d26d8d56ddc550eab230ec56006d3a69ab9"
+      },
+      {
+        "module": "cli.py",
+        "physical_lines": 371,
+        "effective_lines": 345,
+        "first_ordinal": 3750,
+        "last_ordinal": 4094,
+        "sha256_utf8_lf": "5f42820c95594cd8a8f45d0746ba6b59f3464a46b0d07d76d238f4a2d9660400"
+      },
+      {
+        "module": "cloud_seam_repair.py",
+        "physical_lines": 261,
+        "effective_lines": 206,
+        "first_ordinal": 4095,
+        "last_ordinal": 4300,
+        "sha256_utf8_lf": "2152e8b387d637086dbc19c457f7e44a3a5ac911197c87e62a9e7747eaec20ff"
+      },
+      {
+        "module": "config.py",
+        "physical_lines": 233,
+        "effective_lines": 220,
+        "first_ordinal": 4301,
+        "last_ordinal": 4520,
+        "sha256_utf8_lf": "3d1310fcf58a214f83ba5e515c20bc9e1d5ffe2ea08a2b94bf522153edab2647"
+      },
+      {
+        "module": "dataset.py",
+        "physical_lines": 95,
+        "effective_lines": 86,
+        "first_ordinal": 4521,
+        "last_ordinal": 4606,
+        "sha256_utf8_lf": "c3ba143e2c1d28b31b1d4c87f72a943fb3e84c6a69c4cee0dd570b05c3b7818b"
+      },
+      {
+        "module": "doctor.py",
+        "physical_lines": 32,
+        "effective_lines": 26,
+        "first_ordinal": 4607,
+        "last_ordinal": 4632,
+        "sha256_utf8_lf": "fc445a9f1039c151dc7248f5704f75251b746b9c401f1a10c69c9111587d907a"
+      },
+      {
+        "module": "dynamic_ghost_cleaner.py",
+        "physical_lines": 352,
+        "effective_lines": 280,
+        "first_ordinal": 4633,
+        "last_ordinal": 4912,
+        "sha256_utf8_lf": "a8e932969aae20c8396482d2883bab3bb7793b4d239f1efdda56e4c061ea189c"
+      },
+      {
+        "module": "errors.py",
+        "physical_lines": 14,
+        "effective_lines": 7,
+        "first_ordinal": 4913,
+        "last_ordinal": 4919,
+        "sha256_utf8_lf": "33156ddfe822e96d6ff6eef8f8988fca449d5399859efbf445f27294e829a724"
+      },
+      {
+        "module": "extreme_matching.py",
+        "physical_lines": 256,
+        "effective_lines": 186,
+        "first_ordinal": 4920,
+        "last_ordinal": 5105,
+        "sha256_utf8_lf": "612c5e89317b5950aed031c020a3e72991fe85c84d2844bad1f1f758cceb3794"
+      },
+      {
+        "module": "finish_cli.py",
+        "physical_lines": 61,
+        "effective_lines": 54,
+        "first_ordinal": 5106,
+        "last_ordinal": 5159,
+        "sha256_utf8_lf": "3b20e1b38f83099b2088cd4583635f95d4c92870d471caa40850bab527c985e4"
+      },
+      {
+        "module": "gpu_job.py",
+        "physical_lines": 85,
+        "effective_lines": 73,
+        "first_ordinal": 5160,
+        "last_ordinal": 5232,
+        "sha256_utf8_lf": "d1c6e9ffca68037f27f245597da67037ee88b0b9e7b290b80bc7ad528e091d0a"
+      },
+      {
+        "module": "gui.py",
+        "physical_lines": 1901,
+        "effective_lines": 1774,
+        "first_ordinal": 5233,
+        "last_ordinal": 7006,
+        "sha256_utf8_lf": "95dfa6582b063ae8db288c31e400e2734df2a4544fbe211c6ecb99ac171442dc"
+      },
+      {
+        "module": "hierarchical_seam.py",
+        "physical_lines": 256,
+        "effective_lines": 189,
+        "first_ordinal": 7007,
+        "last_ordinal": 7195,
+        "sha256_utf8_lf": "0fd2261b674c9adb8f7acf3d657ddc6a284fc2b0cc68e20ad194fff835b58adb"
+      },
+      {
+        "module": "history_stack.py",
+        "physical_lines": 73,
+        "effective_lines": 49,
+        "first_ordinal": 7196,
+        "last_ordinal": 7244,
+        "sha256_utf8_lf": "cee6d63720c4f5979a93748b630fdb939800ba44a71ec5db9f712a845a1b809d"
+      },
+      {
+        "module": "image_io.py",
+        "physical_lines": 38,
+        "effective_lines": 28,
+        "first_ordinal": 7245,
+        "last_ordinal": 7272,
+        "sha256_utf8_lf": "c3cfa12e868e6960d39188804ad05d82be3005714d43e7a092294b9d06965d2c"
+      },
+      {
+        "module": "inpainting.py",
+        "physical_lines": 308,
+        "effective_lines": 278,
+        "first_ordinal": 7273,
+        "last_ordinal": 7550,
+        "sha256_utf8_lf": "15ecc09698f72a7cf4e72030455dfeeff168d41e1738ecf6f4ca901a05b336b9"
+      },
+      {
+        "module": "interactive_seam.py",
+        "physical_lines": 346,
+        "effective_lines": 267,
+        "first_ordinal": 7551,
+        "last_ordinal": 7817,
+        "sha256_utf8_lf": "1ce6dc9ea39778d02703803b2905ef23257936f83b7c982d6b3bcc1112369755"
+      },
+      {
+        "module": "layered_parallax.py",
+        "physical_lines": 463,
+        "effective_lines": 358,
+        "first_ordinal": 7818,
+        "last_ordinal": 8175,
+        "sha256_utf8_lf": "3a4b9e6035233671d0b6429f299125a6c2d5d09e8d0d8ae9914bc5f01b47c9e1"
+      },
+      {
+        "module": "lens_evidence.py",
+        "physical_lines": 147,
+        "effective_lines": 127,
+        "first_ordinal": 8176,
+        "last_ordinal": 8302,
+        "sha256_utf8_lf": "84e21a972c3a3ccf1c7b1a49d91435fa829ffb4ca341c2db7847f37735d3f2e8"
+      },
+      {
+        "module": "lens_geometry.py",
+        "physical_lines": 160,
+        "effective_lines": 110,
+        "first_ordinal": 8303,
+        "last_ordinal": 8412,
+        "sha256_utf8_lf": "6156bba22240739f5cd6eedd91b57ba3085fc98c6a1bd35482dcd520723d9287"
+      },
+      {
+        "module": "lens_undistort.py",
+        "physical_lines": 337,
+        "effective_lines": 242,
+        "first_ordinal": 8413,
+        "last_ordinal": 8654,
+        "sha256_utf8_lf": "65908b95d276e3cd5eef6411b127b11f36668330a4a6b60e9f3570056ee7bdb6"
+      },
+      {
+        "module": "local_gpu_runtime.py",
+        "physical_lines": 110,
+        "effective_lines": 91,
+        "first_ordinal": 8655,
+        "last_ordinal": 8745,
+        "sha256_utf8_lf": "b9dc6af0f0305e9ba2905b513c3bbd460ef4b78cb23ecf97338d0de121c6125a"
+      },
+      {
+        "module": "loftr.py",
+        "physical_lines": 67,
+        "effective_lines": 60,
+        "first_ordinal": 8746,
+        "last_ordinal": 8805,
+        "sha256_utf8_lf": "82fc90a2174b7485e8d293a0c6916a7b3eec66e94874ca774b51af600ff8a01d"
+      },
+      {
+        "module": "model_setup.py",
+        "physical_lines": 83,
+        "effective_lines": 76,
+        "first_ordinal": 8806,
+        "last_ordinal": 8881,
+        "sha256_utf8_lf": "cb3fd65aa4688a15c6e98ce1f45c5ef657b39d855b906b95014869a1e37e6341"
+      },
+      {
+        "module": "multi_geometry.py",
+        "physical_lines": 594,
+        "effective_lines": 488,
+        "first_ordinal": 8882,
+        "last_ordinal": 9369,
+        "sha256_utf8_lf": "9d8157580a3aebcbdc60109cf5a739fc5ed96c141a11e962c89647a681e34b28"
+      },
+      {
+        "module": "multi_input.py",
+        "physical_lines": 96,
+        "effective_lines": 74,
+        "first_ordinal": 9370,
+        "last_ordinal": 9443,
+        "sha256_utf8_lf": "9b9852d3b265c41e2810367ee00cac5e66be2f0b7f7ca386c105888f7543d563"
+      },
+      {
+        "module": "multi_photometry.py",
+        "physical_lines": 233,
+        "effective_lines": 182,
+        "first_ordinal": 9444,
+        "last_ordinal": 9625,
+        "sha256_utf8_lf": "ae87fc52e0459ef1aa1956f5a28b6554faa609d8164942de451b1e916aa55e97"
+      },
+      {
+        "module": "multi_stitch.py",
+        "physical_lines": 379,
+        "effective_lines": 310,
+        "first_ordinal": 9626,
+        "last_ordinal": 9935,
+        "sha256_utf8_lf": "0b4d63d8e1b3a74619358773e90215f97d04d29faa68d3132cbc1d1b269ce78f"
+      },
+      {
+        "module": "multiband.py",
+        "physical_lines": 106,
+        "effective_lines": 65,
+        "first_ordinal": 9936,
+        "last_ordinal": 10000,
+        "sha256_utf8_lf": "d4a579d0d9b4336c08e80104fcaefc5101d80823e3d04cfb6adfce49387e95e4"
+      },
+      {
+        "module": "neural_alignment.py",
+        "physical_lines": 134,
+        "effective_lines": 120,
+        "first_ordinal": 10001,
+        "last_ordinal": 10120,
+        "sha256_utf8_lf": "3227078d63991c3e60a6521411936a4628edcba5fe1ad6552a34d3880fc9a6ea"
+      },
+      {
+        "module": "offline_sdxl_outpaint_v2.py",
+        "physical_lines": 249,
+        "effective_lines": 168,
+        "first_ordinal": 10121,
+        "last_ordinal": 10288,
+        "sha256_utf8_lf": "c066d61dbc4e5eedd05895eba2868c0a3f7f62213d3218804940c71ba80eacb0"
+      },
+      {
+        "module": "optimal_seam.py",
+        "physical_lines": 214,
+        "effective_lines": 146,
+        "first_ordinal": 10289,
+        "last_ordinal": 10434,
+        "sha256_utf8_lf": "c22a34afd73cd76d30768949721ed3bf3bffef284125cc8a513446e3f95cd536"
+      },
+      {
+        "module": "outpaint_alignment.py",
+        "physical_lines": 118,
+        "effective_lines": 97,
+        "first_ordinal": 10435,
+        "last_ordinal": 10531,
+        "sha256_utf8_lf": "fc2b633ef545656c3a0103fa9b01899aeb1d0d9da52e0d7210901b0de9ca616d"
+      },
+      {
+        "module": "outpaint_borders.py",
+        "physical_lines": 605,
+        "effective_lines": 478,
+        "first_ordinal": 10532,
+        "last_ordinal": 11009,
+        "sha256_utf8_lf": "0b98899d2b63eb16f6b69aced22aee69b7851e9a1981b043a31821a6e1c88639"
+      },
+      {
+        "module": "pano_postprocess.py",
+        "physical_lines": 351,
+        "effective_lines": 285,
+        "first_ordinal": 11010,
+        "last_ordinal": 11294,
+        "sha256_utf8_lf": "6f5eef428f6622d212f491496774042660a652bf97a4b12b99d9751ea3824183"
+      },
+      {
+        "module": "pano_quality_report.py",
+        "physical_lines": 291,
+        "effective_lines": 245,
+        "first_ordinal": 11295,
+        "last_ordinal": 11539,
+        "sha256_utf8_lf": "3b499010809cedd06cc7874ba963b6ee21c6647a06d5d7cd08030dc2a77aab78"
+      },
+      {
+        "module": "pano_viewer_export.py",
+        "physical_lines": 63,
+        "effective_lines": 43,
+        "first_ordinal": 11540,
+        "last_ordinal": 11582,
+        "sha256_utf8_lf": "cbfed873869bce8494dd6f91a0e55d8aae1ba590171db9ebdaf4596622caaec1"
+      },
+      {
+        "module": "perf_engine.py",
+        "physical_lines": 133,
+        "effective_lines": 96,
+        "first_ordinal": 11583,
+        "last_ordinal": 11678,
+        "sha256_utf8_lf": "a5ff40a707644397de7d2556edbabdc4a6d8b9d159026743282c042c9c7516ef"
+      },
+      {
+        "module": "pipeline.py",
+        "physical_lines": 566,
+        "effective_lines": 517,
+        "first_ordinal": 11679,
+        "last_ordinal": 12195,
+        "sha256_utf8_lf": "d15b5cf601b4263c792f76f05b0efbcf20a2c0c7e37eb8869b7de3a348c96f6f"
+      },
+      {
+        "module": "project_io.py",
+        "physical_lines": 324,
+        "effective_lines": 279,
+        "first_ordinal": 12196,
+        "last_ordinal": 12474,
+        "sha256_utf8_lf": "acb475a457e267bf58f8683904ea9bd097905b6c0f5d9c5194a0806a8542ce56"
+      },
+      {
+        "module": "refinement.py",
+        "physical_lines": 104,
+        "effective_lines": 95,
+        "first_ordinal": 12475,
+        "last_ordinal": 12569,
+        "sha256_utf8_lf": "29fd95e543202089e7358a29bde9f04931165acfc62f068020bab7ebb8aeadd1"
+      },
+      {
+        "module": "registration.py",
+        "physical_lines": 465,
+        "effective_lines": 376,
+        "first_ordinal": 12570,
+        "last_ordinal": 12945,
+        "sha256_utf8_lf": "40542fd3cc6921053e6fb04d3128fb74071df84745fc6f7c45f337dbcbd8e193"
+      },
+      {
+        "module": "registration_enhancements.py",
+        "physical_lines": 102,
+        "effective_lines": 79,
+        "first_ordinal": 12946,
+        "last_ordinal": 13024,
+        "sha256_utf8_lf": "f51765dd5b97f50d8b6d65687879d9fd7bc25380fa1a293804f3e38c95633155"
+      },
+      {
+        "module": "run_io.py",
+        "physical_lines": 198,
+        "effective_lines": 177,
+        "first_ordinal": 13025,
+        "last_ordinal": 13201,
+        "sha256_utf8_lf": "bd049660b223ec192ccec826a79a4d5d2e36ca8c0b299e9f5006a354121c0b31"
+      },
+      {
+        "module": "sdxl_inpainting.py",
+        "physical_lines": 387,
+        "effective_lines": 326,
+        "first_ordinal": 13202,
+        "last_ordinal": 13527,
+        "sha256_utf8_lf": "b538c7983fb760415cec0830b8daa2815f0982a13ebbb0f8f6e3cb9022afd9c3"
+      },
+      {
+        "module": "seam_attachment.py",
+        "physical_lines": 241,
+        "effective_lines": 199,
+        "first_ordinal": 13528,
+        "last_ordinal": 13726,
+        "sha256_utf8_lf": "d2cf8fa926581816d40c7ce0e8e72c653dd7d9e6e15df7513da6d82cd6a1cbf0"
+      },
+      {
+        "module": "seam_detail_enhancer.py",
+        "physical_lines": 110,
+        "effective_lines": 78,
+        "first_ordinal": 13727,
+        "last_ordinal": 13804,
+        "sha256_utf8_lf": "7c7b355fd413ee7afab3d4692e69fb004eeb0ede6300ba7513c7c62886bc0eaf"
+      },
+      {
+        "module": "seam_flatfield.py",
+        "physical_lines": 33,
+        "effective_lines": 22,
+        "first_ordinal": 13805,
+        "last_ordinal": 13826,
+        "sha256_utf8_lf": "bf0a9ccb8917a8011c0e0d2eed34a4540366fc6deda92de82cf2e9c1e446e2f2"
+      },
+      {
+        "module": "seam_mask.py",
+        "physical_lines": 122,
+        "effective_lines": 106,
+        "first_ordinal": 13827,
+        "last_ordinal": 13932,
+        "sha256_utf8_lf": "ded3d158d6a5afb281980f02879d830575fa397335010b1714fa7bbefc2012df"
+      },
+      {
+        "module": "smart_eraser.py",
+        "physical_lines": 323,
+        "effective_lines": 258,
+        "first_ordinal": 13933,
+        "last_ordinal": 14190,
+        "sha256_utf8_lf": "0f359ad27406f7a2ca6f11aa40832de9826bedf2739ac138dcb4177dce296e89"
+      },
+      {
+        "module": "stage_profiler.py",
+        "physical_lines": 91,
+        "effective_lines": 66,
+        "first_ordinal": 14191,
+        "last_ordinal": 14256,
+        "sha256_utf8_lf": "d254657425f2159839bdb0cbeaff44dcf0cedfa6877ad3ffb4ba3655327e3880"
+      },
+      {
+        "module": "structural_repair.py",
+        "physical_lines": 156,
+        "effective_lines": 137,
+        "first_ordinal": 14257,
+        "last_ordinal": 14393,
+        "sha256_utf8_lf": "92c1dbf94a58c011fdfd23ecb8edc02d93e41951e1042dc731856ebc939118c9"
+      },
+      {
+        "module": "studio_actions.py",
+        "physical_lines": 449,
+        "effective_lines": 407,
+        "first_ordinal": 14394,
+        "last_ordinal": 14800,
+        "sha256_utf8_lf": "d9aabf3c8b1bb0052dea2e2e18eb4f7530df8c34342c002309f8c5bfa5cce4d6"
+      },
+      {
+        "module": "studio_self_check.py",
+        "physical_lines": 207,
+        "effective_lines": 180,
+        "first_ordinal": 14801,
+        "last_ordinal": 14980,
+        "sha256_utf8_lf": "dcc78330f30f7f5b7a642e109e46ef442bb9d582262a604fa45f55b16519866c"
+      },
+      {
+        "module": "studio_widgets.py",
+        "physical_lines": 260,
+        "effective_lines": 226,
+        "first_ordinal": 14981,
+        "last_ordinal": 15206,
+        "sha256_utf8_lf": "c82cfe2bf7a7a2a556d6e8100d605f4622d8297df1e17259291c37fff35bcdf8"
+      },
+      {
+        "module": "tiled_inpainting.py",
+        "physical_lines": 124,
+        "effective_lines": 105,
+        "first_ordinal": 15207,
+        "last_ordinal": 15311,
+        "sha256_utf8_lf": "06699066d1852ab0776639b49d9d470641041f5620a23e30fc1082d0a6a1c0fc"
+      },
+      {
+        "module": "types.py",
+        "physical_lines": 69,
+        "effective_lines": 50,
+        "first_ordinal": 15312,
+        "last_ordinal": 15361,
+        "sha256_utf8_lf": "349e30fb92c4efd1c9c536666cf471d00e7a575d47ad7d934fa354f52b330305"
+      },
+      {
+        "module": "upright_geometry.py",
+        "physical_lines": 333,
+        "effective_lines": 248,
+        "first_ordinal": 15362,
+        "last_ordinal": 15609,
+        "sha256_utf8_lf": "149b5d339203b1610e19f740484a3ea8832e49dd4b35ee510eda6f29d2a0f62e"
+      },
+      {
+        "module": "video_panorama.py",
+        "physical_lines": 205,
+        "effective_lines": 163,
+        "first_ordinal": 15610,
+        "last_ordinal": 15772,
+        "sha256_utf8_lf": "95633f579bff3e2a4cfae9d3df7b62cd56e75aedae54b9f2de2a401cb2d96264"
+      },
+      {
+        "module": "video_studio.py",
+        "physical_lines": 205,
+        "effective_lines": 180,
+        "first_ordinal": 15773,
+        "last_ordinal": 15952,
+        "sha256_utf8_lf": "660af80101e763429a4d73c5a3d701151af45c79cf156094d6d9557cffb8f5ca"
+      },
+      {
+        "module": "web_codec.py",
+        "physical_lines": 15,
+        "effective_lines": 10,
+        "first_ordinal": 15953,
+        "last_ordinal": 15962,
+        "sha256_utf8_lf": "b7954f767fc607a5dcb60ac0889bfd6b0a0ab5a5e33c30d744135eaa69f83ddb"
+      },
+      {
+        "module": "web_demos.py",
+        "physical_lines": 64,
+        "effective_lines": 41,
+        "first_ordinal": 15963,
+        "last_ordinal": 16003,
+        "sha256_utf8_lf": "c096e39dcc480526ac48951ce6fcbb3e53dab147e8509ba8b314cc18690b4110"
+      },
+      {
+        "module": "web_finish.py",
+        "physical_lines": 70,
+        "effective_lines": 53,
+        "first_ordinal": 16004,
+        "last_ordinal": 16056,
+        "sha256_utf8_lf": "56425a3783cd886b668534d85285f0b81c6faac0a4e51670e01371da02b98215"
+      },
+      {
+        "module": "web_server.py",
+        "physical_lines": 474,
+        "effective_lines": 408,
+        "first_ordinal": 16057,
+        "last_ordinal": 16464,
+        "sha256_utf8_lf": "6ead573b8cdf54fa1945d9d9c8c3338f41cb5cc67c1d0a1addf8268430ee8591"
+      },
+      {
+        "module": "web_workflows.py",
+        "physical_lines": 292,
+        "effective_lines": 249,
+        "first_ordinal": 16465,
+        "last_ordinal": 16713,
+        "sha256_utf8_lf": "c55b7d2fc6b92e2acec6aff84f9a514112a0a1103084f5bc831185ebcf746b05"
+      },
+      {
+        "module": "mosaic_2d.py",
+        "physical_lines": 66,
+        "effective_lines": 44,
+        "first_ordinal": 16714,
+        "last_ordinal": 16757,
+        "sha256_utf8_lf": "35e2c2a88678f0ec17c3673e41d20c9edbbc43fbffce501206d460ef817c7b5a"
+      },
+      {
+        "module": "mosaic_2d_geometry.py",
+        "physical_lines": 482,
+        "effective_lines": 383,
+        "first_ordinal": 16758,
+        "last_ordinal": 17140,
+        "sha256_utf8_lf": "e3a6d5618cbea8750fd5f8b6b89b46b3a07e326c4803205f09cb625cfa5e6b8d"
+      },
+      {
+        "module": "mosaic_2d_compose.py",
+        "physical_lines": 314,
+        "effective_lines": 241,
+        "first_ordinal": 17141,
+        "last_ordinal": 17381,
+        "sha256_utf8_lf": "3f3ae17a5b2511d1be7e9e8b1e7b3eaa7e7393efa94f39ac6384b3e19fdc5a1d"
+      },
+      {
+        "module": "spherical_features.py",
+        "physical_lines": 180,
+        "effective_lines": 144,
+        "first_ordinal": 17382,
+        "last_ordinal": 17525,
+        "sha256_utf8_lf": "2aeb6ff1ec35e5fed410f96945742445dd88617101149a5f9b04140574fd110a"
+      },
+      {
+        "module": "spherical_pose.py",
+        "physical_lines": 318,
+        "effective_lines": 221,
+        "first_ordinal": 17526,
+        "last_ordinal": 17746,
+        "sha256_utf8_lf": "7830c15def4f3e40b26af1bbd20088cd56db37fc22508a67acebc967d101abcc"
+      },
+      {
+        "module": "spherical_render.py",
+        "physical_lines": 173,
+        "effective_lines": 127,
+        "first_ordinal": 17747,
+        "last_ordinal": 17873,
+        "sha256_utf8_lf": "c590a4f13d2154cad804058503d9c9049fa3feb9ab3bddb0bf1b9474b48b125c"
+      },
+      {
+        "module": "spherical_blend.py",
+        "physical_lines": 196,
+        "effective_lines": 150,
+        "first_ordinal": 17874,
+        "last_ordinal": 18023,
+        "sha256_utf8_lf": "0fcd1a42d438802b816ca8ecf7d474812efc370d4c7f2cc0ff358cd238a20ba3"
+      },
+      {
+        "module": "spherical_pano.py",
+        "physical_lines": 131,
+        "effective_lines": 102,
+        "first_ordinal": 18024,
+        "last_ordinal": 18125,
+        "sha256_utf8_lf": "9f3be680e7cc25faa275f4e97a4ec413e86c4415d2eb55ac0e016feeb6a34031"
+      },
+      {
+        "module": "pano_quality_audit.py",
+        "physical_lines": 496,
+        "effective_lines": 386,
+        "first_ordinal": 18126,
+        "last_ordinal": 18511,
+        "sha256_utf8_lf": "98c0f2a39894b3aaa21a2c0719159a8012cb143d82033d5ac628326a835dc85e"
+      },
+      {
+        "module": "smart_auto_pro.py",
+        "physical_lines": 298,
+        "effective_lines": 243,
+        "first_ordinal": 18512,
+        "last_ordinal": 18754,
+        "sha256_utf8_lf": "7e74f0064c29fa64b08e1aa69794964b5af5ca0b4771f7bdd2eb266ccf4e2d2e"
+      }
+    ]
+  },
+  "pdf": {
+    "织幕全景图像拼接软件V3.0-源程序鉴别材料.pdf": {
+      "pages": 60,
+      "bytes": 551243,
+      "sha256": "445b62e4806f426d67f27509369da09dcf1685f9cf535302aa79d5ebaf493243",
+      "paper": "A4",
+      "headers_verified": 60,
+      "privacy_and_notice_text_matches": 0,
+      "code_lines_per_page": [
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52,
+        52
+      ],
+      "code_lines_compared": 3120,
+      "ordinal_ranges": [
+        [
+          1,
+          1560
+        ],
+        [
+          17195,
+          18754
+        ]
+      ],
+      "final_line": {
+        "module": "smart_auto_pro.py",
+        "line": 298,
+        "text": "return result"
+      }
+    },
+    "织幕全景图像拼接软件V3.0-用户操作说明书.pdf": {
+      "pages": 18,
+      "bytes": 3693944,
+      "sha256": "b40c6905f9de42f0f9e2321c1c24253f3757f8c92db16c67f28f2dc7e1507e30",
+      "paper": "A4",
+      "headers_verified": 18,
+      "privacy_and_notice_text_matches": 0,
+      "full_text_pages_compared": 18,
+      "native_jpegs_verified": [
+        "audit_detail.jpg",
+        "desktop_batch.jpg",
+        "desktop_multi.jpg",
+        "desktop_pair.jpg",
+        "desktop_video.jpg",
+        "sweep_detail.jpg",
+        "web_finish.jpg",
+        "web_geometry.jpg",
+        "web_grid.jpg",
+        "web_pair.jpg",
+        "web_save.jpg",
+        "web_sphere.jpg",
+        "web_sphere_modes.jpg",
+        "web_tabs.jpg",
+        "web_video.jpg"
+      ],
+      "pages_with_raster_figures": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "layout_text_lines_excluding_running_header": [
+        33,
+        54,
+        60,
+        32,
+        31,
+        31,
+        38,
+        30,
+        31,
+        51,
+        32,
+        35,
+        40,
+        32,
+        60,
+        44,
+        54,
+        63
+      ],
+      "distinct_body_rows_on_text_only_pages": {
+        "3": 31,
+        "4": 30,
+        "17": 31,
+        "18": 31
+      },
+      "titles_and_endings_verified": 18
+    }
+  },
+  "guide": {
+    "filename": "中国版权保护中心-网报逐项复制填表指南.md",
+    "matches_current_template_and_line_count": true
+  },
+  "scope": "格式及文本规则核验，不核证权属、发表事实、截图内全部隐私或登记结论。",
+  "visual_audit": {
+    "plate": "pdf_visual_audit.png",
+    "sha256": "7867ddb11cdccee3fc1b9c68db2492a2656ced1f63051c7af901b17c45d3f795",
+    "source_samples": [
+      1,
+      30,
+      60
+    ],
+    "manual_samples": [
+      1,
+      4,
+      5,
+      8,
+      10,
+      12,
+      15
+    ]
+  }
+}
