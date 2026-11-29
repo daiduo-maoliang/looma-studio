@@ -545,8 +545,8 @@ def outpaint_borders(pano_bgr, valid_mask, mode="fast_local", *, editor=None, ch
         raise ValueError("Require tile_size in [2,4096] and 0 <= overlap < tile_size")
     _check_cancel(cancelled)
     if mode in ("local_sdxl", "local_sdxl_v2") and editor is None and not valid.all():
-        import sys
-        if getattr(sys, "frozen", False):
+        from .local_gpu_runtime import external_requested
+        if external_requested():
             from .local_gpu_runtime import run_external
             return run_external("outpaint", {"base": pano_bgr, "mask": valid_mask}, dict(
                 tile_size=tile_size, overlap=overlap, sdxl_options=sdxl_options, hint=hint,

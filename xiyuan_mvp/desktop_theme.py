@@ -143,4 +143,13 @@ QScrollBar::handle:horizontal { min-width: 27px; }
 QScrollBar::handle:hover { background: #6f8778; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+QLabel#libraryTitle { font-size: 24px; font-weight: bold; color: #f4efdf; }
+QLabel#libraryStatus, QLabel#sceneTag { color: #b2d6be; font-size: 12px; }
+QLabel#sceneTag { background: #2f463c; border-radius: 4px; padding: 3px 6px; }
+QPushButton#demoCard { background: #202f30; padding: 0; min-height: 68px; border: 1px solid #40534c; border-radius: 6px; }
+QPushButton#demoCard:hover, QPushButton#demoCard:focus { background: #2c3c37; border-color: #dab77c; }
+QPushButton#settingsEntry { background: #32433c; border-color: #72866c; color: #e5e8d4; }
+QPushButton#settingsEntry:hover { background: #405548; }
+QPushButton#configLink { border: none; background: transparent; padding: 2px; color: #d0c29c; }
+QPushButton#configLink:hover, QPushButton#configLink:focus { background: #32423b; color: #eed3a1; }
 """

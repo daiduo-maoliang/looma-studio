@@ -16,6 +16,12 @@ main{padding-top:clamp(19px,2.6vh,32px)}.heading{display:flex;justify-content:sp
 @media(max-width:800px){.header-inner{flex-wrap:wrap;padding-top:10px;gap:0}.brand{order:0}.tabs{order:2;width:100%;min-height:46px;justify-content:space-between;margin-top:5px}.tabs button{flex:1;padding-inline:5px}.engine{order:1}.layout{grid-template-columns:minmax(0,1fr) 238px;gap:9px}.section-title .tag,.panelhead .counter,.footbar .mono{display:none}.quality-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.panelhead,.toolbar{padding:9px}.heading{align-items:flex-start;flex-wrap:wrap}.stage{height:320px}.metrics>div{padding:9px}.toolbar .under{display:none}}
 @media(max-width:640px){.header-inner,.shell,.pagefoot{padding-inline:13px}.tabs button{font-size:12px;gap:5px}.tabs .icon{width:14px}.layout,.quality-layout{grid-template-columns:1fr}.header-inner .brand-name{font-size:18px}.heading{gap:10px}.actions button,.actions .button{font-size:12px;min-height:32px}.stage{height:clamp(220px,59vw,360px);padding:26px 15px}.stage.immersive{padding:0}.pagefoot>.plate{display:none}.stack,.layout,.quality-layout{gap:10px}.report-area img{max-height:none}.metrics{--cols:2!important;row-gap:0}.metrics>div{border-bottom:1px solid var(--hair)}.section-title .tag{display:block}.toolbar{padding:11px}.quality-layout .source-row{grid-template-columns:1fr auto}.intro{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.cfg{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 30px);overflow:auto;padding:0;border:1px solid #4b5147;box-shadow:0 24px 100px #0008}
+.cfg-head,.cfg-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 22px}.cfg-head h2{font-size:22px;margin:9px 0 0}.cfg-foot{border-top:1px solid var(--line);background:var(--well)}.cfg-foot output{font:13px/1.5 var(--sans);color:var(--mint);overflow-wrap:anywhere}.cfg-foot button{white-space:nowrap}
+.cfg-nav{display:flex;border-block:1px solid var(--line);padding-inline:18px;gap:6px}.cfg-nav button{flex:1;background:none;border:none;border-radius:0;padding:12px 6px;color:var(--dim)}.cfg-nav button[aria-selected=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.cfg-page{padding:15px 22px 20px;display:grid;gap:13px}.cfg-page h3{font-size:17px}.cfg-page .note{margin:0}.cfg-field{display:grid;gap:4px;font-size:13px;color:var(--soft)}.cfg-field input,.cfg-field select{background:#121611;padding:8px 10px;line-height:1.5;border:1px solid #4d5448;border-radius:5px;min-width:0;width:100%;font:14px var(--sans);height:37px}.cfg-field .row input{flex:1}.cfg-status{border-inline-start:2px solid var(--accent);background:var(--well);padding:9px 12px;color:var(--soft);font-size:13px}.cfg-status.ready{color:var(--mint);border-color:var(--mint)}
+#demo-choice{height:35px}.cfg-page .buttons{gap:6px}#engine-config{color:var(--accent);border-color:#675244}.cfg.busy [data-write]{opacity:.5}
+@media(max-width:600px){.cfg-head,.cfg-foot,.cfg-page{padding-inline:14px}.cfg-nav{padding-inline:5px}.cfg-nav button{font-size:12px}.cfg .buttons button{font-size:12px}.engine .version{display:none}}
 </style></head><body>
 
 <header><div class="header-inner">
@@ -24,12 +30,12 @@ main{padding-top:clamp(19px,2.6vh,32px)}.heading{display:flex;justify-content:sp
 <button role="tab" id="tab-multi" aria-controls="panel-multi" aria-selected="false" tabindex="-1"><span data-icon="globe" aria-hidden="true"></span>多图全景</button>
 <button role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1"><span data-icon="film" aria-hidden="true"></span>视频扫拍</button>
 <button role="tab" id="tab-quality" aria-controls="panel-quality" aria-selected="false" tabindex="-1"><span data-icon="grid" aria-hidden="true"></span>拼图与体检</button></nav>
-<div class="engine"><i id="lamp"></i><span id="health">连接引擎…</span><span class="version">v3.0</span></div></div></header>
+<div class="engine"><i id="lamp"></i><span id="health">连接引擎…</span><button id="engine-config" class="small subtle" aria-haspopup="dialog">⚙ AI 配置</button></div></div></header>
 <main class="shell">
 <!-- Pair Lab also imports v1 archives produced by Xiyuan Web Studio. -->
-<section id="panel-pair" role="tabpanel" aria-labelledby="tab-pair"><div class="heading"><div><div class="eyebrow">WORKSHOP 01 / 04 &nbsp; · &nbsp; SEAM EDITOR</div><h1>双图拼接与精修</h1><p class="lede">在重叠区域引导拼缝，比较改道前后的细节，再为成片定调。</p></div><div class="actions"><button id="open" class="subtle"><span data-icon="open" aria-hidden="true"></span>打开工程</button><button id="save" class="subtle" disabled><span data-icon="save" aria-hidden="true"></span>保存工程</button><button id="demo" class="primary"><span data-icon="play" aria-hidden="true"></span>试用双图示例</button><input hidden id="archive" type="file" accept=".looma,.xiyuan"></div></div>
+<section id="panel-pair" role="tabpanel" aria-labelledby="tab-pair"><div class="heading"><div><div class="eyebrow">WORKSHOP 01 / 04 &nbsp; · &nbsp; SEAM EDITOR</div><h1>双图拼接与精修</h1><p class="lede" id="demo-note">在重叠区域引导拼缝，比较改道前后的细节，再为成片定调。</p></div><div class="actions"><button id="open" class="subtle"><span data-icon="open" aria-hidden="true"></span>打开工程</button><button id="save" class="subtle" disabled><span data-icon="save" aria-hidden="true"></span>保存工程</button><select id="demo-choice" aria-label="选择内置示例，选中即试玩" aria-describedby="demo-note"><option value="courtyard">经典庭院双图 · 推荐入门</option></select><button id="demo" class="primary"><span data-icon="play" aria-hidden="true"></span>试用示例</button><input hidden id="archive" type="file" accept=".looma,.xiyuan"></div></div>
 <div class="layout"><div class="stack">
-<article class="panel"><div class="panelhead"><span data-icon="canvas" aria-hidden="true"></span><h2>精修画布</h2><span class="plate">SEAM CANVAS</span><select id="mode" aria-label="画布视图" class="push" disabled><option value="result">拼接结果</option><option value="overlap">重叠预览</option><option id="finish-option" value="finish" disabled>后期成片</option></select><button id="export" title="导出最近一次成片（不含画笔、拼缝等显示叠加）" class="small" disabled><span data-icon="download" aria-hidden="true"></span>导出 PNG</button></div>
+<article class="panel"><div class="panelhead"><span data-icon="canvas" aria-hidden="true"></span><h2>精修画布</h2><span class="plate">SEAM CANVAS</span><select id="mode" aria-label="画布视图" class="push" disabled><option value="result">拼接结果</option><option value="overlap">重叠预览</option><option id="finish-option" value="finish" disabled>后期成片</option></select><button id="export" title="导出最近一次成片（不含画笔、拼缝等显示叠加）" class="small" disabled><span data-icon="download" aria-hidden="true"></span>导出成片</button></div>
 <div class="stage" id="stage"><canvas id="screen" aria-label="在配准画布上涂抹引导蒙版"></canvas><span id="chip" class="chip">DEMO PLATE &nbsp; / &nbsp; SYNTHETIC TERRAIN</span><span class="guides" id="dimensions">880 × 460 &nbsp; / &nbsp; FIT</span></div>
 <div class="compare"><label for="split">自动 / 引导后</label><input id="split" type="range" min="0" max="100" value="0" disabled><output id="splitValue">0%</output></div>
 <div class="footbar"><div class="row"><label><input type="checkbox" id="lines" checked>拼缝线</label><label><input type="checkbox" id="ink" checked>画笔叠加</label><label title="松笔后短暂等待，自动使用配准缓存重切"><input type="checkbox" id="auto-recut" checked>松笔重切</label></div><span class="mono" id="latency">RECUT &nbsp; — ms</span></div></article>
@@ -83,6 +89,32 @@ main{padding-top:clamp(19px,2.6vh,32px)}.heading{display:flex;justify-content:sp
 </div></section>
 </main><footer class="pagefoot"><div class="row"><span id="work-lamp" class="state-dot on"></span><span id="status" class="status" role="status">等待图像 · 可使用示例或拖入两张重叠照片。</span></div><span class="plate">LOOMA STUDIO &nbsp; / &nbsp; LOCAL WORKSPACE</span></footer>
 <div class="toast" id="toast" role="status" hidden></div>
+<dialog id="settings-dialog" class="cfg" aria-labelledby="cfg-title">
+<div class="cfg-head"><div><span class="eyebrow">LOOMA / PREFERENCES</span><h2 id="cfg-title">设置与 AI 引擎配置</h2></div><button id="cfg-close" class="small subtle" aria-label="关闭设置">关闭 · Esc</button></div>
+<nav class="cfg-nav" role="tablist" aria-label="配置类别">
+<button id="cfg-tab-cloud" role="tab" aria-controls="cfg-cloud" aria-selected="true">云端 AI</button>
+<button id="cfg-tab-gpu" role="tab" aria-controls="cfg-gpu" aria-selected="false" tabindex="-1">本地 GPU</button>
+<button id="cfg-tab-general" role="tab" aria-controls="cfg-general" aria-selected="false" tabindex="-1">常规与关于</button></nav>
+<section id="cfg-cloud" role="tabpanel" aria-labelledby="cfg-tab-cloud" class="cfg-page">
+<div><h3>连接自己的图像服务</h3><p class="note">只用于可选的局部生成。试玩、拼接和画笔都不需要密钥。</p></div>
+<div id="cfg-status" class="cfg-status">正在读取本机状态…</div>
+<label class="cfg-field" for="cfg-base">接口地址（Base URL）<input id="cfg-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1 或兼容服务地址"></label>
+<label class="cfg-field" for="cfg-model">模型名称（Model）<input id="cfg-model" list="cfg-models" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.6-sunburst"></label>
+<datalist id="cfg-models"><option value="gpt-image-2.6-sunburst"></option><option value="gpt-image-2.6-flare"></option><option value="gpt-image-1"></option></datalist>
+<div class="cfg-field"><label for="cfg-key">API 密钥（API Key）</label><div class="row"><input id="cfg-key" type="password" autocomplete="off" spellcheck="false" placeholder="••••••　留空保留已存密钥"><button class="small subtle" id="cfg-reveal" aria-pressed="false">显示</button></div></div>
+<div class="buttons"><button class="small" id="cfg-test" data-write>测试配置连通性</button><button class="small subtle" id="cfg-clear" data-write>清空本地密钥</button></div><p class="note">仅查询模型列表，不传照片、不消耗生图额度。请先核对服务商地址。</p></section>
+<section id="cfg-gpu" role="tabpanel" aria-labelledby="cfg-tab-gpu" class="cfg-page" hidden>
+<div><h3>离线生成 · NVIDIA 8GB+</h3><p class="note">没有独立 N 卡也能用：几何拼接、光流、HDR、360° 和视频全部支持 CPU 离线运行。</p></div>
+<label class="cfg-field" for="cfg-python">本机 PyTorch Python<input id="cfg-python" autocomplete="off" spellcheck="false" placeholder="输入已安装 PyTorch + CUDA 的 python.exe 完整路径"></label>
+<label class="cfg-field" for="cfg-weights">离线模型目录<input id="cfg-weights" autocomplete="off" spellcheck="false" placeholder="输入本机模型文件夹的完整路径"></label>
+<div class="buttons"><button class="small" id="cfg-probe" data-write>一键检测本地 GPU 环境</button><button class="small subtle" id="cfg-copy">复制安装命令</button></div>
+<p class="note">在同版源码根目录激活 GPU 环境，先安装适配显卡的 CUDA 版 PyTorch，再运行：</p><code>pip install -r requirements/windows-gpu.txt</code></section>
+<section id="cfg-general" role="tabpanel" aria-labelledby="cfg-tab-general" class="cfg-page" hidden>
+<div><h3>导出偏好</h3><p class="note">与这台电脑的桌面工作室共享，不写入项目、安装目录或分享文件。</p></div>
+<label class="cfg-field" for="cfg-output">默认输出目录<input id="cfg-output" autocomplete="off" spellcheck="false" placeholder="留空使用默认目录"></label><p class="note">浏览器下载位置由浏览器管理；以上目录适用于桌面导出。</p>
+<label class="cfg-field" for="cfg-format">默认成片格式<select id="cfg-format"><option value="PNG">PNG · 无损</option><option value="JPG">JPG · 高质</option></select></label>
+<div class="ends"><span class="note">Looma Studio 3.0.0</span><button id="cfg-folder" class="small subtle" data-write>打开本地配置目录</button></div></section>
+<div class="cfg-foot"><output id="cfg-feedback" role="status" aria-live="polite"></output><button id="cfg-save" class="primary" data-write>保存本机设置</button></div></dialog>
 <dialog id="lightbox"><div class="ends"><b id="zoom-title"></b><button id="zoom-close" class="small">关闭 · Esc</button></div><img id="zoom-image" alt="放大预览"></dialog>
 <script>
 'use strict';
@@ -171,7 +203,7 @@ function controls(){
   $('auto_pro').disabled=$('stitch').disabled=busy||!files.every(Boolean);
   for(const id of ['save','export','mode','apply-post','gpano','pair-audit'])$(id).disabled=!edit;
   for(const id of ['recut','split','lines','ink','size'])$(id).disabled=!edit||finished;
-  for(const id of ['open','slotA','slotB','demo','multi-demo','video-demo','mosaic-demo','pano-mode','sphere-mode','apap','hdr','local_flow_align','preset','upright','intensity'])$(id).disabled=busy;
+  for(const id of ['open','slotA','slotB','demo','demo-choice','multi-demo','video-demo','mosaic-demo','pano-mode','sphere-mode','apap','hdr','local_flow_align','preset','upright','intensity'])$(id).disabled=busy;
   for(const k of ['multi','video','mosaic']){$(k+'-run').disabled=busy||!picks[k].length;$(k+'-audit').disabled=busy||!results[k]}
   for(const k of ['multi','video','mosaic','audit'])$(k+'-drop').disabled=busy;
   document.querySelectorAll('[data-tool]').forEach(b=>b.disabled=!edit||finished);
@@ -189,6 +221,7 @@ async function post(route,body){
   let r;try{r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw Error('无法连接本地引擎，请检查服务是否仍在运行。')}
   let d;try{d=await r.json()}catch{throw Error('服务未返回有效结果（'+r.status+'）')}
   if(!r.ok){
+    if(route.startsWith('settings'))throw Error(r.status===403?'配置只向本机工作台开放，请使用 127.0.0.1 地址。':r.status===400?'请检查接口地址、模型和本机路径。更换服务商时请填写新密钥。':'操作未完成，请检查本机配置后重试。');
     const tips={400:'素材或设置不符合要求。',404:'结果已失效，请重新生成。',413:'文件总量过大，请压缩素材后重试。',429:'引擎繁忙，请稍后重试。'};
     const hints={'stitch':'照片每张 ≤ 400 万像素，两张需有清晰重叠。','multi-stitch':'检查视角重叠，照片每张 ≤ 400 万像素、合计 ≤ 1600 万像素；球面模式需完成一圈环拍。','mosaic-2d':'检查图块间的重叠与纹理，每张 ≤ 400 万像素、合计 ≤ 1600 万像素。','video-pano':'请尝试 720p、10 秒内的自包含 MP4，并保持朝同一方向平稳移动。','audit':'请使用每张 ≤ 400 万像素的 PNG 或 JPEG。','project/load':'请使用完整的 .looma 或历史 .xiyuan 工程。'};
     throw Error((r.status===400&&hints[route]||tips[r.status]||'处理失败，请重试。')+' ['+r.status+']');
@@ -198,6 +231,98 @@ async function post(route,body){
 function readFile(file){
   return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(Error('无法读取所选文件'));r.readAsDataURL(file)});
 }
+// Settings never enter localStorage, URLs, logs, project archives or the clipboard.
+const cfg=$('settings-dialog'),cfgPages=['cloud','gpu','general'];
+const cfgFields={base_url:'cfg-base',model:'cfg-model',python_path:'cfg-python',model_dir:'cfg-weights',output_dir:'cfg-output',export_format:'cfg-format'};
+let savedCfg=null,cfgBusy=false,cfgEpoch=0;
+function cfgPage(key,focus=false){
+  for(const k of cfgPages){
+    const active=k===key,b=$('cfg-tab-'+k);$('cfg-'+k).hidden=!active;
+    b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus();
+  }
+}
+cfgPages.forEach((k,i)=>{
+  const b=$('cfg-tab-'+k);b.onclick=()=>cfgPage(k);
+  b.onkeydown=e=>{const n={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key];
+    if(n!==undefined){e.preventDefault();cfgPage(cfgPages[n],true)}};
+});
+function cfgLock(){
+  cfg.querySelectorAll('input, select, [data-write], #cfg-reveal').forEach(el=>el.disabled=cfgBusy||!savedCfg);
+  $('cfg-clear').disabled=cfgBusy||!savedCfg?.configured;
+  cfg.setAttribute('aria-busy',String(cfgBusy));
+}
+function cfgResetKey(){
+  $('cfg-key').type='password';$('cfg-key').value='';
+  $('cfg-reveal').textContent='显示';$('cfg-reveal').setAttribute('aria-pressed','false');
+}
+function cfgBadge(ready){
+  $('cfg-status').textContent=ready?'● 云端 AI 已就绪（已读取本机密钥）':'○ 未配置（可 100% 离线使用全部几何与光流功能）';
+  $('cfg-status').classList.toggle('ready',ready);
+}
+function fillCfg(d){
+  savedCfg=d;
+  for(const [field,id] of Object.entries(cfgFields))$(id).value=d[field]||'';
+  cfgResetKey();cfgBadge(d.configured);
+}
+async function cfgTask(label,fn){
+  if(cfgBusy)return;
+  const epoch=cfgEpoch;
+  cfgBusy=true;cfgLock();$('cfg-feedback').textContent=label;
+  try{
+    const done=await fn();if(epoch===cfgEpoch)done();
+  }catch(e){if(epoch===cfgEpoch)$('cfg-feedback').textContent=e.message||'操作未完成。'}
+  finally{if(epoch===cfgEpoch){cfgBusy=false;cfgLock()}}
+}
+$('engine-config').onclick=()=>{
+  if(cfg.open)return;
+  cfgEpoch++;savedCfg=null;cfgBusy=false;cfgResetKey();
+  Object.values(cfgFields).forEach(id=>$(id).value='');
+  $('cfg-status').textContent='正在读取本机状态…';$('cfg-status').classList.remove('ready');
+  cfgPage('cloud');cfg.showModal();
+  cfgTask('正在读取本机设置…',async()=>{
+    const r=await fetch('/api/settings',{cache:'no-store'});
+    if(!r.ok)throw Error(r.status===403?'配置只向本机开放。请使用 127.0.0.1 启动与访问工作台。':'无法读取设置，请关闭并重试。');
+    const d=await r.json();
+    return ()=>{fillCfg(d);$('cfg-feedback').textContent='设置只保存在当前系统用户下。'};
+  });
+};
+cfg.onclose=()=>{if(cfg.open)return;cfgEpoch++;savedCfg=null;cfgBusy=false;cfgResetKey();Object.values(cfgFields).forEach(id=>$(id).value='')};
+$('cfg-close').onclick=()=>cfg.close();
+$('cfg-reveal').onclick=()=>{
+  const show=$('cfg-key').type==='password';$('cfg-key').type=show?'text':'password';
+  $('cfg-reveal').textContent=show?'隐藏':'显示';$('cfg-reveal').setAttribute('aria-pressed',String(show));
+};
+$('cfg-save').onclick=()=>cfgTask('正在保存…',async()=>{
+  // Send changed values only, so a GPU-only save cannot revert newer desktop cloud settings.
+  const fields=Object.fromEntries(Object.entries(cfgFields).filter(([k,id])=>$(id).value!==savedCfg[k])
+    .map(([k,id])=>[k,$(id).value]));
+  if($('cfg-key').value){fields.api_key=$('cfg-key').value;fields.base_url=$('cfg-base').value}
+  if('base_url' in fields)fields.expected_base_url=savedCfg.base_url;
+  const d=await post('settings',fields);
+  return ()=>{fillCfg(d);$('cfg-feedback').textContent='已保存，桌面与 Web 共用这份本机设置。'};
+});
+$('cfg-clear').onclick=()=>{
+  if(!confirm('清空已保存的本机云端密钥？几何拼接不受影响。'))return;
+  cfgTask('正在清空本机密钥…',async()=>{
+    const d=await post('settings/clear-key',{base_url:savedCfg.base_url});
+    return ()=>{savedCfg=d;cfgResetKey();cfgBadge(d.configured);$('cfg-feedback').textContent='本机密钥已清空。'};
+  });
+};
+$('cfg-test').onclick=()=>cfgTask('正在只读查询模型列表…',async()=>{
+  const r=await post('settings/test',{base_url:$('cfg-base').value,api_key:$('cfg-key').value});
+  return ()=>{$('cfg-feedback').textContent=r.message};
+});
+$('cfg-probe').onclick=()=>cfgTask('正在本机检测，请稍候…',async()=>{
+  const r=await post('settings/gpu',{python_path:$('cfg-python').value,model_dir:$('cfg-weights').value});
+  return ()=>{if(r.python_path&&!$('cfg-python').value)$('cfg-python').value=r.python_path;$('cfg-feedback').textContent=r.message};
+});
+$('cfg-copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText('pip install -r requirements/windows-gpu.txt');$('cfg-feedback').textContent='安装命令已复制。'}
+  catch{$('cfg-feedback').textContent='浏览器未允许复制，可选中上面的命令手动复制。'}
+};
+$('cfg-folder').onclick=()=>cfgTask('正在打开配置目录…',async()=>{
+  const r=await post('settings/open-folder',{});return ()=>{$('cfg-feedback').textContent=r.message};
+});
 function image64(b64){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(Error('无法解码成片'));im.src='data:image/png;base64,'+b64})}
 function mayReplace(){return !dirty||confirm('尚有未应用的画笔，是否放弃并打开其他素材？')}
 function checkFiles(kind,list,min,max){
@@ -260,25 +385,45 @@ async function applyResponse(d){
   if(d.finished_b64)await showFinish(d.finished_b64,d.finish_metrics,true);
   draw();msg('已就绪 · 在重叠区绘制画笔，点击重切查看结果。');
 }
-$('auto_pro').onclick=()=>run('正在执行离线智能诊断…',async()=>{
-  const images_b64=await Promise.all(files.map(readFile));
+async function showAutoDelivery(images_b64){
   const d=await post('auto-pro',{images_b64});
   $('auto-preview').src='data:image/png;base64,'+d.stitched_b64;
   $('auto-download').href=d.download_url;
   $('auto-summary').textContent=d.auto_pro.decision_trace.map(x=>x.module+' · '+x.status).join(' / ');
   $('auto-delivery').hidden=false;$('auto-delivery').open=true;
   msg('智能成片已生成，当前画笔工程保持不变。');
-});
+}
+$('auto_pro').onclick=()=>run('正在执行离线智能诊断…',async()=>showAutoDelivery(await Promise.all(files.map(readFile))));
 $('stitch').onclick=()=>{if(mayReplace())run('正在配准与寻缝…',async()=>{
   const [a,b]=await Promise.all(files.map(readFile));await applyResponse(await post('stitch',{left_b64:a,right_b64:b,parameters:stitchParams()}));
 })};
-$('demo').onclick=()=>mayReplace()&&run('正在拼接教学示例…',async()=>{
-  const pair=[0,350].map((x,i)=>{const c=canvas(530,435),ctx=c.getContext('2d');ctx.drawImage(atlas,-x,0);
-    const mx=427-x+(i?18:0),my=211;ctx.fillStyle=i?'#81a4cc':'#efe0c8';ctx.beginPath();ctx.arc(mx,my,10,0,7);ctx.fill();return c.toDataURL().split(',')[1]});
-  await applyResponse(await post('stitch',{left_b64:pair[0],right_b64:pair[1],parameters:stitchParams()}));
-  $('auto-delivery').hidden=true;files=pair.map((raw,i)=>new File([fromBase64(raw)],'地形示例 '+(i?'B':'A')+'.png',{type:'image/png'}));
-  $('slotA').lastElementChild.textContent='地形示例 A';$('slotB').lastElementChild.textContent='地形示例 B';
-});
+const manualParams={};
+for(const key of ['hdr','local_flow_align','apap'])$(key).onchange=()=>{manualParams[key]=$(key).checked};
+fetch('/api/demos').then(r=>{if(!r.ok)throw Error();return r.json()}).then(({demos})=>{
+  const select=$('demo-choice');
+  select.replaceChildren(...demos.map(d=>{
+    const o=new Option(d.title+' · '+d.tag,d.id);o.dataset.description=d.description;o.dataset.title=d.title;return o;
+  }));
+  $('demo-note').textContent=select.selectedOptions[0].dataset.description;
+}).catch(()=>msg('示例列表未加载，请刷新本地工作台。',true));
+function playDemo(){
+  if(!mayReplace())return;
+  const item=$('demo-choice').selectedOptions[0],id=item.value,name=item.dataset.title||'经典庭院双图';
+  $('demo-note').textContent=item.dataset.description||'拖动分界线，查看重叠区拼接前后的变化。';
+  return run('正在离线拼接：'+name+'…',async()=>{
+    const input=await post('demo',{id}),pair=[input.left_b64,input.right_b64];
+    await applyResponse(await post('stitch',{...input,parameters:{...input.parameters,...manualParams}}));
+    $('auto-delivery').hidden=true;
+    files=pair.map((raw,i)=>new File([fromBase64(raw)],name+(i?' B':' A')+'.png',{type:'image/png'}));
+    ['A','B'].forEach(k=>$('slot'+k).lastElementChild.textContent=name+' '+k);
+    if(id==='wide'||id==='pedestrian'){
+      msg('画笔底图已就绪，正在生成智能成片…');
+      await showAutoDelivery(pair);
+      $('auto-delivery').scrollIntoView({block:'nearest'});
+    }else msg(name+'已拼好。拖动滑块对比，或用画笔改变拼缝。');
+  });
+}
+$('demo').onclick=$('demo-choice').onchange=playDemo;
 function tint(k){
   const c=state.layers[k],ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(state.masks[k],0,0);
   ctx.globalCompositeOperation='source-in';ctx.fillStyle=colors[keys.indexOf(k)];ctx.fillRect(0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';
@@ -341,6 +486,19 @@ function download(b64,mime,name){
   const url=URL.createObjectURL(new Blob([fromBase64(b64)],{type:mime})),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function exportPair(){
+  if(dirty)await recut();
+  let format='PNG';
+  // On a shared/LAN studio there are no machine preferences; always offer PNG.
+  try{const r=await fetch('/api/export-preference',{cache:'no-store'});
+    if(r.ok&&((await r.json()).export_format==='JPG'))format='JPG';
+  }catch{/* no preference is required for a lossless export */}
+  if(format==='JPG'){
+    const im=await image64(state.png),c=canvas(im.width,im.height);
+    c.getContext('2d').drawImage(im,0,0);download(c.toDataURL('image/jpeg',.95).split(',')[1],'image/jpeg','looma-panorama.jpg');
+  }else download(state.png,'image/png','looma-panorama.png');
+  msg('已导出 '+format+'（不含画笔和拼缝参考线）。');
+}
 async function showFinish(raw,m,restore=false){
   const im=await image64(raw);state.finish=im;state.png=raw;
   $('finish-option').disabled=false;$('mode').value='finish';
@@ -361,7 +519,7 @@ async function finish(wantJPEG){
 $('apply-post').onclick=()=>run('正在扶正与调色…',()=>finish(false));
 $('gpano').onclick=()=>run('正在制作 Photo Sphere JPEG…',()=>finish(true));
 $('intensity').oninput=()=>{$('intensity-value').textContent=$('intensity').value+'%'};
-$('export').onclick=()=>run('正在导出…',async()=>{if(dirty)await recut();download(state.png,'image/png','looma-panorama.png');msg('已导出 PNG（不含画笔和拼缝参考线）。')});
+$('export').onclick=()=>run('正在导出…',exportPair);
 $('save').onclick=()=>run('正在保存工程…',async()=>{if(dirty)await recut();const d=await post('project/save',{session_id:state.id});download(d.project_b64,'application/octet-stream','looma-project.looma');msg('已保存工程，原图和画笔已内嵌。')});
 $('open').onclick=()=>{if(mayReplace())$('archive').click()};
 $('archive').onchange=()=>{const f=$('archive').files[0];if(!f)return;if(f.size>48*1048576){msg('工程超过 48 MiB 限制。',true);return}$('archive').value='';run('正在校验并恢复工程…',async()=>{await applyResponse(await post('project/load',{project_b64:await readFile(f)}));files=[null,null];$('auto-delivery').hidden=true;$('slotA').lastElementChild.textContent='工程原图 A';$('slotB').lastElementChild.textContent='工程原图 B';msg('工程已恢复，可继续编辑。')})};

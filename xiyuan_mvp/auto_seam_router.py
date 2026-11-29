@@ -653,8 +653,8 @@ def detect_seam_defects(base_bgr, warped_a=None, warped_b=None, seam_mask=None,
 def _project_cloud_available():
     """Check the bound project credential locally; no network or logging."""
     try:
-        from gpt_fusion_mvp import local_provider
-        return bool(local_provider.read_settings() and local_provider.read_credential())
+        from .engine_settings import cloud_available
+        return cloud_available()
     except (ImportError, ValueError, OSError):
         return False
 

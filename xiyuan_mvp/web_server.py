@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import binascii
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 from importlib import import_module
@@ -19,6 +19,8 @@ import numpy as np
 
 import xiyuan_mvp
 from .errors import RegistrationError
+from .builtin_demos import DEMOS, load_demo_pair
+from . import web_settings
 from .interactive_seam import UserBrushConstraints, prepare_brush_cache, stitch_with_user_brushes
 from .web_codec import decode_b64 as _decode, encode_b64 as _encode
 from .web_finish import finish_pair, gpano_crop, validated_finish
@@ -317,6 +319,17 @@ class StudioHandler(BaseHTTPRequestHandler):
             if self.path == "/":
                 self._reply(200, Path(__file__).with_name("web_studio.html").read_bytes(),
                             "text/html; charset=utf-8")
+            elif self.path == "/api/demos":
+                self._reply(200, {"demos": [asdict(item) for item in DEMOS]})
+            elif self.path == "/api/export-preference":
+                fmt = "PNG"
+                if web_settings.trusted_local_request(self, write=False):
+                    fmt = web_settings.engine_settings.preferences()["export_format"]
+                self._reply(200, {"export_format": fmt})
+            elif self.path == web_settings.ROOT:
+                if not web_settings.trusted_local_request(self, write=False):
+                    raise ApiError(403, "仅在本机回环地址开放设置。")
+                self._reply(200, web_settings.public_snapshot(web_settings.engine_settings.snapshot()))
             elif self.path == "/api/health":
                 with self.server.cache_lock:
                     self.server.prune()
@@ -337,6 +350,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                 raise ApiError(404, "Unknown route")
         except ApiError as exc:
             self._reply(exc.status, {"error": exc.message})
+        except (ConnectionError, TimeoutError):
+            pass
+        except Exception:
+            self._reply(500, {"error": "无法读取本机工作台信息。"})
 
     def _payload(self):
         if self.headers.get("Transfer-Encoding") is not None:
@@ -345,7 +362,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal() or len(lengths[0]) > 15:
             raise ApiError(400, "A valid Content-Length is required")
         n = int(lengths[0])
-        if n > self.server.max_body_bytes:
+        limit = self.server.max_body_bytes
+        if self.path in web_settings.ROUTES or self.path == "/api/demo":
+            limit = min(limit, 32 * 1024)
+        if n > limit:
             raise ApiError(413, "Request body too large")
         if self.headers.get_content_type() != "application/json":
             raise ApiError(415, "Expected application/json")
@@ -355,6 +375,16 @@ class StudioHandler(BaseHTTPRequestHandler):
         return _json(raw)
 
     def _run(self, payload):
+        if self.path in web_settings.ROUTES:
+            return web_settings.execute(self.path, payload)
+        if self.path == "/api/demo":
+            _fields(payload, ("id",))
+            scene = payload["id"]
+            if scene not in tuple(item.id for item in DEMOS):
+                raise ApiError(400, "请选择内置示例。")
+            left, right = load_demo_pair(scene)
+            return dict(left_b64=_png(left), right_b64=_png(right),
+                        parameters={"local_flow_align": scene == "brick", "hdr": scene == "hdr"})
         if self.path in WORKFLOWS:
             return self._workflow(payload)
         if self.path == "/api/postprocess":
@@ -433,7 +463,9 @@ class StudioHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             self._check_origin()
-            if self.path not in PAIR_ROUTES and self.path not in WORKFLOWS:
+            if self.path in web_settings.ROUTES and not web_settings.trusted_local_request(self, write=True):
+                raise ApiError(403, "请在本机工作台中更改设置。")
+            if self.path not in PAIR_ROUTES | WORKFLOWS | web_settings.ROUTES | {"/api/demo"}:
                 raise ApiError(404, "Unknown route")
             if not self.server.jobs.acquire(timeout=5):
                 raise ApiError(429, "Studio is busy; retry shortly")
@@ -449,7 +481,9 @@ class StudioHandler(BaseHTTPRequestHandler):
         except ApiError as exc:
             self._reply(exc.status, {"error": exc.message})
         except (ValueError, TypeError, binascii.Error, RecursionError, RegistrationError, cv2.error):
-            self._reply(400, {"error": "Invalid images, registration, masks or project data"})
+            message = ("设置无效，请检查地址、模型或本机路径。" if self.path in web_settings.ROUTES
+                       else "Invalid images, registration, masks or project data")
+            self._reply(400, {"error": message})
         except (ConnectionError, TimeoutError):
             pass
         except Exception:

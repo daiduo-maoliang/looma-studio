@@ -1,0 +1,111 @@
+{
+  "scope": "Targeted offline regression; not a full-suite, CUDA inference or paid-provider run.",
+  "tests": 290,
+  "passed": 290,
+  "failed": 0,
+  "skipped": 0,
+  "junit_seconds": 44.539,
+  "modules": {
+    "test_gpt_fusion_local_provider.py": 12,
+    "test_order10_outpaint.py": 16,
+    "test_order11_v2_studio.py": 12,
+    "test_order18_seam.py": 18,
+    "test_order18_web_studio.py": 23,
+    "test_order23_eraser.py": 15,
+    "test_order29_geometry.py": 17,
+    "test_order29_interfaces.py": 10,
+    "test_order29_smart_auto_pro.py": 21,
+    "test_order2_cloud_seam.py": 17,
+    "test_order30_media_limits.py": 7,
+    "test_order30_web_studio_v3.py": 37,
+    "test_order33_looma_brand.py": 10,
+    "test_order33_portable.py": 3,
+    "test_order36_demo_ci.py": 3,
+    "test_order37_desktop_ux.py": 5,
+    "test_order38_desktop_actions.py": 4,
+    "test_order38_engine_safety.py": 3,
+    "test_order38_settings_demos.py": 11,
+    "test_order4_gui_v1.py": 12,
+    "test_order7_ui.py": 7,
+    "test_outpaint_resume.py": 10,
+    "test_project_image_api.py": 14,
+    "test_v23_desktop_export.py": 3
+  },
+  "platform": "win32",
+  "python": "3.12.10",
+  "qt": "offscreen",
+  "settings_storage": "pytest tmp_path",
+  "external_http": "mocked; loopback Web Studio exercised over TCP",
+  "source_self_check": {
+    "status": "passed",
+    "frozen": false,
+    "network_guard": true,
+    "qt_platform": "offscreen",
+    "builtin_demos": {
+      "courtyard": {
+        "shape": [
+          578,
+          1121,
+          3
+        ],
+        "enabled_modules": []
+      },
+      "brick": {
+        "shape": [
+          415,
+          755,
+          3
+        ],
+        "enabled_modules": [],
+        "local_flow_accepted": true
+      },
+      "hdr": {
+        "shape": [
+          402,
+          831,
+          3
+        ],
+        "enabled_modules": [
+          "hdr_color_harmony"
+        ]
+      },
+      "pedestrian": {
+        "shape": [
+          420,
+          868,
+          3
+        ],
+        "enabled_modules": [
+          "dynamic_ghost_cleaner"
+        ]
+      },
+      "wide": {
+        "shape": [
+          732,
+          1136,
+          3
+        ],
+        "enabled_modules": [
+          "auto_lens_undistort"
+        ]
+      }
+    }
+  },
+  "source_browser_smoke": {
+    "status": "passed",
+    "engine": "Qt WebEngine / Chromium",
+    "viewport": [
+      1280,
+      768
+    ],
+    "demo_options": 5,
+    "settings_tabs": 3,
+    "checks": [
+      "blank masked secret",
+      "unconfigured read-only probe",
+      "JPG save / close / reopen",
+      "wide Auto-Pro delivery"
+    ],
+    "external_requests": 0
+  }
+}

@@ -21,3 +21,13 @@ poses from scratch, and leaves unobserved rays black. The video example is a
 64-frame, 24 fps **synthesized camera sweep**, not a field recording. The
 mosaic uses shuffled, overlapping crops of the brick photograph. Only these
 camera frames/tiles enter the solvers, never the positions or original atlas.
+
+The five pair studies in `builtin_demos.py` reuse the exact same three JPEGs
+(**zero new photographic assets**). The courtyard is a pair of overlapping
+crops. The wall has a smooth, localized vertical displacement; the HDR views
+have different channel gains. The walker is an original anonymous illustrated
+figure composited at two positions in the courtyard, not a photograph of a
+recognizable person. For the wide landscape, two yawed virtual cameras sample
+the Kloofendal sphere through a Brown barrel lens (k1 = −0.28). These are
+controlled photographic studies, not independent real-camera acquisitions;
+the application always computes the alignment and output from the two views.

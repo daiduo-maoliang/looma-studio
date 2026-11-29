@@ -65,7 +65,7 @@ def _inspect(stream):
         raise ValueError("输入或返回的数据不是有效的 PNG/JPEG/WebP 图片。") from exc
 
 
-def _image_bytes(session, item):
+def _image_bytes(session, item, *, inline_only=False):
     encoded = item.get("b64_json")
     if isinstance(encoded, str) and encoded:
         if len(encoded) > 4 * ((_MAX_IMAGE + 2) // 3):
@@ -78,6 +78,8 @@ def _image_bytes(session, item):
             raise ValueError("返回图片超过大小上限。")
         return raw
     url = item.get("url")
+    if inline_only:
+        raise ValueError("请让兼容服务返回内联图片（b64_json）；不会访问返回的外部链接。")
     if not isinstance(url, str) or not url:
         raise ValueError("图像服务没有返回 b64_json 或图片地址。")
     if not url.startswith(ORIGIN + "/") or not url.isascii() or any(ord(c) <= 32 or ord(c) == 127 or c == chr(92) for c in url):
@@ -107,6 +109,19 @@ def _usage(value):
 def post_edit(provider, files, form, *, preflight=False):
     """One pinned multipart exchange; never log request or response contents."""
     validate_base(provider.base_url)
+    return _send_edit(provider, files, form, base=ORIGIN + "/v1", preflight=preflight)
+
+
+def post_studio_edit(provider, files, form):
+    """A different, user-entered credential. Never relax the historical pinned route."""
+    from xiyuan_mvp.engine_settings import normalized_base
+    if provider.id != "looma-local" or provider.source != "Looma Studio":
+        raise ValueError("需要此接口专属的本机密钥。")
+    return _send_edit(provider, files, form, base=normalized_base(provider.base_url),
+                      preflight=False, inline_only=True)
+
+
+def _send_edit(provider, files, form, *, base, preflight, inline_only=False):
     with requests.Session() as session:
         session.trust_env = False  # No implicit proxy, .netrc credentials, or alternate CA bundle.
         if preflight:
@@ -124,7 +139,7 @@ def post_edit(provider, files, form, *, preflight=False):
                     if i == 2:
                         raise RuntimeError(f"Project preflight {type(exc).__name__}; edit not sent.") from None
         try:
-            with session.post(_ENDPOINT, headers={"Authorization": "Bearer " + provider.api_key, "Accept": "application/json"},
+            with session.post(base + "/images/edits", headers={"Authorization": "Bearer " + provider.api_key, "Accept": "application/json"},
                               files=files, data=form, stream=True, verify=True, allow_redirects=False, timeout=(20, 360)) as response:
                 _check_status(response, edit_post=True)
                 status = response.status_code
@@ -135,7 +150,7 @@ def post_edit(provider, files, form, *, preflight=False):
             items = payload.get("data") if isinstance(payload, dict) else None
             if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
                 raise ValueError("图像服务没有返回所请求的单张图片。")
-            raw = _image_bytes(session, items[0])
+            raw = _image_bytes(session, items[0], inline_only=inline_only)
         except requests.RequestException as exc:
             raise RuntimeError(f"图像服务传输失败 ({type(exc).__name__})；未自动重试。") from None
     return raw, status, payload, items[0]

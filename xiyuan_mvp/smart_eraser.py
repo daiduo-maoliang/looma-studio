@@ -305,7 +305,7 @@ def erase_object_in_panorama(bgr, mask, backend="offline", *, editor=None, hint=
         candidate = win.interior(multiband_blend(anchored, clean, full, full, m, levels=4))
         m = win.interior(m)
         candidate = _cloud_feather(bgr[t:b,l:r], m, candidate, cloud_feather_px)
-        info.update(window=win.describe(), requested_model=MODEL, api_elapsed_s=api_time,
+        info.update(window=win.describe(), requested_model=receipt.get("requested_model", MODEL), api_elapsed_s=api_time,
                     api_size=[SIZE, SIZE], anchor=anchor_stats, receipt=receipt, cloud_feather_px=cloud_feather_px)
     # Final scatter, not a full-frame resize/composite/encode. This is the only write.
     cv2.copyTo(candidate, m, out[t:b, l:r])

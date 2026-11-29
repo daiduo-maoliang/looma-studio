@@ -1,0 +1,4 @@
+# From the matching Looma Studio source root, in your CUDA-enabled Python environment.
+# Install the NVIDIA-driver-compatible CUDA build of PyTorch before using this file.
+# Model weights are intentionally separate; inference uses local files only.
+.[ai]

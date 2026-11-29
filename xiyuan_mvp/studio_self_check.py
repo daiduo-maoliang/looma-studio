@@ -108,7 +108,74 @@ def _exercise_welcome(app, window, preview=None):
     return {"one_click": True, "auto_pro": True, "panorama_shape": list(result.final_image.shape)}
 
 
-def run_self_check(app, window, output, *, preview=None):
+def _settings_preview(app, window, dest):
+    """Grab native Qt widgets. Offscreen plugins expose top-level dialogs separately."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QLineEdit
+    window.resize(1280, 800)
+    window.show()
+    app.processEvents()
+    sheet = QImage(1280, 1600, QImage.Format_RGB32)
+    for index, (show, attr) in enumerate(((window._open_demo_library, "demo_dialog"),
+                                         (window._open_settings, "settings_dialog"))):
+        show()
+        app.processEvents()
+        dialog = getattr(window, attr)
+        if not dialog.isVisible():
+            raise RuntimeError("Expected a visible Studio dialog")
+        if index == 1 and (dialog.tabs.count() != 3 or dialog.key_edit.text()
+                           or dialog.key_edit.echoMode() != QLineEdit.Password):
+            raise RuntimeError("Refusing to capture a populated or unmasked key field")
+        # Center using actual layout sizes, never fabricate controls or their content.
+        local = QPoint((window.width()-dialog.width())//2, (window.height()-dialog.height())//2)
+        dialog.move(window.mapToGlobal(local))
+        app.processEvents()
+        frame = window.grab()
+        if (frame.width(), frame.height()) != (1280, 800):
+            raise RuntimeError("Preview requires 1280×800 at device pixel ratio 1")
+        with QPainter(sheet) as paint:
+            paint.drawPixmap(0, index*800, frame)
+            paint.drawPixmap(local.x(), local.y()+index*800, dialog.grab())
+        dialog.reject()
+        app.processEvents()
+    if not sheet.save(str(dest), "PNG"):
+        raise RuntimeError("Could not save settings preview")
+
+
+def _exercise_library(app, window):
+    from .builtin_demos import DEMOS
+    evidence = {}
+    for demo in DEMOS:
+        previous = window.result
+        window._open_demo_library()
+        app.processEvents()
+        chooser = window.demo_dialog
+        chooser.buttons[demo.id].click()
+        until = time.monotonic() + 75
+        while window._is_busy() and time.monotonic() < until:
+            app.processEvents()
+            time.sleep(.01)
+        app.processEvents()
+        result = window.result
+        if (window._is_busy() or result is previous or result is None or result.final_image.std() < 8
+                or not window.quick_export_button.isEnabled()):
+            raise RuntimeError(f"Offline demo not exportable: {demo.id}")
+        enabled = result.metrics.get("auto_pro", {}).get("plan", {}).get("enabled_modules", [])
+        required = {"hdr": "hdr_color_harmony", "pedestrian": "dynamic_ghost_cleaner",
+                    "wide": "auto_lens_undistort"}.get(demo.id)
+        if required and required not in enabled:
+            raise RuntimeError(f"Missing demonstrated effect: {demo.id}")
+        evidence[demo.id] = {"shape": list(result.final_image.shape), "enabled_modules": enabled}
+        if demo.id == "brick":
+            flow = result.metrics.get("local_flow_audit", {})
+            if not flow.get("accepted"):
+                raise RuntimeError("The brick demo did not apply its elastic flow correction")
+            evidence[demo.id]["local_flow_accepted"] = True
+    return evidence
+
+
+def run_self_check(app, window, output, *, preview=None, settings_preview=None):
     # This is the CPU/offline acceptance path; do not let a vendor ICD or
     # its user-profile shader cache determine whether the Studio launches.
     cv2.ocl.setUseOpenCL(False)
@@ -140,7 +207,10 @@ def run_self_check(app, window, output, *, preview=None):
         previous_root = window.output_root
         try:
             window.output_root = Path(tmp) / "pro"
+            if settings_preview:
+                _settings_preview(app, window, settings_preview)
             demo = _exercise_welcome(app, window, preview)
+            library = _exercise_library(app, window)
             window.set_input("a", a)
             window.set_input("b", b)
             if not window.auto_pro.isEnabled() or window.auto_pro.isChecked():
@@ -200,7 +270,7 @@ def run_self_check(app, window, output, *, preview=None):
                 else:
                     bundled.append(name)
     report = dict(status="passed", version=__version__, frozen=frozen, bundled_modules_checked=len(bundled),
-                  welcome_demo=demo,
+                  welcome_demo=demo, builtin_demos=library,
                   qt_platform=app.platformName(), window_title=window.windowTitle(), network_guard=True,
                   workspaces=modes, smart_auto_pro_pair_control=window.auto_pro.isVisible(),
                   smart_auto_pro_toggle_verified=True,
@@ -220,6 +290,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="studio-self-check.json", help="Destination for the JSON report")
     parser.add_argument("--desktop-preview", type=Path, help="Optional PNG of the actual welcome and demo result windows")
+    parser.add_argument("--settings-preview", type=Path, help="Capture the five-demo chooser and blank settings dialog")
     args = parser.parse_args(argv)
 
     def deny_network(event, _args):
@@ -228,16 +299,22 @@ def main(argv=None):
 
     sys.addaudithook(deny_network)
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    from PySide6.QtWidgets import QApplication
-    from .gui import XiyuanStudio
-
-    app = QApplication.instance() or QApplication([])
-    app.setStyle("Fusion")
-    window = XiyuanStudio()
-    try:
-        run_self_check(app, window, args.output, preview=args.desktop_preview)
-    finally:
-        window.close()
+    # Self-checks are never entitled to the current user's provider, even when
+    # a customer runs the command manually rather than via the release builder.
+    with TemporaryDirectory(prefix="looma-check-") as blank:
+        for key in ("APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE", "XDG_CONFIG_HOME", "CODEX_HOME"):
+            os.environ[key] = blank
+        for key in ("LOOMA_SDXL_PYTHON", "XIYUAN_SDXL_PYTHON"):
+            os.environ.pop(key, None)
+        from PySide6.QtWidgets import QApplication
+        from .gui import XiyuanStudio
+        app = QApplication.instance() or QApplication([])
+        app.setStyle("Fusion")
+        window = XiyuanStudio(output_root=Path(blank) / "runs")
+        try:
+            run_self_check(app, window, args.output, preview=args.desktop_preview, settings_preview=args.settings_preview)
+        finally:
+            window.close()
     return 0
 
 

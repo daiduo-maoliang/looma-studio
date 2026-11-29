@@ -1,10 +1,10 @@
 """Visual primitives for the desktop darkroom. No capture data or stitch state lives here."""
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (QColor, QFont, QIcon, QLinearGradient, QPainter, QPainterPath,
                            QPen, QPixmap, QPolygonF)
-from PySide6.QtWidgets import (QCheckBox, QProgressBar, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QProgressBar, QButtonGroup, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QSizePolicy, QVBoxLayout, QWidget)
 
 
@@ -59,6 +59,11 @@ def icon(shape, color="#dfe6e1"):
     elif shape == "folder":
         lines([(3, 9), (3, 6), (9, 6), (11, 8), (19, 8), (19, 10)])
         lines([(3, 10), (21, 10), (18, 19), (4, 19), (3, 10)])
+    elif shape == "settings":
+        for x, y in ((7, 7), (17, 15)):
+            p.drawLine(3, y, x-3, y)
+            p.drawEllipse(QRectF(x-2.5, y-2.5, 5, 5))
+            p.drawLine(x+3, y, 21, y)
     elif shape == "spark":
         lines([(10, 4), (12, 10), (18, 12), (12, 14), (10, 20), (8, 14), (2, 12), (8, 10), (10, 4)])
         p.drawLine(18, 3, 18, 8)
@@ -77,8 +82,8 @@ def icon(shape, color="#dfe6e1"):
 def card(number, title, english):
     widget = frame("stepCard")
     col = QVBoxLayout(widget)
-    col.setContentsMargins(16, 14, 16, 15)
-    col.setSpacing(10)
+    col.setContentsMargins(14, 11, 14, 11)
+    col.setSpacing(7)
     line = QHBoxLayout()
     line.setSpacing(9)
     n = label(number, "stepNumber")
@@ -117,10 +122,13 @@ def header(window, layout, file_menu):
         window.mode_buttons[key] = b
     row.addWidget(capsule)
     row.addStretch(1)
-    window.header_demo = button("试用示例", "用随软件附送的庭院照片自动拼接", window._try_demo, glyph="spark")
+    window.header_demo = button("示例库", "从五种拍摄难题中选择一组，立即离线拼接", window._open_demo_library, glyph="spark")
     window.header_web = button("网页工作台", "在默认浏览器中打开本机四页工作台", window.web_launcher.open, glyph="globe")
+    window.settings_button = button("设置与 AI 配置", "配置云端 GPT、本地 GPU 与默认导出", window._open_settings,
+                                    glyph="settings", name="settingsEntry")
     row.addWidget(window.header_demo)
     row.addWidget(window.header_web)
+    row.addWidget(window.settings_button)
     more = QPushButton("更多")
     more.setMenu(file_menu)
     more.setAccessibleName("更多文件操作与关于")
@@ -223,19 +231,27 @@ def welcome(window):
     drop.addWidget(caption)
     actions = QHBoxLayout()
     actions.addStretch()
-    window.demo_button = button("一键试玩内置示例（自动拼好给你看）", "自动拼好给你看，无需准备照片", window._try_demo,
-                                glyph="spark", name="goldButton")
+    window.library_button = button("试用示例库", "离线体验五种场景，选好立即拼接", window._open_demo_library,
+                                   glyph="spark", name="goldButton")
+    window.demo_button = button("快拼经典庭院", "不选场景，直接拼好第一张全景", lambda: window._try_demo("courtyard"))
     window.choose_pair_button = button("选择两张照片开始拼接", "在同一个文件框中选中两张有重叠的照片",
                                        window._pick_photos, glyph="folder", name="largeButton")
-    for b in (window.demo_button, window.choose_pair_button):
+    for b in (window.library_button, window.demo_button, window.choose_pair_button):
         actions.addWidget(b)
     actions.addStretch()
     drop.addLayout(actions)
     v.addWidget(zone)
-    window.web_button = button("打开四页网页工作台（画笔改道 / 360° 环视 / 体检）",
+    links = QHBoxLayout()
+    links.addStretch()
+    window.web_button = button("网页工作台 · 画笔 / 360°",
                                "在默认浏览器中打开本机工作台，照片无需上传到互联网", window.web_launcher.open,
                                glyph="globe", name="webLink")
-    v.addWidget(window.web_button, 0, Qt.AlignCenter)
+    links.addWidget(window.web_button)
+    window.welcome_settings = button("设置与 AI 引擎", "使用自己的云端账户或本地显卡", window._open_settings,
+                                     glyph="settings", name="webLink")
+    links.addWidget(window.welcome_settings)
+    links.addStretch()
+    v.addLayout(links)
     col.addWidget(body)
     return pane
 
@@ -256,7 +272,7 @@ def sidebar(window):
     first, v = card("01", "导入素材", "IMPORT")
     row = QHBoxLayout()
     w.pick_button = button("选择两张照片", "一次选两张照片；可在更多菜单分别更换 A 或 B", w._pick_photos, glyph="folder")
-    w.side_demo = button("试用示例", "自动拼接随软件附送的庭院照片", w._try_demo, glyph="spark")
+    w.side_demo = button("示例库", "选择一组本地照片，立即开始拼接", w._open_demo_library, glyph="spark")
     row.addWidget(w.pick_button, 3)
     row.addWidget(w.side_demo, 2)
     v.addLayout(row)
@@ -297,8 +313,27 @@ def sidebar(window):
     w.quick_export_button.setIcon(icon("save", "#292018"))
     w.quick_export_button.setProperty("exportResult", True)
     v.addWidget(w.quick_export_button)
-    v.addWidget(button("在浏览器精修 / 360°", "打开本机的四页网页工作台", w.web_launcher.open,
-                       glyph="globe", name="webLink"))
+    ai = QHBoxLayout()
+    ai.setSpacing(5)
+    w.quick_seam = button("AI 局部精修", "仅修改当前成片的接缝区域", lambda: w._quick_retouch("seam"), glyph="spark")
+    w.quick_border = button("无损去黑边", "仅填补原始相机未覆盖的边缘", lambda: w._quick_retouch("border"))
+    ai.addWidget(w.quick_seam, 1)
+    ai.addWidget(w.quick_border, 1)
+    v.addLayout(ai)
+    setup = QHBoxLayout()
+    w.ai_ready_label = label("", "taskHint")
+    w.ai_ready_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+    setup.addWidget(w.ai_ready_label, 1)
+    w.quick_engine = QComboBox()
+    w.quick_engine.addItem("使用云端 AI", "cloud")
+    w.quick_engine.addItem("使用本地 GPU", "local")
+    w.quick_engine.setAccessibleName("本次精修使用的引擎")
+    w.quick_engine.currentIndexChanged.connect(w._update_quick_engine)
+    w.quick_engine.hide()
+    setup.addWidget(w.quick_engine, 1)
+    w.ai_settings_link = button("去配置", "打开 AI 引擎设置", w._open_settings, glyph="settings", name="configLink")
+    setup.addWidget(w.ai_settings_link)
+    v.addLayout(setup)
     col.addWidget(third)
     w.advanced_toggle = button("展开高级算法与人工修缝参数", "展开或收起手动配准、画笔、修缝和运行记录",
                                w._set_advanced, glyph="next", name="advancedToggle")
@@ -307,6 +342,9 @@ def sidebar(window):
     w.advanced_panel = frame("advancedPanel")
     controls = QVBoxLayout(w.advanced_panel)
     controls.setContentsMargins(2, 4, 2, 4)
+    w.advanced_settings = button("设置与 AI 引擎配置", "云端接口、本地显卡与导出偏好", w._open_settings,
+                                 glyph="settings", name="settingsEntry")
+    controls.addWidget(w.advanced_settings)
     col.addWidget(w.advanced_panel)
     w.advanced_panel.hide()
     col.addStretch(1)
@@ -346,3 +384,73 @@ def viewer(window):
     line.addWidget(w.compare_hint)
     col.addWidget(film)
     return pane
+
+
+class DemoLibrary(QDialog):
+    """Five real input previews; every card is one keyboard-accessible action."""
+    chosen = Signal(str)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        from .builtin_demos import DEMOS, load_demo_pair
+        from .gui import _to_qimage
+
+        self.setWindowTitle("精选示例库 · Looma Studio")
+        self.setWindowModality(Qt.WindowModal)
+        self.setMinimumWidth(560)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(22, 19, 22, 18)
+        outer.setSpacing(8)
+        head = QHBoxLayout()
+        head.addWidget(label("FIELD LIBRARY    /    01—05", "goldCaps"))
+        head.addStretch()
+        head.addWidget(label("离线可用  ●", "libraryStatus"))
+        outer.addLayout(head)
+        outer.addWidget(label("精选五组 · 拼接示例库", "libraryTitle"))
+        outer.addWidget(label("从一条砖缝，到一片山野。点选照片，立即开始拼接。", "muted"))
+        outer.addSpacing(3)
+        self.buttons = {}
+        for index, demo in enumerate(DEMOS, 1):
+            card = QPushButton()
+            card.setObjectName("demoCard")
+            card.setProperty("demoId", demo.id)
+            card.setCursor(Qt.PointingHandCursor)
+            card.setAccessibleName(demo.title + " · " + demo.tag)
+            card.setToolTip(demo.description)
+            row = QHBoxLayout(card)
+            row.setContentsMargins(8, 6, 10, 6)
+            row.setSpacing(11)
+            _, sample = load_demo_pair(demo.id)
+            thumb = QLabel()
+            thumb.setFixedSize(80, 54)
+            thumb.setAlignment(Qt.AlignCenter)
+            pix = QPixmap.fromImage(_to_qimage(sample)).scaled(thumb.size(), Qt.KeepAspectRatioByExpanding,
+                                                               Qt.SmoothTransformation)
+            thumb.setPixmap(pix.copy((pix.width()-80)//2, (pix.height()-54)//2, 80, 54))
+            row.addWidget(thumb)
+            copy = QVBoxLayout()
+            copy.setSpacing(2)
+            title = QHBoxLayout()
+            title.setSpacing(8)
+            title.addWidget(label(f"{index:02d}", "goldCaps"))
+            title.addWidget(label(demo.title, "guideTitle"))
+            title.addStretch()
+            copy.addLayout(title)
+            subtitle = label(demo.description, "muted")
+            subtitle.setWordWrap(True)
+            copy.addWidget(subtitle)
+            row.addLayout(copy, 1)
+            row.addWidget(label(demo.tag, "sceneTag"), 0, Qt.AlignVCenter)
+            card.setMinimumHeight(max(70, row.sizeHint().height()+2))
+            # Labels decorate a single input target. Qt handles focus, Return,
+            # Space and assistive technology on the native push button.
+            for child in card.findChildren(QLabel):
+                child.setAttribute(Qt.WA_TransparentForMouseEvents)
+            card.clicked.connect(lambda checked=False, key=demo.id: self._choose(key))
+            self.buttons[demo.id] = card
+            outer.addWidget(card)
+        outer.addWidget(label("随软件附带 · 无需账号、显卡或网络", "muted"))
+
+    def _choose(self, key):
+        self.accept()
+        self.chosen.emit(key)

@@ -12,7 +12,7 @@
 <a href="https://github.com/patimaheira283-hash/looma-studio/actions/workflows/verify.yml"><img alt="CI：公开仓库快速回归" src="https://github.com/patimaheira283-hash/looma-studio/actions/workflows/verify.yml/badge.svg"></a>
 <a href="outputs/order33-looma-rebrand-20261129/pytest.json"><img alt="904 项离屏测试通过，查看回归记录" src="https://img.shields.io/badge/Tests-904_passed-176966?style=flat-square"></a>
 <a href="pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-293b49?style=flat-square"></a>
-<a href="outputs/order33-looma-rebrand-20261129/release_verification.json"><img alt="Windows x64 免安装" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
+<a href="outputs/order38-settings-demos-20261129/release_verification.json"><img alt="Windows x64 免安装 · 五场景离线验收" src="https://img.shields.io/badge/Windows-Portable-293b49?style=flat-square"></a>
 <a href="outputs/order28-offline-sdxl-outpaint-v2-20261129/summary.json"><img alt="离线 GPU 实测：T4" src="https://img.shields.io/badge/Offline_GPU-T4-293b49?style=flat-square"></a>
 </p>
 
@@ -24,6 +24,10 @@
 **v3.0.0 正式版**同时提供 Windows 免安装包与可复现的[源码](https://github.com/patimaheira283-hash/looma-studio)。[本次展厅](deliverables/final-showcase/interactive_showcase.html)可随仓库下载，双击 HTML 离线浏览。
 
 ## 一眼看懂效果
+
+**深色桌面工作室 · 五组照片，一键开拼。** 上图选场景，下图配引擎：桌面和四页 Web Studio 共用示例库和本机设置。不用自己找照片，也不用先注册云服务。[查看 1280×800 双帧原图](outputs/order38-settings-demos-20261129/desktop_settings_and_demos.png)。
+
+![LoomaStudio.exe 实机：五组可选示例与尚未填入密钥的 AI 设置页](docs/assets/showcase-desktop-studio.png)
 
 ![12 秒循环：站台接缝从 9 px 到 0 px、庭院球面环视、四页工作台实机切换](docs/assets/looma-demo-loop.webp)
 
@@ -57,11 +61,15 @@
 
 | ① Windows 桌面 | ② Web Studio v3 | ③ Smart Auto-Pro CLI |
 |---|---|---|
-| [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/looma-studio/releases/download/v3.0.0/LoomaStudio-v3.0.0-win64.zip)，[核对 SHA-256](outputs/order33-looma-rebrand-20261129/SHA256SUMS.txt)，完整解压后双击 `LoomaStudio/LoomaStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `LoomaStudio/` 打开终端，运行 `.\LoomaStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
+| [下载 v3.0.0 ZIP](https://github.com/patimaheira283-hash/looma-studio/releases/download/v3.0.0/LoomaStudio-v3.0.0-win64.zip)，[五示例新版校验码](outputs/order38-settings-demos-20261129/SHA256SUMS.txt)（[历史包校验码](outputs/order33-looma-rebrand-20261129/SHA256SUMS.txt)），完整解压后双击 `LoomaStudio/LoomaStudio.exe`。不装 Python，不移动单个 EXE。 | 在解压后的 `LoomaStudio/` 打开终端，运行 `.\LoomaStudio.exe serve --port 8765`，在浏览器打开下方地址，任选一页点「试用示例」。不需账号、Node.js 或外部 CDN。 | 给两张有重叠的照片和一个新目录，同时得到 `panorama.png` 和解释判断依据的 `auto_pro_report.json`。不必填写 YAML。 |
 
-**新版桌面第一次打开，不用准备照片。** 点击欢迎页的「一键试玩内置示例」，等庭院全景出现后，拖动分界线，再点「保存拼接成品」。换自己的素材时，直接拖入两张有重叠的照片；3–8 张照片会进入多图全景，单个 MP4 会进入视频工作区。想用画笔或 360° 环视，点右上角「网页工作台」即可，无需输入命令；使用期间保持桌面窗口打开。
+### 如何配置云端 GPT-2.6 与本地 8 GB PyTorch GPU
 
-[查看欢迎页与成片实机截图](outputs/order37-desktop-ux-20261129/desktop_ux_v31_preview.png) · [核对本次桌面重构包的 SHA-256](outputs/order37-desktop-ux-20261129/SHA256SUMS.txt)（与上方历史发布包分开验收）。
+1. **只想试玩？直接离线。** 完整解压，双击 `LoomaStudio.exe` →「试用示例库」，任选一组就会开始拼接。庭院看建筑衔接，砖墙看错位砖缝，明暗差看曝光与色温，路人看接缝避让，广角山景看径向校正。拖动分界线，再点「保存拼接成品」。示例基于[包内 CC0 照片](xiyuan_mvp/web_demo/SOURCES.md)构造；行人位移和镜头畸变是受控演示，不是五组独立外拍。用自己的素材可直接拖入两张照片、3–8 张照片或一个 MP4；「网页工作台」可继续用画笔或体验 360°。
+2. **想调用云端？在自己的电脑上配置一次。** 右上角「设置与 AI 配置」→「云端 AI」，填写服务商给你的 **HTTPS Base URL、模型名和自己的 API Key**。兼容服务常用 `gpt-image-2.6-sunburst`；若服务商给的是 `gpt-image-2.6` 或 `gpt-image-1`，按实际权限填写。不要把第三方密钥填到其他服务的地址。「测试配置连通性」只查 `/models`，不上传照片、不验证生图额度。保存后回到「03 对比与导出」，选择智能修缝或无损去黑边；确认本次上传与可能的费用后才调用；保存为 PNG 可保留保护区的原始像素。留空保存不替换原密钥，也可单独清空。旧版已绑定的本机服务可沿用；新配置只存于当前 Windows 用户的 `%APPDATA%\LoomaStudio\`，密钥用 Windows DPAPI 保护。**把 ZIP 发给别人不会带走你的账号。**
+3. **有 8 GB 以上 NVIDIA 显卡？可选本地精修。** 准备匹配驱动的 CUDA 版 PyTorch 和本地 SDXL 修复权重。在同版**源码根目录**激活该 Python 环境，运行 `pip install -r requirements/windows-gpu.txt` 安装同版推理程序和依赖（不是在解压的 EXE 目录运行）。回到「本地 GPU」页，选择该环境的 `python.exe` 与离线模型目录，点「检测」再保存。检测不会下载权重或执行生图；没有独显也能在 CPU 上使用全部几何、光流、HDR、360° 和视频功能。Web 版右上角「⚙ AI 配置」可改同一套设置，仅对本机回环地址开放。
+
+[本次五示例便携包 SHA-256](outputs/order38-settings-demos-20261129/SHA256SUMS.txt) · [解压独立启动与隐私扫描回执](outputs/order38-settings-demos-20261129/release_verification.json)。同为 v3.0.0 的历史发布包哈希不同；以下载包实际哈希识别版本，不要混用回执。
 
 **第一次运行 v3 源码**：在本仓库根目录打开 PowerShell（Python 3.12；首次安装依赖需联网）。激活环境后，以下 `python` 都指向同一解释器。
 

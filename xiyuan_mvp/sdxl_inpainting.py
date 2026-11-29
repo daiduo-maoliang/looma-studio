@@ -322,7 +322,8 @@ class SquareDiffusionInpainter:
     def repair(self, base, hard, soft=None, *, hint="", request_grid=None, progress=None, cancelled=None,
                precropped=False):
         """Return native-grid BGR + diagnostics. An archived model grid must match the source."""
-        if getattr(sys, "frozen", False):
+        from .local_gpu_runtime import external_requested
+        if external_requested():
             from .local_gpu_runtime import run_external
             arrays = {"base": base, "mask": hard, "soft": soft}
             if request_grid is not None:

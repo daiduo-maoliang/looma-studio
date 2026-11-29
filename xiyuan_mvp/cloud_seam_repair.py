@@ -48,29 +48,34 @@ def _hard(mask, shape):
 
 def project_edit(photo, alpha, prompt, *, response_info=None):
     """Send exactly one edit using the project profile; never persist transport metadata."""
-    from gpt_fusion_mvp.core import PROJECT_SOURCE, load_provider
+    from gpt_fusion_mvp.core import PROJECT_SOURCE
     from gpt_fusion_mvp.local_provider import PROFILE_ID
-    from gpt_fusion_mvp.project_image_api import post_edit
+    from gpt_fusion_mvp.project_image_api import post_edit, post_studio_edit
+    from .engine_settings import provider_for_edit
 
     _photo(photo, (SIZE, SIZE, 3))
     if (alpha.shape != photo.shape[:2] or alpha.dtype != np.uint8 or
             not np.array_equal(np.unique(alpha), [0, 255])):
         raise ValueError("A separate binary PNG alpha plane is required.")
-    p = load_provider(PROFILE_ID)
-    if p.id != PROFILE_ID or p.source != PROJECT_SOURCE:
-        raise ValueError("Project image profile required.")
+    p = provider_for_edit()
+    studio = p.id == "looma-local" and p.source == "Looma Studio"
+    if not studio and (p.id != PROFILE_ID or p.source != PROJECT_SOURCE):
+        raise ValueError("需要可信的本机图像引擎配置。")
     files = []
     for name, image in (("image[]", photo), ("mask", np.dstack([np.full_like(photo, 255), alpha]))):
         ok, encoded = cv2.imencode(".png", image)
         if not ok:
             raise ValueError("Could not encode image input.")
         files.append((name, ("base.png" if name == "image[]" else "mask.png", encoded.tobytes(), "image/png")))
-    form = dict(model=MODEL, quality="high", size="1024x1024", n="1", response_format="b64_json", prompt=prompt)
-    raw, status, payload, item = post_edit(p, files, form, preflight=True)
+    model = getattr(p, "image_model", MODEL)
+    form = dict(model=model, quality="high", size="1024x1024", n="1", response_format="b64_json", prompt=prompt)
+    if studio and (model.startswith("gpt-image-1") or p.base_url == "https://api.openai.com/v1"):
+        form.pop("response_format")  # GPT Image returns inline image bytes by default.
+    raw, status, payload, item = post_studio_edit(p, files, form) if studio else post_edit(p, files, form, preflight=True)
     if response_info is not None:
         echoed = item.get("model", payload.get("model"))
-        response_info.update(http_status=int(status), requested_model=MODEL,
-                             response_model_matches=None if echoed is None else echoed == MODEL)
+        response_info.update(http_status=int(status), requested_model=model,
+                             response_model_matches=None if echoed is None else echoed == model)
     with Image.open(BytesIO(raw), formats=["PNG", "JPEG", "WEBP"]) as im:
         if im.size != (SIZE, SIZE) or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Unexpected returned dimensions/frame count.")

@@ -8,20 +8,10 @@ from threading import Event, Thread
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 
-from .image_io import read_image, write_image
-
-
 def make_demo_pair(folder: Path) -> tuple[Path, Path]:
-    """Materialize only the two inputs; the ordinary pair solver makes the panorama.
-
-    PyInstaller's onedir layout preserves package-relative data paths. Never
-    depend on the working directory or try to write into the installed package.
-    """
-    photo = read_image(Path(__file__).with_name("web_demo") / "courtyard.jpg")
-    paths = Path(folder) / "庭院 · 左图.png", Path(folder) / "庭院 · 右图.png"
-    for path, x in zip(paths, (78, 510)):
-        write_image(path, photo[96:672, x:x + 688])
-    return paths
+    """Backward-compatible one-click courtyard loader."""
+    from .builtin_demos import write_demo_pair
+    return write_demo_pair(folder)
 
 
 def _serve_until_closed(ready: Future, stop: Event) -> None:

@@ -20,16 +20,40 @@ ENV = "LOOMA_SDXL_PYTHON"
 LEGACY_ENV = "XIYUAN_SDXL_PYTHON"
 
 
+def external_requested():
+    from .engine_settings import gpu_preferences
+    if os.environ.get("LOOMA_GPU_WORKER") == "1":
+        return False
+    return bool(getattr(sys, "frozen", False) or gpu_preferences()[0])
+
+
+def child_env():
+    # Never pass cloud keys, model tokens, proxy passwords or PyInstaller state.
+    names = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATH", "TEMP", "TMP", "USERPROFILE", "HOME",
+             "LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMDATA", "CUDA_PATH",
+             "LD_LIBRARY_PATH", "LANG", "LC_ALL", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")
+    return {**{k: os.environ[k] for k in names if k in os.environ},
+            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1",
+            "LOOMA_GPU_WORKER": "1"}
+
+
 def run_external(operation, arrays, options, *, progress=None, cancelled=None):
     import numpy as np
 
-    executable = Path(os.environ.get(ENV) or os.environ.get(LEGACY_ENV, ""))
+    from .engine_settings import gpu_preferences
+    saved_python, model_dir = gpu_preferences()
+    executable = Path(saved_python or os.environ.get(ENV) or os.environ.get(LEGACY_ENV, ""))
     if not executable.is_absolute() or not executable.is_file():
         raise InpaintingUnavailableError(
             "此免安装包不捆绑 GPU 运行时。请设置 LOOMA_SDXL_PYTHON（也兼容 XIYUAN_SDXL_PYTHON），指向已安装同版 Looma Studio [ai] 的 "
             "CUDA Python 解释器，或选择「极速本地」。")
     if operation not in ("repair", "outpaint", "clone"):
         raise ValueError("Unknown GPU operation")
+    if model_dir:
+        sdxl = dict(options.get("sdxl_options") or {}, local_files_only=True, cache_dir=model_dir)
+        if (Path(model_dir) / "model_index.json").is_file():
+            sdxl.update(model_id=model_dir)
+        options = {**options, "sdxl_options": sdxl}
     if cancelled and cancelled():
         raise CancelledError("已取消本地 SDXL。")
     with TemporaryDirectory(prefix="xiyuan-gpu-") as temp:
@@ -42,9 +66,7 @@ def run_external(operation, arrays, options, *, progress=None, cancelled=None):
         ), encoding="utf-8")
         if progress:
             progress("在本机 GPU 运行时处理（离线）", 75)
-        env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("_PYI_", "PYINSTALLER_")) and k not in ("PYTHONPATH", "PYTHONHOME")}
-        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        env = child_env()
         with subprocess.Popen(
             [str(executable), "-I", "-m", "xiyuan_mvp.local_gpu_runtime", str(folder)],
             env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

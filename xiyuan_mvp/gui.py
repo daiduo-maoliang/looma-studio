@@ -19,10 +19,10 @@ from .image_io import read_image, write_image
 from .multi_input import sequence_preview, validate_sources
 from .pipeline import StitchPipeline
 from . import desktop_workspace as ui
-from .desktop_services import WebStudioLauncher, make_demo_pair
+from .desktop_services import WebStudioLauncher
 from .desktop_theme import STYLE
 from .studio_actions import StudioActions, new_history
-from .studio_widgets import BatchPage, QuadCompare, describe_auto_pro
+from .studio_widgets import BatchPage, QuadCompare, confirmed_call, describe_auto_pro
 from .run_io import load_run, save_failure, save_run
 from .seam_mask import generate_seam_mask, repair_mask_from_line
 
@@ -50,11 +50,8 @@ def _to_qimage(image_bgr):
 
 def cloud_available():
     """Local-only credential preflight; never copy credentials into UI/config/logs."""
-    try:
-        from gpt_fusion_mvp.local_provider import read_settings, read_credential
-        return read_settings() is not None and bool(read_credential())
-    except (ImportError, OSError, ValueError):
-        return False
+    from .engine_settings import cloud_available as available
+    return available()
 
 
 class ImageView(QGraphicsView):
@@ -323,30 +320,31 @@ class PipelineWorker(QThread):
     failed = Signal(str)
 
     def __init__(self, pipeline, image_a, image_b, use_ai, custom_mask, prepared=None, output=None, sequence=None,
-                 cloud_confirmed=False):
+                 cloud_confirmed=False, provider_grant=None):
         super().__init__()
         self.pipeline, self.image_a, self.image_b = pipeline, image_a, image_b
         self.use_ai, self.custom_mask, self.prepared = use_ai, custom_mask, prepared
         self.output = output
         self.sequence = sequence
         self.cloud_confirmed = cloud_confirmed
+        self.provider_grant = provider_grant
         self.config_snapshot = deepcopy(pipeline.config)
 
     def run(self):
         try:
             if self.sequence and len(self.sequence) > 2 and self.prepared is None:
-                result = self.pipeline.run_many(
+                result = confirmed_call(self.provider_grant, lambda: self.pipeline.run_many(
                     self.sequence, use_ai=self.use_ai, custom_mask=self.custom_mask, keep_borders=True,
                     cancelled=self.isInterruptionRequested, progress=self.progress.emit,
                     cloud_confirmed=self.cloud_confirmed,
-                )
+                ))
             else:
-                result = self.pipeline.run(
+                result = confirmed_call(self.provider_grant, lambda: self.pipeline.run(
                     self.image_a, self.image_b, use_ai=self.use_ai, custom_mask=self.custom_mask,
                     prepared=self.prepared, cancelled=self.isInterruptionRequested,
                     cloud_confirmed=self.cloud_confirmed,
                     progress=lambda message, value: self.progress.emit(message, value),
-                )
+                ))
             if self.output:
                 save_run(self.output, result, self.config_snapshot)
             self.succeeded.emit(result)
@@ -392,6 +390,8 @@ class MainWindow(StudioActions, QMainWindow):
         self.result = None
         self.worker = None
         self.video_dialog = None
+        self.demo_dialog = self.settings_dialog = None
+        self._prefs = {}
         if output_root is None and getattr(sys, "frozen", False):
             output_root = Path(QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation)) / "Looma Studio" / "runs"
         self.output_root = Path(output_root or "outputs/gui")
@@ -410,6 +410,7 @@ class MainWindow(StudioActions, QMainWindow):
         self._derived_cache = {}
         self.batch_summary = None
         self._build_ui()
+        self._refresh_preferences()
         self._load_controls()
         self._change_mode()
         self._commit(reset=True)
@@ -1230,13 +1231,123 @@ class MainWindow(StudioActions, QMainWindow):
         self.footer_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.log.appendPlainText(message)
 
-    def _try_demo(self):
+    def _open_demo_library(self):
         if self._is_busy():
             return
+        if self.demo_dialog is None:
+            self.demo_dialog = ui.DemoLibrary(self)
+            self.demo_dialog.chosen.connect(self._try_demo)
+        self.demo_dialog.open()
+
+    def _open_settings(self):
+        if self._is_busy():
+            return
+        if self.settings_dialog is not None and self.settings_dialog.isVisible():
+            self.settings_dialog.raise_()
+            return
+        from .desktop_settings import SettingsDialog
+        dialog = SettingsDialog(self)
+        self.settings_dialog = dialog
+
+        def done(_):
+            self._refresh_preferences()
+            self._set_busy(self._is_busy())
+            self.settings_dialog = None
+            dialog.deleteLater()
+        dialog.finished.connect(done)
+        dialog.open()
+
+    def _refresh_preferences(self):
+        from .engine_settings import snapshot
+        try:
+            self._prefs = snapshot()
+        except (ValueError, OSError):
+            self._prefs = {}
+        self._update_quick_engine()
+
+    def _update_quick_engine(self):
+        configured, local = bool(self._prefs.get("configured")), bool(self._prefs.get("python_path"))
+        self.ai_ready_label.setVisible(not (configured and local))
+        self.quick_engine.setVisible(configured and local)
+        cloud = configured and not (local and self.quick_engine.currentData() == "local")
+        message = ("云端 · " + self._prefs["model"] if cloud else "本地 GPU · 已选择运行环境"
+                   if local else "需配置云端 API 或本地 GPU")
+        self.ai_ready_label.setText(self.ai_ready_label.fontMetrics().elidedText(message, Qt.ElideRight, 198))
+        self.ai_ready_label.setToolTip(message)
+        self.quick_seam.setText("GPT-2.6 修缝" if cloud and self._prefs["model"].startswith("gpt-image-2.6")
+                                else "云端智能修缝" if cloud else "AI 局部精修")
+        self.quick_border.setText("云端无损去黑边" if cloud else "无损去黑边")
+        self.quick_seam.setToolTip(message + " · 仅修改接缝区域，保护区像素不变" if cloud or local else "请先配置 AI 引擎")
+        self.quick_border.setToolTip(message + " · 保留有效画面，只补黑边" if cloud or local else "请先配置 AI 引擎")
+
+    def _quick_retouch(self, operation):
+        if self._is_busy() or self.result is None:
+            return
+        self._refresh_preferences()
+        cloud = bool(self._prefs.get("configured")) and not (
+            self._prefs.get("python_path") and self.quick_engine.currentData() == "local")
+        if not cloud and not self._prefs.get("python_path"):
+            self._open_settings()
+            return
+        source = self.result
+        mask = self.mask_view.mask
+        if operation == "seam" and (mask is None or not np.any(mask)):
+            self._on_error("当前没有接缝区域；可在高级区绘制需要精修的区域。")
+            return
+        if operation == "border":
+            support = source.valid_mask
+            if support is None:
+                support = cv2.bitwise_or(source.registration.mask_a, source.registration.mask_b)
+            if support.all():
+                self.task_hint.setText("整幅画面都有照片覆盖，无需补边。")
+                return
+        grant = (self._prefs["base_url"], self._prefs["model"]) if cloud else None
+        if grant:
+            scope = "接缝局部裁窗和蒙版" if operation == "seam" else "覆盖黑边的图像分块和蒙版"
+            if QMessageBox.question(
+                    self, "单次云端 AI 精修",
+                    f"即将联网，将{scope}发送至 {grant[0]}。\n模型：{grant[1]}。服务商可能收费。"
+                    "\n仅授权本次操作，是否继续？", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                self.task_hint.setText("已取消，未发送图片。")
+                return
+        from .studio_widgets import retouch_final
+        output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        self._sync_config()
+        config = deepcopy(self.config)
+        def complete(result):
+            self.last_output = output
+            self._on_result(result, edited_mask=mask)
+        self._launch_task(lambda emit, stop: confirmed_call(grant, lambda: retouch_final(
+            source, config, output, operation, mask, cloud, emit, stop)), complete)
+
+    def _try_demo(self, demo_id="courtyard"):
+        if self._is_busy():
+            return
+        from .builtin_demos import write_demo_pair
         try:
             if self._demo_dir is None:
                 self._demo_dir = TemporaryDirectory(prefix="looma-demo-")
-            if self._install_pair(make_demo_pair(Path(self._demo_dir.name))):
+            if not self._install_pair(write_demo_pair(Path(self._demo_dir.name), demo_id)):
+                return
+            if demo_id == "brick":
+                # A curated CPU job, never inherit an unrelated cloud/GPU or
+                # lens selection from the previous document.
+                cfg = load_config()
+                cfg["clear_fusion"].update(enabled=True, mode="optimal_multiband")
+                cfg["local_flow_align"] = True
+                a, b = self.image_a_path, self.image_b_path
+                out = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+                def run(emit, stop):
+                    result = StitchPipeline(cfg).run(a, b, progress=lambda m, p: emit((m, p)), cancelled=stop)
+                    save_run(out, result, cfg)
+                    return result
+                def complete(result):
+                    self.last_output = out
+                    self._on_result(result)
+                    self.comparison_toggle.setChecked(True)
+                    self.task_hint.setText("砖缝已完成局部光流对齐，可拖动滑块比较。")
+                self._launch_task(run, complete)
+            else:
                 self.auto_pro.click()
         except (OSError, ValueError, RuntimeError) as exc:
             self._on_error(f"无法打开内置示例：{exc}")
@@ -1340,7 +1451,8 @@ class MainWindow(StudioActions, QMainWindow):
         pair, multi = mode == "pair", mode == "multi"
         self.mode_buttons[mode].setChecked(True)
         for btn in (*self.mode_buttons.values(), self.demo_button, self.choose_pair_button, self.pick_button,
-                    self.header_demo, self.side_demo):
+                    self.header_demo, self.side_demo, self.library_button, self.settings_button,
+                    self.advanced_settings, self.ai_settings_link, self.welcome_settings):
             btn.setEnabled(not busy)
         self.cancel_button.setVisible(busy and (pair or multi))
         self.multi_start.setVisible(multi)
@@ -1357,7 +1469,7 @@ class MainWindow(StudioActions, QMainWindow):
         self.first_guide.setText("选 3–8 张有重叠的照片" if multi else "选两张有重叠的照片")
         self.welcome_hero.title.setText("多图全景 · 连成一幅长卷" if multi else "欢迎使用 Looma Studio · 织幕")
         self.welcome_hero.subtitle.setText("拖入 3–8 张有重叠的照片，无需排序，自动拼成长图" if multi else
-                                           "拖入两张有重叠的照片，或点下方按钮 3 秒体验无缝全景拼接")
+                                           "拖入两张有重叠的照片，或从五组离线示例开始。")
         self.stage.setCurrentWidget(self.viewer_page if names or self.result is not None else self.welcome_page)
         self.auto_pro.setIcon(ui.icon("done" if self.auto_pro.isChecked() and not busy else "play", "#283e32"))
         self.auto_pro.setText("已拼好 · 切换为手动模式" if self.auto_pro.isChecked() and not busy
@@ -1449,6 +1561,8 @@ class MainWindow(StudioActions, QMainWindow):
         self.cancel_button.setEnabled(busy)
         self.save_button.setEnabled(not busy and self.result is not None)
         self.quick_export_button.setEnabled(not busy and self.result is not None)
+        for b in (self.quick_seam, self.quick_border):
+            b.setEnabled(not busy and self.result is not None)
         self.upright_mode.setEnabled(not busy)
         self.color_preset.setEnabled(not busy)
         self.external_export_button.setEnabled(not busy)
@@ -1491,6 +1605,7 @@ class MainWindow(StudioActions, QMainWindow):
         try:
             self._sync_config()
             cloud_confirmed = False
+            grant = None
             custom = self.mask_view.mask if use_ai else None
             automatic = self.auto_router.isChecked()
             if automatic and custom is not None and np.array_equal(custom, self.result.mask.binary_mask):
@@ -1510,7 +1625,11 @@ class MainWindow(StudioActions, QMainWindow):
                     self.status_label.setText("云端未就绪：缺少项目服务商配置或 API Key。请配置本机凭据，或选择本地引擎。")
                     return
                 if available:
+                    from .engine_settings import snapshot
+                    prefs = snapshot()
+                    endpoint = prefs["base_url"], prefs["model"]
                     msg = "将局部裁窗和对应蒙版发送给项目图像服务，可能产生费用。是否继续？"
+                    msg += f"\n接口：{endpoint[0]}\n模型：{endpoint[1]}"
                     if border_cloud:
                         msg += "\n去黑边将发送覆盖黑边的多个分块。"
                     if automatic and not required_cloud:
@@ -1521,6 +1640,7 @@ class MainWindow(StudioActions, QMainWindow):
                         self.status_label.setText("已取消云端修复，未发送图片。")
                         return
                     cloud_confirmed = answer == QMessageBox.Yes
+                    grant = endpoint if cloud_confirmed else None
             output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             self._set_busy(True)
             self.progress_bar.setValue(0)
@@ -1528,7 +1648,7 @@ class MainWindow(StudioActions, QMainWindow):
                 self.pipeline, self.image_a_path, self.image_b_path, use_ai, custom,
                 self.result if use_ai else None, output,
                 [self.sequence_list.item(i).data(Qt.UserRole) for i in range(self.sequence_list.count())],
-                cloud_confirmed=cloud_confirmed,
+                cloud_confirmed=cloud_confirmed, provider_grant=grant,
             )
             self.worker.progress.connect(self._on_progress)
             def accept(result):
@@ -1770,8 +1890,12 @@ class MainWindow(StudioActions, QMainWindow):
         if image is None:
             self._on_error("当前页没有可导出的图片。")
             return
-        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", "looma-panorama",
-                                                 "PNG (*.png);;JPEG (*.jpg);;" + _SPHERE_FILTER)
+        self._refresh_preferences()
+        folder = Path(self._prefs.get("output_dir") or "")
+        jpg = self._prefs.get("export_format") == "JPG"
+        options = "JPEG (*.jpg);;PNG (*.png)" if jpg else "PNG (*.png);;JPEG (*.jpg)"
+        path, kind = QFileDialog.getSaveFileName(self, "导出原始分辨率图片", str(folder / "looma-panorama"),
+                                                 options + ";;" + _SPHERE_FILTER)
         if path:
             try:
                 if not Path(path).suffix:

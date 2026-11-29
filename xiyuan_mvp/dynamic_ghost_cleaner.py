@@ -252,7 +252,8 @@ def erase_dynamic_clone(pano_bgr, clone_mask, engine="fast_local", *, editor=Non
     if cancelled and cancelled():
         raise CancelledError("已取消克隆消除。")
     win = square_window(hard)
-    if engine == "local_sdxl" and editor is None and getattr(sys, "frozen", False):
+    from .local_gpu_runtime import external_requested
+    if engine == "local_sdxl" and editor is None and external_requested():
         from .local_gpu_runtime import run_external
         result, worker_diag = run_external("clone", {"base": pano_bgr, "mask": hard}, dict(
             sdxl_options=sdxl_options, hint=hint,

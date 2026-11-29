@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import QListWidgetItem, QMessageBox, QTableWidgetItem
 
 from .history_stack import HistoryStack
-from .studio_widgets import StudioTask, apap_reference, finish_borders, inspect_defects, stitch_auto_pro_pair
+from .studio_widgets import StudioTask, apap_reference, confirmed_call, finish_borders, inspect_defects, stitch_auto_pro_pair
 
 
 @dataclass(frozen=True)
@@ -339,18 +339,22 @@ class StudioActions:
                                            engines.index(self.config["dynamic_ghost"].get("engine", "fast_local")), False)
         if not ok:
             return
-        confirmed = engine == "cloud_gpt26" and QMessageBox.question(
-            self, "单次云端分身消除", "将发送目标所在的正方形裁窗，可能产生费用。是否继续？",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
-        if engine == "cloud_gpt26" and not confirmed:
-            return
+        grant = None
+        if engine == "cloud_gpt26":
+            from .engine_settings import snapshot
+            prefs = snapshot()
+            grant = prefs["base_url"], prefs["model"]
+            if QMessageBox.question(self, "单次云端分身消除",
+                    f"将发送目标所在的正方形裁窗至 {grant[0]}。\n模型：{grant[1]}，可能产生费用。是否继续？",
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return
         self.config["dynamic_ghost"]["engine"] = engine
         config = deepcopy(self.config)
         output = self.output_root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         edited = self.mask_view.mask
         def run(emit, stop):
-            result = self.pipeline.erase_clone(source, mask, cloud_confirmed=confirmed, cancelled=stop,
-                                              progress=lambda m, p: emit((m, p)))
+            result = confirmed_call(grant, lambda: self.pipeline.erase_clone(
+                source, mask, cloud_confirmed=grant is not None, cancelled=stop, progress=lambda m, p: emit((m, p))))
             save_run(output, result, config)
             return result
         def complete(result):
@@ -370,12 +374,17 @@ class StudioActions:
             self._on_error("此旧记录已裁剪；请点击「生成全景」恢复完整边界后再去黑边。")
             return
         config = deepcopy(self.config)
+        grant = None
         if self.outpaint_mode.currentData() == "cloud_gpt26":
             if not cloud_available():
                 self.status_label.setText("云端未就绪：缺少 API Key；未发送图片。")
                 return
+            from .engine_settings import snapshot
+            prefs = snapshot()
+            grant = prefs["base_url"], prefs["model"]
             confirm = QMessageBox.question(self, "单次云端去黑边",
-                       "将发送覆盖黑边的分块，可能产生费用。是否继续？", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                       f"将发送覆盖黑边的分块至 {grant[0]}。\n模型：{grant[1]}，可能产生费用。是否继续？",
+                       QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if confirm != QMessageBox.Yes:
                 self.status_label.setText("已取消云端去黑边，未发送图片。")
                 return
@@ -388,7 +397,8 @@ class StudioActions:
             self.last_output = output
             self._on_result(result, edited_mask=mask)
         self.status_label.setText("正在处理全景边界…")
-        self._launch_task(lambda emit, stop: finish_borders(pipeline, current, config, output, emit, stop), complete)
+        self._launch_task(lambda emit, stop: confirmed_call(grant, lambda: finish_borders(
+            pipeline, current, config, output, emit, stop)), complete)
 
     def _start_batch(self):
         if self._is_busy():

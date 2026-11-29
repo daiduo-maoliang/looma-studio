@@ -56,6 +56,8 @@ models/
 !.env.example
 kaggle.json
 **/credentials*.json
+**/engine-settings.json
+**/fusion-provider.json
 **/auth.json
 **/kernel-metadata.json
 kaggle/*.ipynb
@@ -446,3 +448,11 @@ data/order23/*
 !/outputs/order37-desktop-ux-20261129/SHA256SUMS.txt
 !/outputs/order37-desktop-ux-20261129/desktop_ux_v31_preview.png
 !/outputs/order37-desktop-ux-20261129/pytest.json
+
+# Ship the archive separately. Keep only credential-free verification artifacts.
+!/outputs/order38-settings-demos-20261129/
+/outputs/order38-settings-demos-20261129/*
+!/outputs/order38-settings-demos-20261129/release_verification.json
+!/outputs/order38-settings-demos-20261129/SHA256SUMS.txt
+!/outputs/order38-settings-demos-20261129/desktop_settings_and_demos.png
+!/outputs/order38-settings-demos-20261129/pytest.json

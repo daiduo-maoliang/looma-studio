@@ -48,9 +48,9 @@ LEGACY_NAME = "XiyuanStudio"  # read-only audit of historical ZIPs
 ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
-EVIDENCE = ROOT / "outputs" / "order37-desktop-ux-20261129"
+EVIDENCE = ROOT / "outputs" / "order38-settings-demos-20261129"
 EVIDENCE_INDEX = {
-    "desktop_preview": "desktop_ux_v31_preview.png",
+    "desktop_preview": "desktop_settings_and_demos.png",
     "checksum": "SHA256SUMS.txt",
 }
 BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
@@ -60,7 +60,7 @@ BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
 # against the worktree. Include dynamically probed Web Studio engine modules.
 ENGINE_MODULES = (
     "cli", "gui", "desktop_workspace", "desktop_theme", "desktop_services", "studio_actions", "studio_widgets",
-    "history_stack", "batch_queue",
+    "history_stack", "batch_queue", "builtin_demos", "engine_settings", "desktop_settings", "web_settings",
     "studio_self_check", "local_gpu_runtime", "video_studio", "video_panorama", "_video_keyframes",
     "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion", "spherical_pano",
     "spherical_blend", "spherical_features", "spherical_pose", "spherical_render", "pano_viewer_export",
@@ -124,7 +124,8 @@ ASSIGNMENT = re.compile(
 SENSITIVE_NAMES = {
     ".env", ".netrc", "_netrc", ".git-credentials", ".pypirc", ".npmrc", "id_rsa", "id_ed25519",
     "kaggle.json", "fusion-provider.json", "credentials", "credentials.json", "application_default_credentials.json",
-    "auth.json", "secrets.json", "secrets.toml", "config.toml", "token.json", ".git", ".ssh", ".aws", ".venv",
+    "auth.json", "secrets.json", "secrets.toml", "config.toml", "token.json", "engine-settings.json",
+    ".git", ".ssh", ".aws", ".venv",
 }
 SENSITIVE_SUFFIXES = {
     ".doc", ".docx", ".docm", ".ppt", ".pptx", ".xls", ".xlsx", ".pdf", ".pst", ".ost", ".kdbx",
@@ -413,6 +414,23 @@ def verify_web(exe, cwd, env):
                 tabs = re.findall(rb'<button role="tab" id="tab-([a-z]+)"', html)
                 if tabs != [b"pair", b"multi", b"video", b"quality"]:
                     raise RuntimeError("Standalone Web Studio must expose all four workspaces")
+                conn.request("GET", "/api/settings")
+                response = conn.getresponse()
+                state = json.loads(response.read())
+                if response.status != 200 or state.get("configured") is not False or "api_key" in state:
+                    raise RuntimeError("Standalone Web Studio must start with a secret-free profile")
+                conn.request("GET", "/api/demos")
+                response = conn.getresponse()
+                demos = [d["id"] for d in json.loads(response.read())["demos"]]
+                if response.status != 200 or demos != ["courtyard", "brick", "hdr", "pedestrian", "wide"]:
+                    raise RuntimeError("Standalone Web Studio catalog incomplete")
+                for demo_id in demos:
+                    conn.request("POST", "/api/demo", body=json.dumps({"id": demo_id}),
+                                 headers={"Content-Type": "application/json"})
+                    response = conn.getresponse()
+                    pair = json.loads(response.read())
+                    if response.status != 200 or not all(pair.get(k) for k in ("left_b64", "right_b64")):
+                        raise RuntimeError("Standalone Web Studio failed to serve a capture pair")
                 # Exercise packaged capture assets and native engines, not just
                 # module availability. Keep only measurements, never session IDs.
                 measured = {}
@@ -441,6 +459,7 @@ def verify_web(exe, cwd, env):
             return {"command": f"{NAME}.exe serve --host 127.0.0.1 --port 0",
                     "loopback_only": True, "health_http_status": 200, "health": health,
                     "web_tabs": [t.decode("ascii") for t in tabs], "web_html_bytes": len(html),
+                    "builtin_demos": demos, "cloud_configured_on_first_launch": False,
                     "workflow_milliseconds": measured}
         finally:
             process.terminate()
@@ -541,7 +560,8 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
         if version["stdout"] != f"Looma Studio {VERSION}":
             raise RuntimeError("Wrong or missing version output")
         desktop_preview = child_cwd / "desktop_ux_v31_preview.png"
-        check = run("--self-check", "--desktop-preview", desktop_preview.name)
+        board38 = child_cwd / "desktop_settings_and_demos.png"
+        check = run("--self-check", "--desktop-preview", desktop_preview.name, "--settings-preview", board38.name)
         result = json.loads((child_cwd / "studio-self-check.json").read_text(encoding="utf-8"))
         if (result["version"] != VERSION or not result["frozen"] or result["status"] != "passed"
                 or result["qt_platform"] != "offscreen" or not result["network_guard"]
@@ -551,6 +571,10 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
                 or not result["smart_auto_pro_pair_control"] or not result["smart_auto_pro_toggle_verified"]):
             raise RuntimeError("Not all detached desktop workspaces and Smart Auto-Pro passed")
         from PIL import Image
+        with Image.open(board38) as board:
+            if board.size != (1280, 1600) or len(result.get("builtin_demos", {})) != 5:
+                raise RuntimeError("Missing detached five-demo or settings evidence")
+            board.verify()
         with Image.open(desktop_preview) as board:
             if (board.format != "PNG" or board.size != (1280, 1600)
                     or not result["welcome_demo"]["one_click"] or not result["welcome_demo"]["auto_pro"]):
@@ -580,6 +604,9 @@ def verify_independent(archive, evidence=EVIDENCE, *, mapped_scratch=False):
             raise RuntimeError("Standalone audit card/certificate incomplete")
         audit.update(scores=scores, card_sha256=sha256(card), certificate_sha256=sha256(certificate))
         evidence.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(board38, evidence / board38.name)
+        check["settings_preview"] = {"name": board38.name, "sha256": sha256(board38),
+                                     "frame_size": [1280, 800], "frames": ["five_demos", "cloud_settings"]}
         shutil.copyfile(desktop_preview, evidence / desktop_preview.name)
         check["desktop_preview"] = {"name": desktop_preview.name, "sha256": sha256(desktop_preview),
                                     "frame_size": [1280, 800], "frames": ["welcome", "stitched_result"]}
@@ -623,6 +650,16 @@ def main(evidence=EVIDENCE, *, mapped_scratch=False):
                   zip=archive.relative_to(ROOT).as_posix(), zip_bytes=archive.stat().st_size, sha256=digest,
                   audit={**audit, **provenance}, independent=acceptance, privacy=privacy)
     if evidence.resolve() == EVIDENCE:
+        # Same two detached Qt frames on GitHub; quantize colors, not resolution
+        # (resizing makes small form labels unnecessarily hard to read).
+        from PIL import Image
+        showcase = ROOT / "docs/assets/showcase-desktop-studio.png"
+        with Image.open(evidence / "desktop_settings_and_demos.png") as frames:
+            frames.convert("RGB").quantize(colors=250, dither=Image.Dither.NONE).save(showcase, optimize=True)
+        if showcase.stat().st_size >= 650_000:
+            raise ValueError("Desktop showcase exceeds its README image budget")
+        report["desktop_showcase"] = {"file": showcase.relative_to(ROOT).as_posix(),
+                                      "bytes": showcase.stat().st_size, "sha256": sha256(showcase)}
         report["companion_evidence"] = EVIDENCE_INDEX
     (evidence / "release_verification.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

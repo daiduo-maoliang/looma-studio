@@ -114,6 +114,93 @@ def finish_borders(pipeline, source, config, output, notify, cancelled):
     return result
 
 
+def confirmed_call(grant, fn):
+    """Bind a user's one-time confirmation inside the worker, including all tiles."""
+    if grant is None:
+        return fn()
+    from .engine_settings import approved_provider
+    from .errors import CancelledError
+    try:
+        with approved_provider(*grant):
+            return fn()
+    except CancelledError:
+        raise
+    except Exception:
+        # Transport exceptions/response bodies must never reach StudioTask's
+        # error signal or PipelineWorker's on-disk failure ledger.
+        raise RuntimeError("本次云端操作未完成。请检查配置是否变更、模型权限和额度。") from None
+
+
+def retouch_final(source, config, output, operation, mask, cloud_confirmed, notify, cancelled):
+    """One post-edit of the delivered pixels (including Pro), never rerun registration.
+
+    No provider settings or one-shot grants enter project records. A second
+    native-grid lock protects against even a badly behaved external runtime.
+    """
+    from .errors import CancelledError
+    from .pipeline import StitchPipeline, _mark_pro_audit_as_source
+    from .run_io import save_run
+    started = perf_counter()
+    original = source.final_image
+    progress = lambda message, percent: notify((message, percent))
+    metrics = dict(source.metrics)
+    _mark_pro_audit_as_source(metrics)
+    result = replace(source, metrics=metrics, final_image=original.copy())
+    if cancelled():
+        raise CancelledError("已取消精修。")
+    if operation == "border":
+        config["outpainting"]["mode"] = "cloud_gpt26" if cloud_confirmed else "local_sdxl"
+        try:
+            StitchPipeline(config)._finish_borders(result, progress=progress, cancelled=cancelled)
+        except CancelledError:
+            raise
+        except Exception:
+            raise RuntimeError("补边未完成，原图未改变。请检查引擎配置、有效边界和本地模型。") from None
+        protect = result.valid_mask != 0
+        edited = result.final_image
+    elif operation == "seam":
+        allowed = source.repair_region
+        if allowed is None:
+            allowed = source.registration.overlap_mask
+        hard = np.uint8((mask != 0) & (allowed != 0))*255
+        if not hard.any():
+            raise ValueError("接缝区为空；请在重叠区域内标记要精修的位置。")
+        protect = hard == 0
+        if cloud_confirmed:
+            from .cloud_seam_repair import repair_seam
+            progress("正在进行本次授权的云端局部修缝", 30)
+            try:
+                edited, diagnostics = repair_seam(result.final_image, hard)
+            except Exception:
+                # Never display provider exceptions, response bodies or headers.
+                raise RuntimeError("云端修缝未完成，原图未改变。请在设置中检查模型、权限和额度。") from None
+            metrics.update(use_ai=True, repair_engine="cloud", cloud_repair=diagnostics)
+        else:
+            from .sdxl_inpainting import SquareDiffusionInpainter, sdxl_options
+            engine = SquareDiffusionInpainter(sdxl_options(config["inpainting"]))
+            try:
+                edited, _ = engine.repair(result.final_image, hard, progress=progress, cancelled=cancelled)
+            finally:
+                engine.close()
+            metrics.update(use_ai=True, repair_engine="sdxl_inpaint", protected_changed_pixels=0)
+    else:
+        raise ValueError("未知精修操作。")
+    if cancelled():
+        raise CancelledError("已取消精修，原图未改变。")
+    if edited.shape != original.shape or edited.dtype != original.dtype:
+        raise ValueError("引擎返回的画幅或格式不符，已保留原图。")
+    final = original.copy()
+    np.copyto(final, edited, where=(~protect)[..., None])
+    result.final_image = final
+    if operation == "seam" and cloud_confirmed:
+        metrics["cloud_repair"]["protected_changed_pixels"] = 0
+    elif operation == "border":
+        metrics["outpainting"].update(valid_changed_pixels=0, core_valid_changed_pixels=0)
+    metrics.update(total_seconds=perf_counter()-started)
+    save_run(output, result, config)
+    return result
+
+
 class QuadCompare(QWidget):
     """Independent scenes share immutable pixmaps and synchronized normalized navigation."""
     def __init__(self, view_type, parent=None):

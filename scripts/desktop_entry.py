@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--self-check", action="store_true", help="Run offline studio and panorama checks")
     parser.add_argument("--desktop-preview", type=Path, help="With --self-check, save the welcome/result preview PNG")
+    parser.add_argument("--settings-preview", type=Path, help="With --self-check, capture the chooser and settings")
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--self-test-ai",action="store_true")
     parser.add_argument("--acceptance-data",help="Directory containing the three packaged demonstration pairs")
@@ -59,10 +60,12 @@ def main():
         return 0
     args.output = args.output or ("studio-self-check.json" if args.self_check else "desktop-self-test.json")
     if args.self_check:
-        def offline_guard(event, _args):
-            if event in {"socket.connect", "socket.getaddrinfo", "socket.sendto"}:
-                raise RuntimeError("Network is disabled during the studio self-check")
-        sys.addaudithook(offline_guard)
+        from xiyuan_mvp.studio_self_check import main as check
+        flags = ["--output", args.output]
+        for flag, path in (("--desktop-preview", args.desktop_preview), ("--settings-preview", args.settings_preview)):
+            if path:
+                flags.extend([flag, str(path)])
+        return check(flags)
     os.environ.setdefault("OPENBLAS_NUM_THREADS","1")
     os.environ.setdefault("OMP_NUM_THREADS","4")
     bundled=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'model_cache'
@@ -75,10 +78,6 @@ def main():
     app=QApplication(sys.argv[:1])
     app.setStyle("Fusion")
     window=MainWindow()
-    if args.self_check:
-        from xiyuan_mvp.studio_self_check import run_self_check
-        run_self_check(app, window, args.output, preview=args.desktop_preview)
-        return 0
     if args.acceptance_data:
         from xiyuan_mvp.acceptance import run_workflow
         run_workflow(app,window,args.acceptance_data,args.output,offline=args.offline)
