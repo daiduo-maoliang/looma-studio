@@ -11,6 +11,7 @@ import re
 import struct
 from numbers import Integral, Real
 from pathlib import Path
+from typing import BinaryIO
 from xml.dom import Node, minidom
 from xml.parsers.expat import ExpatError
 
@@ -188,7 +189,7 @@ def _positive_geometry(values, size):
 
 
 def inject_gpano_xmp_jpeg(
-    jpeg_bytes_or_path: _JPEG_INPUT, output_path: str | Path,
+    jpeg_bytes_or_path: _JPEG_INPUT, output_path: str | Path | BinaryIO,
     projection="equirectangular", full_width=None, full_height=None,
     cropped_width=None, cropped_height=None, left=0, top=0, *,
     use_panorama_viewer=True, extra_fields=None,
@@ -260,9 +261,13 @@ def inject_gpano_xmp_jpeg(
         raise ValueError("GPano serialization did not round-trip")
     seg = b"\xff\xe1" + struct.pack(">H", len(_XMP) + len(xml) + 2) + _XMP + xml
     start, end = packet[:2] if packet else (insert, insert)
-    dest = Path(output_path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data[:start] + seg + data[end:])
+    encoded = data[:start] + seg + data[end:]
+    if hasattr(output_path, "write"):
+        output_path.write(encoded)
+    else:
+        dest = Path(output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(encoded)
     return fields
 
 

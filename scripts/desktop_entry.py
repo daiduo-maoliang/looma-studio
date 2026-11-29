@@ -35,8 +35,13 @@ def main():
         _attach_cli_streams()
     if sys.argv[1:2] in (["--cli"], ["serve"], ["audit"]):
         # Use the same parser and implementations as the source distribution.
+        args = sys.argv[2:] if sys.argv[1] == "--cli" else sys.argv[1:]
+        if args[:1] == ["serve"]:
+            # Before importing OpenCV: the offline HTTP service is CPU-only.
+            # Do not probe vendor OpenCL drivers in a standalone frozen process.
+            os.environ["OPENCV_OPENCL_RUNTIME"] = "disabled"
         from xiyuan_mvp.cli import main as stitch
-        return stitch(sys.argv[2:] if sys.argv[1] == "--cli" else sys.argv[1:])
+        return stitch(args)
     parser=argparse.ArgumentParser()
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--self-check", action="store_true", help="Run offline studio and panorama checks")

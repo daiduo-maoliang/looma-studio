@@ -17,7 +17,7 @@ from typing import Callable
 import cv2
 import numpy as np
 
-from ._video_keyframes import KeyframeSelection, extract_panorama_keyframes
+from ._video_keyframes import DecodeBudget, KeyframeSelection, MemoryClip, extract_panorama_keyframes
 from .config import load_config
 from .errors import CancelledError, StitchError
 from .image_io import write_image
@@ -116,13 +116,14 @@ def _selection_chart(d):
     return out
 
 
-def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
+def stitch_video_panorama(video_path: str | Path | MemoryClip, output_dir: str | Path | None, *,
                           target_overlap: float | None = None, reject_blur: bool | None = None,
                           outpaint_mode: str | None = None, config: dict | None = None,
                           straighten: bool | None = None, cloud_confirmed: bool = False,
                           progress: Callable[[str, int], None] | None = None,
                           cancelled: Callable[[], bool] | None = None,
-                          on_keyframe: Callable[[int, np.ndarray], None] | None = None
+                          on_keyframe: Callable[[int, np.ndarray], None] | None = None,
+                          decode_budget: DecodeBudget | None = None,
                           ) -> VideoPanoramaResult:
     """Select native BGR frames, stitch once, and export PNGs plus a JSON receipt.
 
@@ -161,7 +162,8 @@ def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
     check()
     selected = extract_panorama_keyframes(
         video_path, target_overlap=target_overlap, reject_blur=reject_blur,
-        progress=lambda m, p: report(m, .45*p), cancel=cancelled, on_keyframe=on_keyframe)
+        progress=lambda m, p: report(m, .45*p), cancel=cancelled, on_keyframe=on_keyframe,
+        decode_budget=decode_budget)
     extraction_seconds = perf_counter()-start
     check()
     stitched = stitch_many(
@@ -169,19 +171,23 @@ def stitch_video_panorama(video_path: str | Path, output_dir: str | Path, *,
         cloud_confirmed=cloud_confirmed, progress=lambda m, p: report(m, 45+.47*p))
     check()
     report("导出原尺寸全景与抽帧诊断", 94)
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
     names = {"panorama": "panorama.png", "keyframes": "keyframes_strip.png",
              "diagnostics": "keyframe_selection_chart.png"}
     h, w = stitched.final_image.shape[:2]
     receipt = {
-        "schema_version": 1, "video": str(Path(video_path)), "panorama_size": [w, h],
+        "schema_version": 1, "video": "memory" if isinstance(video_path, MemoryClip) else str(Path(video_path)),
+        "panorama_size": [w, h],
         "options": {"target_overlap": target_overlap, "reject_blur": reject_blur,
                     "straighten": straighten, "outpaint_mode": outpaint_mode,
                     "hdr_color_harmony": cfg["hdr_color_harmony"]},
         "selection": selected.diagnostics, "stitch": stitched.metrics,
-        "extraction_seconds": extraction_seconds, "artifacts": names,
+        "extraction_seconds": extraction_seconds, "artifacts": names if output_dir is not None else {},
     }
+    if output_dir is None:
+        receipt["total_seconds"] = perf_counter()-start
+        return VideoPanoramaResult(selected, stitched, receipt)
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
     # Stage inside the requested output directory. Never publish a success receipt
     # for partially encoded PNGs, including when an earlier run used this folder.
     with TemporaryDirectory(prefix=".video-", dir=out) as scratch:

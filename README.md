@@ -67,7 +67,7 @@ v2.1 支持在双图、多图和视频扫拍中启用 `--hdr-color-harmony`。�
 
 下文示例中的 `python -m xiyuan_mvp` 可替换为 `.\XiyuanStudio.exe --cli`。ZIP 在本地构建，不入 Git；[独立验收回执](outputs/v24-grand-release-20261128/release_verification.json)与 [SHA-256](outputs/v24-grand-release-20261128/SHA256SUMS.txt) 随代码保存。上一版的 [v2.3 验收回执](outputs/v23-ultimate-release-20261128/release_verification.json)与 [SHA-256](outputs/v23-ultimate-release-20261128/SHA256SUMS.txt) 留作对照。
 
-**浏览器画笔工作台**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。拖入两张重叠照片，在配准画布上保留左图、保留右图或让拼缝绕行；导出 PNG 或保存为可继续编辑的 `.xiyuan` 工程。[操作与 REST API](docs/web-studio.md) · [三组实拍对比](outputs/order18-interactive-web-studio-20261128/interactive_brush_steering_overview.png)。
+**浏览器工作台 v3.0**：运行 `python -m xiyuan_mvp serve --port 8765`，访问 <http://127.0.0.1:8765/>。四个标签页分别用于双图画笔与调色、多图与 360° 环视、视频扫拍、网格拼图与六维体检。每页有离线示例，无需账号；任一成片都能送检并导出独立 HTML 证书。[操作与 REST API](docs/web-studio.md) · [四页 Chromium 实机拼板](outputs/order30-web-studio-v3-20261129/web_studio_v3_4tabs_showcase.png)。
 
 免安装包不含模型权重，配准、避障切缝、多频段融合与极速去黑边均可离线运行。
 

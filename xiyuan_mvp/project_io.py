@@ -44,6 +44,7 @@ class XiyuanProject:
     # use a lossless PNG representation of the original BGR samples instead.
     source_bytes: tuple[bytes, bytes] | None = None
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    finish: dict = field(default_factory=dict)
 
 
 def checked_size(size):
@@ -92,8 +93,10 @@ def decode_image(raw, *, mask=False, size=None):
 
 
 def validated_parameters(value):
-    if not isinstance(value, dict) or set(value) - {"max_feature_size"}:
+    if not isinstance(value, dict) or set(value) - {"max_feature_size", "apap", "hdr"}:
         raise ValueError("Unsupported registration parameter")
+    if any(type(value[k]) is not bool for k in ("apap", "hdr") if k in value):
+        raise ValueError("APAP and HDR flags must be boolean")
     n = value.get("max_feature_size", 1200)
     if type(n) is not int or not 128 <= n <= 1600:
         raise ValueError("max_feature_size must be in [128,1600]")
@@ -155,6 +158,9 @@ def _manifest_and_files(project):
     manifest = dict(version=FORMAT_VERSION, created_at=project.created_at, parameters=params,
                     renderer=RENDERER, registration=project.registration, images={}, brushes={},
                     metrics=_dict(project.metrics))
+    if project.finish:
+        from .web_finish import validated_finish
+        manifest["finish"] = validated_finish(project.finish)
     files = {}
     for i, (side, array) in enumerate(zip(("left", "right"), (project.left_bgr, project.right_bgr))):
         if not isinstance(array, np.ndarray) or array.dtype != np.uint8 or array.ndim != 3 or array.shape[2] != 3:
@@ -182,7 +188,8 @@ def _manifest_and_files(project):
     preview = project.preview_bgr
     if preview is None:
         from .interactive_seam import prepare_brush_cache, stitch_with_user_brushes
-        cache = prepare_brush_cache(project.left_bgr, project.right_bgr, registration=project.registration)
+        cache = prepare_brush_cache(project.left_bgr, project.right_bgr,
+                                    registration=project.registration, **params)
         preview = stitch_with_user_brushes(cache, project.constraints).stitched_bgr
     if (not isinstance(preview, np.ndarray) or preview.dtype != np.uint8 or
             preview.ndim != 3 or preview.shape[2] != 3):
@@ -297,8 +304,12 @@ def _load(stream):
         preview = decode_image(raw_preview)
         if max(preview.shape[:2]) > 800:
             raise ValueError("Invalid preview size")
+        finish = {}
+        if "finish" in m:
+            from .web_finish import validated_finish
+            finish = validated_finish(m["finish"])
         return XiyuanProject(*sources, m["registration"], UserBrushConstraints(*masks),
-                             params, _dict(m["metrics"]), preview, tuple(originals), created_at)
+                             params, _dict(m["metrics"]), preview, tuple(originals), created_at, finish)
 
 
 def load_xiyuan_project(path):

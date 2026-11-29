@@ -39,7 +39,9 @@ ZIP_NAME = f"{NAME}-v{VERSION}-win64.zip"
 WORK = ROOT / ".work" / f"v{VERSION}-freezer"
 DELIVERY = ROOT / "deliverables" / f"v{VERSION}"
 EVIDENCE = ROOT / "outputs" / "v24-grand-release-20261128"
-BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html")
+BUNDLE_ASSETS = ("default.yaml", "web_studio.html", "spherical_viewer.html",
+                 "web_demo/courtyard.jpg", "web_demo/kloofendal.jpg", "web_demo/masonry.jpg",
+                 "web_demo/SOURCES.md")
 # Entries here are required in the freezer manifest AND compared as bytecode
 # against the worktree. Include dynamically probed Web Studio engine modules.
 ENGINE_MODULES = (
@@ -48,6 +50,7 @@ ENGINE_MODULES = (
     "dynamic_ghost_cleaner", "layered_parallax", "hdr_exposure_fusion", "spherical_pano",
     "spherical_blend", "spherical_features", "spherical_pose", "spherical_render", "pano_viewer_export",
     "perf_engine", "hierarchical_seam", "seam_detail_enhancer", "web_server", "interactive_seam",
+    "web_workflows", "web_demos", "web_finish", "web_codec",
     "project_io", "lens_undistort", "lens_geometry", "lens_evidence", "extreme_matching",
     "_extreme_features", "registration_enhancements", "mosaic_2d", "mosaic_2d_compose",
     "mosaic_2d_geometry", "pano_postprocess", "smart_eraser", "upright_geometry",
@@ -368,7 +371,7 @@ def verify_web(exe, cwd, env):
                 time.sleep(.1)
             else:
                 raise RuntimeError("Standalone Web Studio did not announce a port")
-            conn = http.client.HTTPConnection("127.0.0.1", int(ready[1]), timeout=20)
+            conn = http.client.HTTPConnection("127.0.0.1", int(ready[1]), timeout=120)
             try:
                 conn.request("GET", "/api/health")
                 response = conn.getresponse()
@@ -383,9 +386,33 @@ def verify_web(exe, cwd, env):
                 html = response.read()
                 if response.status != 200 or html != (ROOT / "xiyuan_mvp/web_studio.html").read_bytes():
                     raise RuntimeError("Standalone Web Studio did not serve the packaged page")
+                # Exercise packaged capture assets and native engines, not just
+                # module availability. Keep only measurements, never session IDs.
+                measured = {}
+                def post(route, body):
+                    conn.request("POST", "/api/" + route, body=json.dumps(body),
+                                 headers={"Content-Type": "application/json"})
+                    reply = conn.getresponse()
+                    result = json.loads(reply.read())
+                    if reply.status != 200:
+                        raise RuntimeError(f"Packaged workflow {route}: HTTP {reply.status}")
+                    measured[route] = result["metrics"]["elapsed_ms"]
+                    return result
+                sphere = post("multi-stitch", {"use_demo": True, "mode": "spherical_360"})
+                video = post("video-pano", {"use_demo": True})
+                tiles = post("mosaic-2d", {"use_demo": True})
+                audit = post("audit", {"session_id": tiles["session_id"]})
+                if not sphere.get("planet_b64") or not video["keyframes"] or len(audit["scores"]) != 6:
+                    raise RuntimeError("Packaged Studio returned incomplete results")
+                for route in (sphere["viewer_url"], audit["certificate_url"]):
+                    conn.request("GET", route)
+                    reply = conn.getresponse()
+                    if reply.status != 200 or b"data:image/" not in reply.read():
+                        raise RuntimeError("Packaged offline HTML artifact is incomplete")
             finally:
                 conn.close()
-            return {"loopback_only": True, "health": health, "web_html_bytes": len(html)}
+            return {"loopback_only": True, "health": health, "web_html_bytes": len(html),
+                    "workflow_milliseconds": measured}
         finally:
             process.terminate()
             process.wait(20)

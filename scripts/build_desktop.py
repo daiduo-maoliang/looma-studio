@@ -16,7 +16,10 @@ def main(neural=False,clean=False,output=None):
           "--add-data",str(ROOT/"xiyuan_mvp/default.yaml")+";xiyuan_mvp",
           "--distpath",str(destination),"--workpath",str(ROOT/".work/pyinstaller"),
           "--specpath",str(ROOT/".work")]
-    excluded=["diffusers","transformers","peft","scipy","skimage","lpips","kaggle",
+    for resource in ("web_studio.html", "spherical_viewer.html"):
+        args += ["--add-data", str(ROOT/"xiyuan_mvp"/resource)+";xiyuan_mvp"]
+    args += ["--add-data", str(ROOT/"xiyuan_mvp/web_demo")+";xiyuan_mvp/web_demo"]
+    excluded=["diffusers","transformers","peft","skimage","lpips","kaggle",
               'IPython','pytest','matplotlib','pandas','tensorboard','notebook','jupyter','tkinter']
     if not neural:excluded+=['torch','torchvision','kornia']
     for module in excluded:

@@ -1,0 +1,18 @@
+{
+  "suite": "full pytest",
+  "result": "passed",
+  "python": "3.12.10",
+  "qt_platform": "offscreen",
+  "pythonpath": "worktree root",
+  "tests": 784,
+  "passed": 784,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 162.36,
+  "original_tests": 740,
+  "order30_cases": {
+    "tests.test_order30_media_limits": 7,
+    "tests.test_order30_web_studio_v3": 37
+  }
+}

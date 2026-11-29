@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
 import cv2
 import numpy as np
@@ -18,13 +19,33 @@ class KeyframeSelection:
     diagnostics: dict
 
 
+@dataclass
+class MemoryClip:
+    """A decoded clip for offline producer pipelines. Both passes see identical frames."""
+    frames: Sequence[np.ndarray]
+    fps: float
+
+
+@dataclass(frozen=True)
+class DecodeBudget:
+    frame_pixels: int
+    frames: int
+    total_pixels: int
+
+    def check(self, width, height, count):
+        if (min(width, height) < 16 or max(width, height) > 8192 or
+                width*height > self.frame_pixels or count > self.frames or
+                width*height*count > self.total_pixels):
+            raise StitchError("视频超过帧数或解码像素预算。")
+
+
 def _check_cancel(cancel):
     if cancel is not None and cancel():
         raise CancelledError("已取消视频全景。")
 
 
-def _open_video(path):
-    cap = cv2.VideoCapture(str(path))
+def _open_video(path, budget=None):
+    cap = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG if budget else cv2.CAP_ANY)
     if not cap.isOpened():
         cap.release()
         raise StitchError(f"无法打开视频：{path}")
@@ -74,23 +95,33 @@ def _translation(ref, cur, points, hann):
     return None
 
 
-def _scan(path, progress, cancel):
-    cap = _open_video(path)
+def _scan(path, progress, cancel, budget=None):
+    cap = None if isinstance(path, MemoryClip) else _open_video(path, budget)
     try:
-        raw_count = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        raw_count = cap.get(cv2.CAP_PROP_FRAME_COUNT) if cap else len(path.frames)
         expected = int(raw_count) if np.isfinite(raw_count) else 0
-        fps = float(cap.get(cv2.CAP_PROP_FPS))
+        if budget and cap:
+            budget.check(int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+                         max(1, expected))
+        fps = float(cap.get(cv2.CAP_PROP_FPS) if cap else path.fps)
         fps = fps if np.isfinite(fps) and fps > 0 else 0.
         positions, scores, tracked = [], [], []
         anchor = None
         last_percent = -1
         while True:
             _check_cancel(cancel)
-            ok, frame = cap.read()
-            if not ok:
-                break
             i = len(scores)
+            if cap:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+            elif i < len(path.frames):
+                frame = path.frames[i]
+            else:
+                break
             h, w = frame.shape[:2]
+            if budget:
+                budget.check(w, h, i+1)
             if i == 0:
                 width, height = w, h
                 if min(w, h) < 16 or max(w, h) > MAX_SOURCE_SIDE or w*h > MAX_SOURCE_PIXELS:
@@ -141,7 +172,8 @@ def _scan(path, progress, cancel):
             raise StitchError("视频中没有足够的可解码帧。")
         return np.asarray(positions), np.asarray(scores), np.array(tracked), (width, height), fps
     finally:
-        cap.release()
+        if cap:
+            cap.release()
 
 
 def _blur_mask(scores, fps):
@@ -260,8 +292,8 @@ def _choose(positions, scores, usable, size, target, low, high):
 
 
 def extract_panorama_keyframes(
-    video_path: str | Path, *, target_overlap: float = .57, reject_blur: bool = True,
-    progress=None, cancel=None, on_keyframe=None,
+    video_path: str | Path | MemoryClip, *, target_overlap: float = .57, reject_blur: bool = True,
+    progress=None, cancel=None, on_keyframe=None, decode_budget: DecodeBudget | None = None,
 ) -> KeyframeSelection:
     """Measure every decoded frame, select sharp overlapping views, then re-decode.
 
@@ -273,9 +305,9 @@ def extract_panorama_keyframes(
     target = float(target_overlap)
     if not np.isfinite(target) or not .35 <= target <= .80:
         raise StitchError("目标重叠率必须在 35%–80% 之间。")
-    path = Path(video_path)
+    path = video_path if isinstance(video_path, MemoryClip) else Path(video_path)
     _check_cancel(cancel)
-    positions, scores, tracked, size, fps = _scan(path, progress, cancel)
+    positions, scores, tracked, size, fps = _scan(path, progress, cancel, decode_budget)
     low, high = round(target-.12, 6), round(target+.11, 6)
     weak = _blur_mask(scores, fps)
     positions, bridged = _bridge_smears(positions, tracked & ~weak, fps)
@@ -283,18 +315,18 @@ def extract_panorama_keyframes(
     ids = _choose(positions, scores, tracked & ~blur, size, target, low, high)
     if len(ids)*size[0]*size[1] > MAX_TOTAL_PIXELS:
         raise StitchError("所选视频关键帧超出拼接的 240 MP 总像素预算。")
-    cap = _open_video(path)
+    cap = None if isinstance(path, MemoryClip) else _open_video(path, decode_budget)
     frames = []
     try:
         for i in range(ids[-1]+1):
             _check_cancel(cancel)
             # Sequential decode counts real frames, not often-inaccurate seek
             # timestamps in B-frame / variable-frame-rate phone recordings.
-            if not cap.grab():
+            if cap and not cap.grab():
                 raise StitchError("第二次读取视频时提前结束。")
             if i != ids[len(frames)]:
                 continue
-            ok, frame = cap.retrieve()
+            ok, frame = cap.retrieve() if cap else (True, path.frames[i])
             if not ok or frame is None or frame.shape[1::-1] != size:
                 raise StitchError(f"无法读取原尺寸关键帧 {i}。")
             frames.append(frame)
@@ -303,7 +335,8 @@ def extract_panorama_keyframes(
             if progress:
                 progress(f"提取高清关键帧 {len(frames)}/{len(ids)}", 80+20*len(frames)//len(ids))
     finally:
-        cap.release()
+        if cap:
+            cap.release()
     # Area overlap relative to the most recent previously selected frame.
     ref = np.searchsorted(ids, np.arange(len(scores)), side="left") - 1
     delta = np.abs(positions-positions[np.array(ids)[ref.clip(min=0)]]) / size

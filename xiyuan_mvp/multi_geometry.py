@@ -390,6 +390,11 @@ class Geometry:
     match_image: np.ndarray
     vertical_model: str
 
+    @property
+    def warp_pixels(self):
+        """Summed allocations for compact per-frame BGR patches and their masks."""
+        return sum(w*h for _, _, w, h in self._boxes)
+
     def warp(self, index, image):
         """Return x, y, uint8 BGR, and a separate 0/255 support mask of this ROI."""
         x, y, w, h = self._boxes[index]
@@ -457,8 +462,8 @@ def build_geometry(images: Sequence[np.ndarray], *, projection='auto', max_canva
     cylindrical coordinates. Unstable fits are regularized *before* computing a
     canvas, which is separately bounded in area and longest dimension.
     """
-    if not 2 <= len(images) <= 8:
-        raise ValueError('Expected 2–8 images')
+    if not 2 <= len(images) <= 12:
+        raise ValueError('Expected 2–12 images')
     if projection not in ('auto','planar','cylindrical'):
         raise ValueError('Unknown panorama projection: '+str(projection))
     if not (1 <= max_canvas_pixels <= 100_000_000 and 1 <= max_canvas_side <= 24000):
